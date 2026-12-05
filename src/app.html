@@ -86,15 +86,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--blue); outline-
 .hero { padding-block: 32px 4px; display: grid; gap: 10px; }
 .eyebrow { font-size: 13px; letter-spacing: .08em; color: var(--muted); }
 .hero h1 { font-size: clamp(36px, 7vw, 58px); margin: 0; }
-.hero h1 mark { background: linear-gradient(transparent 55%, var(--hl) 55%); color: inherit; padding: 0 4px; }
+.hero h1 mark { background: linear-gradient(transparent 60%, var(--blue-soft) 60%); color: inherit; padding: 0 4px; }
 .lead { margin: 0; max-width: 38em; color: var(--muted); font-size: 17px; }
-.demo-line { margin-top: 16px; background: var(--panel); border: 1.5px solid var(--ink); border-radius: var(--radius); padding: 14px 16px; display: grid; gap: 10px; max-width: 640px; }
-.demo-line .eq { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 24px; }
-.demo-line .cap { font-size: 14px; color: var(--muted); }
-.mini-slot { display: inline-flex; min-width: 70px; min-height: 44px; border: 2px dashed var(--blue); border-radius: 10px; align-items: center; justify-content: center; padding: 0 10px; animation: pulse 2.4s ease-in-out infinite; }
-.mini-card { display: inline-flex; min-height: 40px; align-items: center; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 20px; }
-.mini-card.trap { border-color: var(--bad); }
-@keyframes pulse { 50% { background: var(--blue-soft); } }
 .principles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 14px; }
 .principles div { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
 .principles b { display: block; font-family: var(--font-display); font-weight: 400; font-size: 18px; }
@@ -102,13 +95,6 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--blue); outline-
 .section-h { margin: 34px 0 12px; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .section-h h2 { margin: 0; font-size: 26px; }
 .section-h p { margin: 0; color: var(--muted); }
-.packs { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
-.pack { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; display: grid; gap: 10px; grid-template-rows: auto auto auto 1fr auto; min-width: 0; }
-.pack h3 { margin: 0; font-size: 24px; }
-.pack p { margin: 0; color: var(--muted); }
-.pack .sample { background: var(--paper); border-radius: 10px; padding: 8px 12px; font-size: 17px; overflow-x: auto; }
-.pack .kinds { display: flex; flex-wrap: wrap; gap: 5px; align-content: flex-start; }
-.pack .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .design { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 0; overflow-x: auto; }
 .design table { border-collapse: collapse; width: 100%; min-width: 560px; }
 .design th, .design td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -123,36 +109,59 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--blue); outline-
 .credit { margin-top: 28px; font-size: 13px; color: var(--muted); }
 .credit a { color: var(--blue); }
 
-/* ---------- 單元地圖（封面目錄） ---------- */
-.map-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 14px; color: var(--muted); }
-.unit.lg { display: inline-flex; gap: 6px; padding: 0; border: 0; align-items: center; }
-.map-legend b { color: var(--ink); font-variant-numeric: tabular-nums; }
-.map-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 14px; }
-.map-nav button { min-height: 44px; padding: 4px 16px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; font-weight: 500; }
-.map-nav button:hover { border-color: var(--blue); color: var(--blue); }
-.map-nav small { color: var(--muted); font-weight: 400; margin-left: 4px; }
-.map { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
-.map-grade { background: var(--panel); border: 1.5px solid var(--ink); border-radius: var(--radius); padding: 14px 16px 10px; scroll-margin-top: 16px; min-width: 0; }
-.map-grade > h3 { margin: 0 0 4px; font-size: 26px; display: flex; align-items: baseline; gap: 10px; }
-.map-grade > h3 small { font-family: var(--font-body); font-size: 14px; color: var(--muted); }
-.map-ch { margin-top: 8px; }
-.map-ch h4 { margin: 0 0 2px; font-size: 14px; color: var(--muted); font-weight: 500; letter-spacing: .03em; }
+/* ---------- 目錄（學生）＋全部單元進度（老師） ---------- */
+.gnav { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 6px; }
+.gnav button { min-height: 48px; padding: 4px 18px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; font-weight: 500; font-size: 17px; display: inline-flex; align-items: baseline; gap: 6px; }
+.gnav button:hover:not(:disabled) { border-color: var(--blue); color: var(--blue); }
+.gnav button:disabled { cursor: default; color: var(--muted); background: transparent; border-style: dashed; }
+.gnav small { font-size: 13px; color: var(--muted); font-weight: 400; }
+.toc { display: grid; gap: 6px; }
+.toc-g { scroll-margin-top: 16px; }
+.toc-g h2 { margin: 22px 0 8px; font-size: 26px; }
+.toc-g ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.toc-row { width: 100%; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 12px; align-items: center; text-align: left; min-height: 64px; padding: 10px 16px; background: var(--panel); border: 1.5px solid var(--line); border-radius: var(--radius); cursor: pointer; }
+.toc-row:hover { border-color: var(--blue); }
+.toc-row .ic { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--ok); color: var(--panel); font-size: 15px; font-weight: 700; }
+.toc-row .nm { font-size: 19px; font-weight: 500; min-width: 0; }
+.toc-row .nm small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
+.toc-row .go { color: var(--blue); font-weight: 700; white-space: nowrap; }
+details.teacher + details.teacher { margin-top: 10px; }
+.map-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 4px 0 12px; font-size: 14px; color: var(--muted); }
+.map-legend b { display: inline-block; width: 1.3em; text-align: center; color: var(--muted); }
+.map-legend b.done { color: var(--ok); }
+.map { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.map-grade { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px 8px; min-width: 0; }
+.map-grade > h3 { margin: 0 0 2px; font-size: 22px; }
+.map-ch { margin-top: 6px; }
+.map-ch h4 { margin: 0; font-size: 13px; color: var(--muted); font-weight: 500; }
 .map-ch ul { list-style: none; margin: 0; padding: 0; }
-.unit { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px dashed var(--line); }
-.unit .ic { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 700; line-height: 1; }
-.unit.done .ic { background: var(--ok); color: var(--panel); }
-.unit.yes .ic { border: 2px dashed var(--blue); color: var(--blue); }
-.unit.partial .ic { background: var(--hl); color: var(--hl-ink); }
-.unit.no .ic { background: var(--bad-soft); color: var(--bad); }
-.unit .nm { min-width: 0; }
-.unit.no .nm { color: var(--muted); }
-.unit .nm small { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
-.unit .st { font-size: 13px; color: var(--muted); white-space: nowrap; }
-.unit .go { display: flex; gap: 6px; }
-.unit .go button { min-height: 40px; padding: 4px 12px; border-radius: 10px; border: none; cursor: pointer; font-weight: 500; font-size: 14px; color: var(--panel); background: var(--blue); }
-.unit .go button.b { background: var(--boss); }
+.unit { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 4px 0; border-top: 1px dashed var(--line); font-size: 15px; }
+.unit .ic { text-align: center; color: var(--muted); font-weight: 700; }
+.unit.done .ic { color: var(--ok); }
+.unit:not(.done) .nm { color: var(--muted); }
+.unit .nm small { display: block; font-size: 12.5px; line-height: 1.4; }
+.unit .st { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+button.link { border: none; background: none; padding: 4px 6px; color: var(--blue); font-weight: 700; cursor: pointer; min-height: 32px; }
 .map-note { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
 .map-note a { color: var(--blue); }
+.intro { display: grid; gap: 14px; padding-top: 18px; max-width: 760px; }
+.intro h1 { margin: 0; font-size: clamp(30px, 6vw, 44px); }
+.intro-box { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 18px; display: grid; gap: 8px; }
+.intro-box h3 { margin: 6px 0 0; font-size: 15px; font-family: var(--font-body); font-weight: 700; color: var(--muted); }
+.intro-box h3:first-child { margin-top: 0; }
+.intro-box .sample { background: var(--paper); border-radius: 10px; padding: 10px 14px; font-size: 20px; overflow-x: auto; }
+.intro-box .steps { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px; counter-reset: st; }
+.intro-box .steps li { counter-increment: st; }
+.intro-box .steps li::before { content: counter(st) ". "; color: var(--muted); }
+.intro-box .steps li + li::before { content: "→ " counter(st) ". "; }
+.intro-box .kinds { display: flex; flex-wrap: wrap; gap: 6px; }
+.modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.mode { display: grid; gap: 2px; text-align: left; padding: 14px 18px; min-height: 76px; border-radius: var(--radius); border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; }
+.mode:hover { border-color: var(--blue); }
+.mode b { font-size: 20px; font-family: var(--font-display); font-weight: 400; }
+.mode span { font-size: 14px; color: var(--muted); }
+.mode.primary { background: var(--blue); border-color: var(--blue); color: var(--panel); }
+.mode.primary span { color: inherit; opacity: .85; }
 
 /* ---------- 遊戲 ---------- */
 .gbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--paper); display: flex; align-items: center; gap: 10px; padding-block: 10px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
@@ -589,80 +598,69 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
 3. ＿＿＿＿
 請先整理步驟與誤解給我確認，再寫內容包、跑測試、重新建置。`;
 
-  function packCard(pk) {
-    const p = pk.make(mulberry32(11));
-    const sample = p.story ? M(p.story) : p.stem.length >= 2 ? M(p.stem.join('，')) : M(p.stem[0] || '');
-    const n = Object.keys(pk.kinds).length;
-    return `<article class="pack">
-      <div class="row"><span class="chip">${esc(pk.grade)}</span><span class="chip plain">${p.steps.length} 步</span></div>
-      <h3>${esc(pk.title)}</h3>
-      <p>${esc(pk.pitch)}</p>
-      <div class="sample m">${sample}</div>
-      <div class="kinds">${Object.values(pk.kinds).slice(0, 5).map((k) => `<span class="chip trap">${esc(k)}</span>`).join('')}${n > 5 ? `<span class="chip plain">還有 ${n - 5} 種</span>` : ''}</div>
-      <div class="btns"><button class="btn primary" data-start="${pk.id}" data-mode="practice">練習</button><button class="btn boss" data-start="${pk.id}" data-mode="boss">魔王對戰</button></div>
-    </article>`;
-  }
-
-  // ---------- 單元地圖（封面目錄）：資料在 src/units.js ----------
+  // ---------- 目錄資料：單元清單在 src/units.js ----------
   const UNITS = window.SB_UNITS || [];
   const FIT = {
     done: { ic: '✓', st: '已完成' },
-    yes: { ic: '', st: '待製作' },
+    yes: { ic: '○', st: '待製作' },
     partial: { ic: '△', st: '部分可做・待評估' },
     no: { ic: '✕', st: '不適合' },
   };
+  const ALL_UNITS = UNITS.flatMap((g) => g.chapters.flatMap((c) => c.items.map((u) => ({ ...u, grade: g.grade, chapter: c.title }))));
+  const unitOf = (id) => ALL_UNITS.find((u) => u.id === id);
   const unitState = (u) => (u.id && PACKS.some((p) => p.id === u.id) ? 'done' : u.fit);
+  // 年級順序：單元清單的順序，再接上清單裡沒有的年級
+  const GRADES = [...new Set([...UNITS.map((g) => g.grade), ...PACKS.map((p) => p.grade)])];
+  // 可以玩的內容包，依單元清單的順序排；清單裡沒有的排在該年級最後
+  const orderOf = (pk) => { const i = ALL_UNITS.findIndex((u) => u.id === pk.id); return i < 0 ? 1e6 : i; };
+  const playable = (g) => PACKS.filter((p) => p.grade === g).sort((a, b) => orderOf(a) - orderOf(b));
+
+  // 給老師：全部單元進度
   function unitMap() {
-    if (!UNITS.length) return '';
-    const all = UNITS.flatMap((g) => g.chapters.flatMap((c) => c.items));
-    const count = (k) => all.filter((u) => unitState(u) === k).length;
-    const gradeDone = (g) => g.chapters.flatMap((c) => c.items).filter((u) => unitState(u) === 'done').length;
+    if (!UNITS.length) return '<p class="muted">還沒有單元清單（src/units.js）。</p>';
+    const count = (k) => ALL_UNITS.filter((u) => unitState(u) === k).length;
     const row = (u) => {
-      const k = unitState(u), f = FIT[k];
-      const right = k === 'done'
-        ? `<span class="go"><button data-start="${esc(u.id)}" data-mode="practice">練習</button><button class="b" data-start="${esc(u.id)}" data-mode="boss">魔王</button></span>`
-        : `<span class="st">${f.st}</span>`;
-      return `<li class="unit ${k}"><span class="ic" aria-label="${f.st}">${f.ic}</span><span class="nm">${esc(u.name)}${u.note && k !== 'done' ? `<small>${esc(u.note)}</small>` : ''}</span>${right}</li>`;
+      const k = unitState(u);
+      const right = k === 'done' ? `<button class="link" data-intro="${esc(u.id)}">開始</button>` : `<span class="st">${FIT[k].st}</span>`;
+      return `<li class="unit ${k}"><span class="ic" aria-label="${FIT[k].st}">${FIT[k].ic}</span><span class="nm">${esc(u.name)}${u.note && k !== 'done' ? `<small>${esc(u.note)}</small>` : ''}</span>${right}</li>`;
     };
     return `
-      <div class="section-h" id="map-top"><h2>單元地圖</h2><p>國中數學七上～九下，打勾的可以直接點進去玩</p></div>
-      <div class="map-legend">${['done', 'yes', 'partial', 'no'].map((k) => `<span class="unit lg ${k}"><span class="ic">${FIT[k].ic}</span>${k === 'partial' ? '部分可做' : FIT[k].st} <b>${count(k)}</b></span>`).join('')}</div>
-      <nav class="map-nav" aria-label="跳到年級">${UNITS.map((g, i) => `<button data-jump="map-${i}">${esc(g.grade)}<small>${gradeDone(g)} 個可玩</small></button>`).join('')}</nav>
-      <div class="map">${UNITS.map((g, i) => `
-        <section class="map-grade" id="map-${i}">
-          <h3>${esc(g.grade)}<small>${gradeDone(g)} / ${g.chapters.reduce((n, c) => n + c.items.length, 0)} 個單元可玩</small></h3>
+      <p class="map-legend">${['done', 'yes', 'partial', 'no'].map((k) => `<span><b class="${k}">${FIT[k].ic}</b> ${k === 'partial' ? '部分可做' : FIT[k].st} ${count(k)}</span>`).join('')}</p>
+      <div class="map">${UNITS.map((g) => `
+        <section class="map-grade">
+          <h3>${esc(g.grade)}</h3>
           ${g.chapters.map((c) => `<div class="map-ch"><h4>${esc(c.title)}</h4><ul>${c.items.map(row).join('')}</ul></div>`).join('')}
         </section>`).join('')}
       </div>
-      <p class="map-note">章節依 108 課綱，參考康軒、翰林版順序，各版本可能略有不同。✕ 的單元重點在看圖、作圖、證明或機率，卡片拖不出來，可以改用三師爸 <a href="https://github.com/mathruffian-dot/math-game-templates" target="_blank" rel="noopener">math-game-templates</a> 的其他模板。</p>`;
+      <p class="map-note">○ 適合做成解題板，還沒做；△ 只有部分題型能做；✕ 重點在看圖、作圖、證明或機率，卡片拖不出來，可以改用三師爸 <a href="https://github.com/mathruffian-dot/math-game-templates" target="_blank" rel="noopener">math-game-templates</a> 的其他模板。章節依 108 課綱，參考康軒、翰林版順序。新增內容包時用 <code>src/units.js</code> 預留的代號，建置後這裡就會自動打勾。</p>`;
   }
 
   function showHub() {
     clearTimers(); S = null; setHash('');
-    const grades = [...new Set(PACKS.map((p) => p.grade))];
+    const total = ALL_UNITS.length;
     app.innerHTML = `
       <header class="hero">
         <span class="eyebrow">國中數學・拖移解題板</span>
         <h1>拖移<mark>解題館</mark></h1>
-        <p class="lead">把卡片拖進算式的空格，一行一行組出解題過程。每一張錯的卡片，都對準一個常見的錯誤；選錯了，系統會告訴你錯在哪裡。</p>
-        <div class="row" style="margin-top:6px">
-          <label class="who"><span>班級-座號</span><input id="player" value="${esc(player)}" placeholder="例：715-08" maxlength="12" autocomplete="off"></label>
-          <span class="muted" style="font-size:14px;flex:1 1 220px">結束時會顯示在紀錄卡上，方便截圖傳給老師。不要輸入真實姓名。</span>
-        </div>
-        <div class="demo-line" aria-label="示意">
-          <span class="cap">例：去括號這一步，你會拖哪一張？</span>
-          <div class="eq m"><span>${M('−3(x + 2) =')}</span><span class="mini-slot">${M('−3x')}</span><span class="mini-slot">?</span></div>
-          <div class="row"><span class="mini-card m">${M('−6')}</span><span class="mini-card trap m">${M('+2')}</span><span class="mini-card trap m">${M('+6')}</span><span class="cap">紅框是誘答：只乘第一項、正負號錯</span></div>
-        </div>
+        <p class="lead">把卡片拖進算式的空格，一行一行組出解題過程。選錯卡片，系統會告訴你錯在哪裡。</p>
       </header>
-      ${unitMap()}
-      <div class="section-h"><h2>已完成的內容包</h2><p>看例題與常見錯誤，選一種玩法開始</p></div>
-      ${grades.map((g) => `<div class="section-h"><h2>${esc(g)}</h2></div><div class="packs">${PACKS.filter((p) => p.grade === g).map(packCard).join('')}</div>`).join('')}
-      <div class="section-h"><h2>兩種玩法</h2><p>同一個解題板，換一個外殼</p></div>
-      <div class="twoq">
-        <div><b>練習</b><p>自己的節奏，沒有時間壓力。每一步都可以看提示。</p></div>
-        <div><b>魔王對戰</b><p>4 分鐘內打倒未知數魔王。每完成一步就攻擊一次，一次就做對的傷害最高。</p></div>
+      <nav class="gnav" aria-label="選年級">${GRADES.map((g) => {
+        const n = playable(g).length;
+        return `<button data-jump="g-${esc(g)}"${n ? '' : ' disabled'}>${esc(g)}<small>${n ? `${n} 個單元` : '準備中'}</small></button>`;
+      }).join('')}</nav>
+      <div class="toc">${GRADES.filter((g) => playable(g).length).map((g) => `
+        <section class="toc-g" id="g-${esc(g)}">
+          <h2>${esc(g)}</h2>
+          <ul>${playable(g).map((pk) => {
+            const u = unitOf(pk.id);
+            return `<li><button class="toc-row" data-intro="${esc(pk.id)}"><span class="ic">✓</span><span class="nm">${esc(pk.title)}<small>${esc(u ? u.chapter : pk.unit)}</small></span><span class="go">開始 →</span></button></li>`;
+          }).join('')}</ul>
+        </section>`).join('')}
       </div>
+      <details class="teacher">
+        <summary>給老師：全部單元進度（${PACKS.length} / ${total || PACKS.length} 已完成）</summary>
+        <div class="teacher-body">${unitMap()}</div>
+      </details>
       <details class="teacher">
         <summary>給老師：設計原理、直接連結、做自己的內容包</summary>
         <div class="teacher-body">
@@ -700,6 +698,38 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
       <p class="credit">遊戲機制與設計規範參考三師爸的開源專案 <a href="https://github.com/mathruffian-dot/math-game-templates" target="_blank" rel="noopener">mathruffian-dot/math-game-templates</a>（MIT 授權）的 T3 拖拉解題板。</p>`;
     window.scrollTo(0, 0);
   }
+
+  // ---------- 開始畫面：看例題、會考哪些錯誤、填座號、選玩法 ----------
+  function showIntro(id) {
+    const pk = PACKS.find((p) => p.id === id); if (!pk) return showHub();
+    clearTimers(); S = null; setHash('');
+    const p = pk.make(mulberry32(11));
+    const sample = p.story ? M(p.story) : p.stem.length >= 2 ? M(p.stem.join('，')) : M(p.stem[0] || '');
+    const u = unitOf(pk.id);
+    app.innerHTML = `
+      <div class="gbar"><button class="btn" data-go="hub" style="min-height:44px">← 目錄</button></div>
+      <section class="intro">
+        <span class="eyebrow">${esc(pk.grade)}・${esc(u ? u.chapter : pk.unit)}</span>
+        <h1>${esc(pk.title)}</h1>
+        <p class="lead">${esc(pk.pitch)}</p>
+        <div class="intro-box">
+          <h3>例題</h3>
+          <div class="sample m">${sample}</div>
+          <h3>解題步驟</h3>
+          <ol class="steps">${p.steps.map((s) => `<li>${esc(pk.stepLabels[s.key])}</li>`).join('')}</ol>
+          <h3>小心這些常見錯誤</h3>
+          <div class="kinds">${Object.values(pk.kinds).map((k) => `<span class="chip plain">${esc(k)}</span>`).join('')}</div>
+        </div>
+        <label class="who"><span>班級-座號</span><input id="player" value="${esc(player)}" placeholder="例：715-08" maxlength="12" autocomplete="off"></label>
+        <p class="muted" style="margin:-6px 0 0;font-size:14px">會顯示在紀錄卡上，方便截圖傳給老師。不要輸入真實姓名。</p>
+        <div class="modes">
+          <button class="mode primary" data-start="${esc(pk.id)}" data-mode="practice"><b>練習</b><span>自己的節奏，每一步都可以看提示。</span></button>
+          <button class="mode" data-start="${esc(pk.id)}" data-mode="boss"><b>魔王對戰</b><span>4 分鐘內打倒未知數魔王，一次就做對傷害最高。</span></button>
+        </div>
+      </section>`;
+    window.scrollTo(0, 0);
+  }
+
   function start(id, mode) {
     const pk = PACKS.find((p) => p.id === id); if (!pk) return showHub();
     clearTimers();
@@ -720,6 +750,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
     if (b.dataset.card) return; // 卡片由 pointer 事件處理（含點選）
     if (b.dataset.go === 'hub') return showHub();
     if (b.dataset.jump) { const t = document.getElementById(b.dataset.jump); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (b.dataset.intro) return showIntro(b.dataset.intro);
     if (b.dataset.start) return start(b.dataset.start, b.dataset.mode);
     if (b.dataset.again) return start(S.pack.id, b.dataset.again);
     if (b.dataset.slot) return tapSlot(b.dataset.slot);

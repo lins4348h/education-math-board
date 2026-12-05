@@ -1,90 +1,85 @@
-// 內容包：正負數的加減 a − (b) ± (c)
-// 先把減法變成加上相反數，再由左往右兩兩相加。誘答卡來自「減號後面沒變號」「不該變的也變號」「異號卻相加」「同號卻相減」「正負號取錯」。
+// 內容包：正負數的加減 (a) − (b) ± (c)
+// 先去括號：相鄰兩個符號「同號得正、異號得負」，再由左往右計算。
+// 誘答卡來自「同號沒有得正」「異號沒有得負」「異號卻把數字相加」「同號卻把數字相減」「正負號取錯」。
 (function () {
-  const { buildStep, makeWith, rnd, pick, num } = SB.tools;
+  const { buildStep, makeWith, rnd, pick, num, sg, op } = SB.tools;
 
-  const P = (n) => `(${n < 0 ? '−' : '+'}${Math.abs(n)})`; // 一律帶括號：(−8)、(+5)
+  const P = (n) => `(${n < 0 ? '−' : '+'}${Math.abs(n)})`; // 題目裡一律帶括號：(−8)、(+5)
   const sgn = (n) => (n < 0 ? -1 : 1);
-  // x + y 的兩種常見算錯：異號卻把絕對值相加、同號卻把絕對值相減；再加上正負號取錯
-  function addTraps(x, y) {
-    const r = x + y;
-    const traps = [];
-    if (sgn(x) !== sgn(y)) traps.push({ key: 'aa', text: num(sgn(r) * (Math.abs(x) + Math.abs(y))), trap: 'abs_add' });
-    else traps.push({ key: 'ss', text: num(sgn(x) * Math.abs(Math.abs(x) - Math.abs(y))), trap: 'same_sub' });
-    traps.push({ key: 'sw', text: num(-r), trap: 'sign_wrong' });
-    return traps;
-  }
-  function addFb(x, y) {
-    const r = x + y;
-    const same = sgn(x) === sgn(y);
+  const W = (s) => (s < 0 ? '負' : '正');
+
+  // 去括號的一格：運算符號 o（+1 或 −1）碰到數字 n
+  function mergeCard(o, n, key) {
+    const merged = o * n;
+    const same = o === sgn(n);
     return {
-      abs_add: `${num(x)} 和 ${num(y)} 一正一負，要把絕對值「相減」：${Math.max(Math.abs(x), Math.abs(y))} − ${Math.min(Math.abs(x), Math.abs(y))} = ${Math.abs(r)}，再取絕對值大的符號，得 ${num(r)}。`,
-      same_sub: `${num(x)} 和 ${num(y)} 同號，要把絕對值「相加」：${Math.abs(x)} + ${Math.abs(y)} = ${Math.abs(r)}，符號不變，得 ${num(r)}。`,
-      sign_wrong: same
-        ? `兩個數都是${x < 0 ? '負' : '正'}數，加起來也是${r < 0 ? '負' : '正'}數，等於 ${num(r)}。`
-        : `一正一負時，答案的符號跟著絕對值比較大的數：${Math.abs(x) > Math.abs(y) ? num(x) : num(y)} 比較大，所以是 ${num(r)}。`,
+      ok: { key, text: sg(merged) },
+      trap: { key: `${key}w`, text: sg(-merged), trap: same ? 'same_pos' : 'diff_neg' },
+      fb: `「${o < 0 ? '−' : '+'} ${P(n)}」是${W(o)}${W(n)}，${same ? '同號得正' : '異號得負'}，寫成 ${sg(merged)}。`,
+      rule: `${W(o)}${W(n)}得${W(merged)}`,
     };
   }
-  function addHints(x, y) {
-    const r = x + y;
-    return sgn(x) === sgn(y)
-      ? ['先看兩個數是不是同號。', `同號相加：絕對值相加 ${Math.abs(x)} + ${Math.abs(y)}，符號不變。`, `答案是 ${num(r)}。`]
-      : ['先看兩個數是不是同號。', `一正一負：絕對值相減 ${Math.max(Math.abs(x), Math.abs(y))} − ${Math.min(Math.abs(x), Math.abs(y))}，取絕對值大的符號。`, `答案是 ${num(r)}。`];
-  }
-  function addStep(key, goal, left, x, y, rest, rng) {
-    const r = x + y;
-    const fb = addFb(x, y);
-    const traps = addTraps(x, y);
+
+  // x 與 y 相加（y 已經帶好正負號），算出結果的一步
+  function addStep(key, goal, x, y, rest, rng) {
+    const r = x + y, same = sgn(x) === sgn(y);
+    const big = Math.max(Math.abs(x), Math.abs(y)), small = Math.min(Math.abs(x), Math.abs(y));
+    const bigOne = Math.abs(x) > Math.abs(y) ? x : y;
     return buildStep({
       key, goal,
-      line: [`${left} =`, { slot: 'r' }, ...(rest ? [rest] : [])],
-      cards: [{ key: 'ok', text: num(r) }, ...traps],
+      line: [`${num(x)} ${op(y)}${rest ? ` ${rest}` : ''} =`, { slot: 'r' }, ...(rest ? [rest] : [])],
+      cards: [
+        { key: 'ok', text: num(r) },
+        same ? { key: 'ss', text: num(sgn(x) * (big - small)), trap: 'same_sub' } : { key: 'aa', text: num(sgn(r) * (big + small)), trap: 'abs_add' },
+        { key: 'sw', text: num(-r), trap: 'sign_wrong' },
+      ],
       accept: [{ r: 'ok' }],
-      diagnose: traps.map((t) => ({ when: { r: t.key }, kind: t.trap, fb: fb[t.trap] })),
-      hints: addHints(x, y),
+      diagnose: [
+        same
+          ? { when: { r: 'ss' }, kind: 'same_sub', fb: `${num(x)} 和 ${num(y)} 都是${W(x)}的，數字要相加：${Math.abs(x)} + ${Math.abs(y)} = ${Math.abs(r)}，得 ${num(r)}。` }
+          : { when: { r: 'aa' }, kind: 'abs_add', fb: `${num(x)} 和 ${sg(y)} 一正一負，數字要相減：${big} − ${small} = ${Math.abs(r)}，再看誰的數字大，得 ${num(r)}。` },
+        { when: { r: 'sw' }, kind: 'sign_wrong', fb: same ? `兩個都是${W(x)}的，答案也是${W(r)}的：${num(r)}。` : `${big} 比 ${small} 大，答案跟著 ${num(bigOne)} 是${W(r)}的：${num(r)}。` },
+      ],
+      hints: same
+        ? ['先看兩個數是不是同號。', `都是${W(x)}的：數字相加 ${Math.abs(x)} + ${Math.abs(y)}，符號不變。`, `答案是 ${num(r)}。`]
+        : ['先看兩個數是不是同號。', `一正一負：數字相減 ${big} − ${small}，符號跟著數字大的。`, `答案是 ${num(r)}。`],
     }, rng);
   }
 
   const pack = {
     id: 'int-add', grade: '七上', title: '正負數的加減', unit: '整數的運算（加法與減法）',
-    pitch: '減去一個數，等於加上它的相反數。先把減法變加法，再兩兩相加。',
+    pitch: '先去括號：兩個符號碰在一起，同號得正、異號得負。再由左往右算。',
     kinds: {
-      sub_no_flip: '減號後面的數沒有變號', over_flip: '不該變號的數也變號了',
-      abs_add: '異號相加卻把絕對值相加', same_sub: '同號相加卻把絕對值相減', sign_wrong: '正負號取錯',
+      same_pos: '同號沒有得正（例：負負得負）', diff_neg: '異號沒有得負（例：正負得正）',
+      abs_add: '一正一負卻把數字相加', same_sub: '同號卻把數字相減', sign_wrong: '正負號取錯',
     },
-    stepLabels: { flip: '減法變加法', first: '算前兩項', last: '算出答案' },
+    stepLabels: { merge: '去括號（符號化簡）', first: '算前兩項', last: '算出答案' },
     make: makeWith('int-add', (rng) => {
       const a = pick(rng, [-1, 1]) * rnd(rng, 2, 15);
       const b = pick(rng, [-1, 1]) * rnd(rng, 2, 15);
       const c = pick(rng, [-1, 1]) * rnd(rng, 2, 15);
-      const op2 = pick(rng, ['+', '−']);
-      const c2 = op2 === '+' ? c : -c; // 第三項變成加法後的數
-      const r1 = a - b, r2 = r1 + c2;
-      // 第 2 步要練「異號相加」，所以 a 和 −b 異號；兩步的結果都不為 0、不要太大
-      if (sgn(a) === sgn(-b) || !r1 || !r2 || Math.abs(r1) === Math.abs(c2) || Math.abs(r2) > 30) return null;
-      const stem = `${P(a)} − ${P(b)} ${op2} ${P(c)}`;
+      const o2 = pick(rng, [1, -1]);
+      const y1 = -b, y2 = o2 * c; // 去括號後第二、三項
+      const r1 = a + y1, r2 = r1 + y2;
+      // 第 2 步要練「一正一負」，所以 a 和 y1 異號；兩步結果都不為 0、不要太大
+      if (sgn(a) === sgn(y1) || !r1 || !r2 || Math.abs(r1) === Math.abs(y2) || Math.abs(r2) > 30) return null;
+      const stem = `${P(a)} − ${P(b)} ${o2 < 0 ? '−' : '+'} ${P(c)}`;
 
+      const m1 = mergeCard(-1, b, 'p'), m2 = mergeCard(o2, c, 'q');
       const s1 = buildStep({
-        key: 'flip', goal: '減法變加法：減去一個數，等於加上它的相反數',
-        line: [`${stem} =`, `${P(a)} +`, { slot: 'p' }, '+', { slot: 'q' }],
-        cards: [
-          { key: 'pb', text: P(-b) },
-          { key: 'qc', text: P(c2) },
-          { key: 'nb', text: P(b), trap: 'sub_no_flip' },
-          { key: 'tc', text: P(-c2), trap: op2 === '−' ? 'sub_no_flip' : 'over_flip' },
-        ],
-        accept: [{ p: 'pb', q: 'qc' }],
+        key: 'merge', goal: '去括號：兩個符號碰在一起，同號得正、異號得負',
+        line: [`${stem} =`, num(a), { slot: 'p' }, { slot: 'q' }],
+        cards: [m1.ok, m2.ok, m1.trap, { ...m2.trap, key: 'qw' }],
+        accept: [{ p: 'p', q: 'q' }],
         diagnose: [
-          { when: { p: 'nb' }, kind: 'sub_no_flip', fb: `「− ${P(b)}」改成加法時，後面的數要變成相反數：+ ${P(-b)}。` },
-          op2 === '−'
-            ? { when: { q: 'tc' }, kind: 'sub_no_flip', fb: `「− ${P(c)}」也是減法，改成加法時要變成相反數：+ ${P(-c)}。` }
-            : { when: { q: 'tc' }, kind: 'over_flip', fb: `「+ ${P(c)}」本來就是加法，不用變號，照抄 ${P(c)}。` },
+          { when: { p: 'pw' }, kind: m1.trap.trap, fb: m1.fb },
+          { when: { q: 'qw' }, kind: m2.trap.trap, fb: m2.fb },
         ],
-        hints: ['只有「減號後面」的數要變號，加號後面的數照抄。', `− ${P(b)} 變成 + ${P(-b)}。`, `第一格放 ${P(-b)}。`],
+        hints: ['看括號外的符號和括號裡的符號：同號得正、異號得負。', `「− ${P(b)}」：${m1.rule}。`, `第一格是 ${m1.ok.text}。`],
       }, rng);
-      const s2 = addStep('first', '由左往右，先算前兩項', `${P(a)} + ${P(-b)} + ${P(c2)}`, a, -b, `+ ${P(c2)}`, rng);
-      const s3 = addStep('last', '再加上最後一項', `${num(r1)} + ${P(c2)}`, r1, c2, '', rng);
-      return { stem: [stem], task: '計算', params: { a, b, c, op2 }, answer: { identity: true }, answerText: num(r2), steps: [s1, s2, s3] };
+      const s2 = addStep('first', '由左往右，先算前兩項', a, y1, op(y2), rng);
+      const s3 = addStep('last', '再算最後一項', r1, y2, '', rng);
+      return { stem: [stem], task: '計算', params: { a, b, c, o2 }, answer: { identity: true }, answerText: num(r2), steps: [s1, s2, s3] };
     }),
   };
 

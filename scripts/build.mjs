@@ -20,7 +20,7 @@ if (bad.length) {
 // 2. 組裝（用函式取代，避免程式碼裡的 $& 等字元被當成取代語法）
 const engine = read('src/engine.js');
 const packs = packFiles().map((f) => `// ---- packs/${f} ----\n${read(`packs/${f}`)}`).join('\n');
-const fill = (tpl) => tpl.replace('/*ENGINE*/', () => engine).replace('/*PACKS*/', () => packs).replace('/*VERIFY*/', () => read('test/verify-core.js'));
+const fill = (tpl) => tpl.replace('/*ENGINE*/', () => engine).replace('/*PACKS*/', () => packs).replace('/*UNITS*/', () => read('src/units.js')).replace('/*VERIFY*/', () => read('test/verify-core.js'));
 const banner = '<!-- 這個檔案由 node scripts/build.mjs 產生，請不要直接修改；要改內容請改 packs/ 再重新建置。 -->\n';
 
 const withBanner = (html) => html.replace('<!doctype html>\n', () => `<!doctype html>\n${banner}`);

@@ -123,6 +123,37 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--blue); outline-
 .credit { margin-top: 28px; font-size: 13px; color: var(--muted); }
 .credit a { color: var(--blue); }
 
+/* ---------- 單元地圖（封面目錄） ---------- */
+.map-legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 14px; color: var(--muted); }
+.unit.lg { display: inline-flex; gap: 6px; padding: 0; border: 0; align-items: center; }
+.map-legend b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.map-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 14px; }
+.map-nav button { min-height: 44px; padding: 4px 16px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; font-weight: 500; }
+.map-nav button:hover { border-color: var(--blue); color: var(--blue); }
+.map-nav small { color: var(--muted); font-weight: 400; margin-left: 4px; }
+.map { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+.map-grade { background: var(--panel); border: 1.5px solid var(--ink); border-radius: var(--radius); padding: 14px 16px 10px; scroll-margin-top: 16px; min-width: 0; }
+.map-grade > h3 { margin: 0 0 4px; font-size: 26px; display: flex; align-items: baseline; gap: 10px; }
+.map-grade > h3 small { font-family: var(--font-body); font-size: 14px; color: var(--muted); }
+.map-ch { margin-top: 8px; }
+.map-ch h4 { margin: 0 0 2px; font-size: 14px; color: var(--muted); font-weight: 500; letter-spacing: .03em; }
+.map-ch ul { list-style: none; margin: 0; padding: 0; }
+.unit { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px dashed var(--line); }
+.unit .ic { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 700; line-height: 1; }
+.unit.done .ic { background: var(--ok); color: var(--panel); }
+.unit.yes .ic { border: 2px dashed var(--blue); color: var(--blue); }
+.unit.partial .ic { background: var(--hl); color: var(--hl-ink); }
+.unit.no .ic { background: var(--bad-soft); color: var(--bad); }
+.unit .nm { min-width: 0; }
+.unit.no .nm { color: var(--muted); }
+.unit .nm small { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+.unit .st { font-size: 13px; color: var(--muted); white-space: nowrap; }
+.unit .go { display: flex; gap: 6px; }
+.unit .go button { min-height: 40px; padding: 4px 12px; border-radius: 10px; border: none; cursor: pointer; font-weight: 500; font-size: 14px; color: var(--panel); background: var(--blue); }
+.unit .go button.b { background: var(--boss); }
+.map-note { margin: 10px 0 0; font-size: 13px; color: var(--muted); }
+.map-note a { color: var(--blue); }
+
 /* ---------- 遊戲 ---------- */
 .gbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--paper); display: flex; align-items: center; gap: 10px; padding-block: 10px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .gbar h2 { margin: 0; font-size: 22px; }
@@ -240,6 +271,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
 <script>
 /*ENGINE*/
 /*PACKS*/
+/*UNITS*/
 </script>
 <script>
 (function () {
@@ -571,6 +603,40 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
     </article>`;
   }
 
+  // ---------- 單元地圖（封面目錄）：資料在 src/units.js ----------
+  const UNITS = window.SB_UNITS || [];
+  const FIT = {
+    done: { ic: '✓', st: '已完成' },
+    yes: { ic: '', st: '待製作' },
+    partial: { ic: '△', st: '部分可做・待評估' },
+    no: { ic: '✕', st: '不適合' },
+  };
+  const unitState = (u) => (u.id && PACKS.some((p) => p.id === u.id) ? 'done' : u.fit);
+  function unitMap() {
+    if (!UNITS.length) return '';
+    const all = UNITS.flatMap((g) => g.chapters.flatMap((c) => c.items));
+    const count = (k) => all.filter((u) => unitState(u) === k).length;
+    const gradeDone = (g) => g.chapters.flatMap((c) => c.items).filter((u) => unitState(u) === 'done').length;
+    const row = (u) => {
+      const k = unitState(u), f = FIT[k];
+      const right = k === 'done'
+        ? `<span class="go"><button data-start="${esc(u.id)}" data-mode="practice">練習</button><button class="b" data-start="${esc(u.id)}" data-mode="boss">魔王</button></span>`
+        : `<span class="st">${f.st}</span>`;
+      return `<li class="unit ${k}"><span class="ic" aria-label="${f.st}">${f.ic}</span><span class="nm">${esc(u.name)}${u.note && k !== 'done' ? `<small>${esc(u.note)}</small>` : ''}</span>${right}</li>`;
+    };
+    return `
+      <div class="section-h" id="map-top"><h2>單元地圖</h2><p>國中數學七上～九下，打勾的可以直接點進去玩</p></div>
+      <div class="map-legend">${['done', 'yes', 'partial', 'no'].map((k) => `<span class="unit lg ${k}"><span class="ic">${FIT[k].ic}</span>${k === 'partial' ? '部分可做' : FIT[k].st} <b>${count(k)}</b></span>`).join('')}</div>
+      <nav class="map-nav" aria-label="跳到年級">${UNITS.map((g, i) => `<button data-jump="map-${i}">${esc(g.grade)}<small>${gradeDone(g)} 個可玩</small></button>`).join('')}</nav>
+      <div class="map">${UNITS.map((g, i) => `
+        <section class="map-grade" id="map-${i}">
+          <h3>${esc(g.grade)}<small>${gradeDone(g)} / ${g.chapters.reduce((n, c) => n + c.items.length, 0)} 個單元可玩</small></h3>
+          ${g.chapters.map((c) => `<div class="map-ch"><h4>${esc(c.title)}</h4><ul>${c.items.map(row).join('')}</ul></div>`).join('')}
+        </section>`).join('')}
+      </div>
+      <p class="map-note">章節依 108 課綱，參考康軒、翰林版順序，各版本可能略有不同。✕ 的單元重點在看圖、作圖、證明或機率，卡片拖不出來，可以改用三師爸 <a href="https://github.com/mathruffian-dot/math-game-templates" target="_blank" rel="noopener">math-game-templates</a> 的其他模板。</p>`;
+  }
+
   function showHub() {
     clearTimers(); S = null; setHash('');
     const grades = [...new Set(PACKS.map((p) => p.grade))];
@@ -589,6 +655,8 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
           <div class="row"><span class="mini-card m">${M('−6')}</span><span class="mini-card trap m">${M('+2')}</span><span class="mini-card trap m">${M('+6')}</span><span class="cap">紅框是誘答：只乘第一項、正負號錯</span></div>
         </div>
       </header>
+      ${unitMap()}
+      <div class="section-h"><h2>已完成的內容包</h2><p>看例題與常見錯誤，選一種玩法開始</p></div>
       ${grades.map((g) => `<div class="section-h"><h2>${esc(g)}</h2></div><div class="packs">${PACKS.filter((p) => p.grade === g).map(packCard).join('')}</div>`).join('')}
       <div class="section-h"><h2>兩種玩法</h2><p>同一個解題板，換一個外殼</p></div>
       <div class="twoq">
@@ -651,6 +719,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
     if (!b) return;
     if (b.dataset.card) return; // 卡片由 pointer 事件處理（含點選）
     if (b.dataset.go === 'hub') return showHub();
+    if (b.dataset.jump) { const t = document.getElementById(b.dataset.jump); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
     if (b.dataset.start) return start(b.dataset.start, b.dataset.mode);
     if (b.dataset.again) return start(S.pack.id, b.dataset.again);
     if (b.dataset.slot) return tapSlot(b.dataset.slot);

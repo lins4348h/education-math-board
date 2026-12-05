@@ -792,6 +792,489 @@
   SB.register(word2);
 })();
 
+// ---- packs/06-int-add.js ----
+// 內容包：正負數的加減 a − (b) ± (c)
+// 先把減法變成加上相反數，再由左往右兩兩相加。誘答卡來自「減號後面沒變號」「不該變的也變號」「異號卻相加」「同號卻相減」「正負號取錯」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, num } = SB.tools;
+
+  const P = (n) => `(${n < 0 ? '−' : '+'}${Math.abs(n)})`; // 一律帶括號：(−8)、(+5)
+  const sgn = (n) => (n < 0 ? -1 : 1);
+  // x + y 的兩種常見算錯：異號卻把絕對值相加、同號卻把絕對值相減；再加上正負號取錯
+  function addTraps(x, y) {
+    const r = x + y;
+    const traps = [];
+    if (sgn(x) !== sgn(y)) traps.push({ key: 'aa', text: num(sgn(r) * (Math.abs(x) + Math.abs(y))), trap: 'abs_add' });
+    else traps.push({ key: 'ss', text: num(sgn(x) * Math.abs(Math.abs(x) - Math.abs(y))), trap: 'same_sub' });
+    traps.push({ key: 'sw', text: num(-r), trap: 'sign_wrong' });
+    return traps;
+  }
+  function addFb(x, y) {
+    const r = x + y;
+    const same = sgn(x) === sgn(y);
+    return {
+      abs_add: `${num(x)} 和 ${num(y)} 一正一負，要把絕對值「相減」：${Math.max(Math.abs(x), Math.abs(y))} − ${Math.min(Math.abs(x), Math.abs(y))} = ${Math.abs(r)}，再取絕對值大的符號，得 ${num(r)}。`,
+      same_sub: `${num(x)} 和 ${num(y)} 同號，要把絕對值「相加」：${Math.abs(x)} + ${Math.abs(y)} = ${Math.abs(r)}，符號不變，得 ${num(r)}。`,
+      sign_wrong: same
+        ? `兩個數都是${x < 0 ? '負' : '正'}數，加起來也是${r < 0 ? '負' : '正'}數，等於 ${num(r)}。`
+        : `一正一負時，答案的符號跟著絕對值比較大的數：${Math.abs(x) > Math.abs(y) ? num(x) : num(y)} 比較大，所以是 ${num(r)}。`,
+    };
+  }
+  function addHints(x, y) {
+    const r = x + y;
+    return sgn(x) === sgn(y)
+      ? ['先看兩個數是不是同號。', `同號相加：絕對值相加 ${Math.abs(x)} + ${Math.abs(y)}，符號不變。`, `答案是 ${num(r)}。`]
+      : ['先看兩個數是不是同號。', `一正一負：絕對值相減 ${Math.max(Math.abs(x), Math.abs(y))} − ${Math.min(Math.abs(x), Math.abs(y))}，取絕對值大的符號。`, `答案是 ${num(r)}。`];
+  }
+  function addStep(key, goal, left, x, y, rest, rng) {
+    const r = x + y;
+    const fb = addFb(x, y);
+    const traps = addTraps(x, y);
+    return buildStep({
+      key, goal,
+      line: [`${left} =`, { slot: 'r' }, ...(rest ? [rest] : [])],
+      cards: [{ key: 'ok', text: num(r) }, ...traps],
+      accept: [{ r: 'ok' }],
+      diagnose: traps.map((t) => ({ when: { r: t.key }, kind: t.trap, fb: fb[t.trap] })),
+      hints: addHints(x, y),
+    }, rng);
+  }
+
+  const pack = {
+    id: 'int-add', grade: '七上', title: '正負數的加減', unit: '整數的運算（加法與減法）',
+    pitch: '減去一個數，等於加上它的相反數。先把減法變加法，再兩兩相加。',
+    kinds: {
+      sub_no_flip: '減號後面的數沒有變號', over_flip: '不該變號的數也變號了',
+      abs_add: '異號相加卻把絕對值相加', same_sub: '同號相加卻把絕對值相減', sign_wrong: '正負號取錯',
+    },
+    stepLabels: { flip: '減法變加法', first: '算前兩項', last: '算出答案' },
+    make: makeWith('int-add', (rng) => {
+      const a = pick(rng, [-1, 1]) * rnd(rng, 2, 15);
+      const b = pick(rng, [-1, 1]) * rnd(rng, 2, 15);
+      const c = pick(rng, [-1, 1]) * rnd(rng, 2, 15);
+      const op2 = pick(rng, ['+', '−']);
+      const c2 = op2 === '+' ? c : -c; // 第三項變成加法後的數
+      const r1 = a - b, r2 = r1 + c2;
+      // 第 2 步要練「異號相加」，所以 a 和 −b 異號；兩步的結果都不為 0、不要太大
+      if (sgn(a) === sgn(-b) || !r1 || !r2 || Math.abs(r1) === Math.abs(c2) || Math.abs(r2) > 30) return null;
+      const stem = `${P(a)} − ${P(b)} ${op2} ${P(c)}`;
+
+      const s1 = buildStep({
+        key: 'flip', goal: '減法變加法：減去一個數，等於加上它的相反數',
+        line: [`${stem} =`, `${P(a)} +`, { slot: 'p' }, '+', { slot: 'q' }],
+        cards: [
+          { key: 'pb', text: P(-b) },
+          { key: 'qc', text: P(c2) },
+          { key: 'nb', text: P(b), trap: 'sub_no_flip' },
+          { key: 'tc', text: P(-c2), trap: op2 === '−' ? 'sub_no_flip' : 'over_flip' },
+        ],
+        accept: [{ p: 'pb', q: 'qc' }],
+        diagnose: [
+          { when: { p: 'nb' }, kind: 'sub_no_flip', fb: `「− ${P(b)}」改成加法時，後面的數要變成相反數：+ ${P(-b)}。` },
+          op2 === '−'
+            ? { when: { q: 'tc' }, kind: 'sub_no_flip', fb: `「− ${P(c)}」也是減法，改成加法時要變成相反數：+ ${P(-c)}。` }
+            : { when: { q: 'tc' }, kind: 'over_flip', fb: `「+ ${P(c)}」本來就是加法，不用變號，照抄 ${P(c)}。` },
+        ],
+        hints: ['只有「減號後面」的數要變號，加號後面的數照抄。', `− ${P(b)} 變成 + ${P(-b)}。`, `第一格放 ${P(-b)}。`],
+      }, rng);
+      const s2 = addStep('first', '由左往右，先算前兩項', `${P(a)} + ${P(-b)} + ${P(c2)}`, a, -b, `+ ${P(c2)}`, rng);
+      const s3 = addStep('last', '再加上最後一項', `${num(r1)} + ${P(c2)}`, r1, c2, '', rng);
+      return { stem: [stem], task: '計算', params: { a, b, c, op2 }, answer: { identity: true }, answerText: num(r2), steps: [s1, s2, s3] };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/07-int-mix.js ----
+// 內容包：正負數的乘除與四則運算 a × b − c ÷ d
+// 先乘除後加減；減法變加法；最後異號／同號相加。誘答卡來自「乘除的正負號判斷錯」「減號後面沒變號」「異號卻相加」「同號卻相減」「正負號取錯」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, num, pn } = SB.tools;
+
+  const sgn = (n) => (n < 0 ? -1 : 1);
+  const signWord = (n) => (n < 0 ? '負' : '正');
+
+  const pack = {
+    id: 'int-mix', grade: '七上', title: '正負數的四則運算', unit: '整數的運算（乘法、除法與四則運算）',
+    pitch: '先乘除、後加減。乘除先決定正負號：同號得正、異號得負。',
+    kinds: {
+      mul_sign: '乘除的正負號判斷錯', sub_no_flip: '減號後面的數沒有變號',
+      abs_add: '異號相加卻把絕對值相加', same_sub: '同號相加卻把絕對值相減', sign_wrong: '正負號取錯',
+    },
+    stepLabels: { muldiv: '先算乘除', flip: '減法變加法', sum: '算出答案' },
+    make: makeWith('int-mix', (rng) => {
+      const a = pick(rng, [-1, 1]) * rnd(rng, 2, 9);
+      const b = pick(rng, [-1, 1]) * rnd(rng, 2, 9);
+      const d = pick(rng, [-1, 1]) * rnd(rng, 2, 9);
+      const q = pick(rng, [-1, 1]) * rnd(rng, 1, 9);
+      const c = q * d;
+      const p = a * b, r = p - q;
+      if (a > 0 && b > 0) return null; // 至少有一個負數，才有正負號要判斷
+      if (Math.abs(c) > 72 || !r || Math.abs(p) === Math.abs(q) || Math.abs(r) > 60) return null;
+      const stem = `${pn(a)} × ${pn(b)} − ${pn(c)} ÷ ${pn(d)}`;
+
+      const s1 = buildStep({
+        key: 'muldiv', goal: '先算乘除：先決定正負號（同號得正、異號得負），再算數字',
+        line: [`${stem} =`, { slot: 'p' }, '−', { slot: 'q' }],
+        cards: [
+          { key: 'pp', text: num(p) },
+          { key: 'qq', text: pn(q) },
+          { key: 'pw', text: num(-p), trap: 'mul_sign' },
+          { key: 'qw', text: pn(-q), trap: 'mul_sign' },
+        ],
+        accept: [{ p: 'pp', q: 'qq' }],
+        diagnose: [
+          { when: { p: 'pw' }, kind: 'mul_sign', fb: `${pn(a)} × ${pn(b)}：${sgn(a) === sgn(b) ? '同號得正' : '異號得負'}，等於 ${num(p)}。` },
+          { when: { q: 'qw' }, kind: 'mul_sign', fb: `${pn(c)} ÷ ${pn(d)}：${sgn(c) === sgn(d) ? '同號得正' : '異號得負'}，等於 ${num(q)}。` },
+        ],
+        hints: ['乘法和除法要比加減先算。', `${pn(a)} × ${pn(b)} 是${sgn(a) === sgn(b) ? '同號' : '異號'}，答案是${signWord(p)}數。`, `第一格放 ${num(p)}。`],
+      }, rng);
+
+      const s2 = buildStep({
+        key: 'flip', goal: '減法變加法：減去一個數，等於加上它的相反數',
+        line: [`${num(p)} − ${pn(q)} =`, `${num(p)} +`, { slot: 'f' }],
+        cards: [
+          { key: 'ff', text: pn(-q) },
+          { key: 'fw', text: pn(q), trap: 'sub_no_flip' },
+        ],
+        accept: [{ f: 'ff' }],
+        diagnose: [{ when: { f: 'fw' }, kind: 'sub_no_flip', fb: `「− ${pn(q)}」改成加法時，要加上它的相反數：+ ${pn(-q)}。` }],
+        hints: ['減號改成加號，後面的數也要變號。', `${num(q)} 的相反數是 ${num(-q)}。`, `放 ${pn(-q)}。`],
+      }, rng);
+
+      const x = p, y = -q, same = sgn(x) === sgn(y);
+      const big = Math.max(Math.abs(x), Math.abs(y)), small = Math.min(Math.abs(x), Math.abs(y));
+      const s3 = buildStep({
+        key: 'sum', goal: '相加：先看同號還是異號',
+        line: [`${num(x)} + ${pn(y)} =`, { slot: 'r' }],
+        cards: [
+          { key: 'ok', text: num(r) },
+          same ? { key: 'ss', text: num(sgn(x) * (big - small)), trap: 'same_sub' } : { key: 'aa', text: num(sgn(r) * (big + small)), trap: 'abs_add' },
+          { key: 'sw', text: num(-r), trap: 'sign_wrong' },
+        ],
+        accept: [{ r: 'ok' }],
+        diagnose: [
+          same
+            ? { when: { r: 'ss' }, kind: 'same_sub', fb: `${num(x)} 和 ${num(y)} 同號，絕對值要相加：${Math.abs(x)} + ${Math.abs(y)} = ${Math.abs(r)}，得 ${num(r)}。` }
+            : { when: { r: 'aa' }, kind: 'abs_add', fb: `${num(x)} 和 ${num(y)} 一正一負，絕對值要相減：${big} − ${small} = ${Math.abs(r)}，得 ${num(r)}。` },
+          { when: { r: 'sw' }, kind: 'sign_wrong', fb: same ? `兩個都是${signWord(x)}數，答案也是${signWord(r)}數：${num(r)}。` : `答案的符號跟著絕對值比較大的數（${Math.abs(x) > Math.abs(y) ? num(x) : num(y)}），是 ${num(r)}。` },
+        ],
+        hints: ['先看兩個數是同號還是異號。', same ? `同號：絕對值相加 ${Math.abs(x)} + ${Math.abs(y)}，符號不變。` : `異號：絕對值相減 ${big} − ${small}，取絕對值大的符號。`, `答案是 ${num(r)}。`],
+      }, rng);
+      return { stem: [stem], task: '計算', params: { a, b, c, d }, answer: { identity: true }, answerText: num(r), steps: [s1, s2, s3] };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/08-frac-ops.js ----
+// 內容包：分數的四則運算 A ÷ B + C（A、B、C 都是分數，B 可能是負數）
+// 除法變乘倒數 → 相乘並約分 → 通分 → 相加。誘答卡來自「沒取倒數」「倒數和相反數搞混」「正負號錯」「通分時分子沒跟著乘」「分母也相加」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, num, gcd, fracText } = SB.tools;
+
+  // 約分，分母一律為正
+  function red(n, d) {
+    if (d < 0) { n = -n; d = -d; }
+    const g = gcd(n, d) || 1;
+    return [n / g, d / g];
+  }
+  // 分數文字（已約分）；分母為 1 時寫成整數
+  const FT = (n, d) => { const [a, b] = red(n, d); return b === 1 ? num(a) : fracText(a, b); };
+  const lcm = (a, b) => (a / gcd(a, b)) * b;
+
+  const pack = {
+    id: 'frac-ops', grade: '七上', title: '分數的四則運算', unit: '分數的運算（乘除與加減）',
+    pitch: '除以一個數，等於乘以它的倒數；異分母相加要先通分，分母不相加。',
+    kinds: {
+      no_reciprocal: '沒有取倒數', recip_opposite: '倒數和相反數搞混', mul_sign: '乘除的正負號錯',
+      numer_not_scaled: '通分時分子沒跟著乘', denom_added: '分母也相加', sign_wrong: '答案正負號錯',
+    },
+    stepLabels: { recip: '除法變乘倒數', times: '相乘並約分', lcd: '通分', add: '相加' },
+    make: makeWith('frac-ops', (rng) => {
+      const [a1, a2] = red(rnd(rng, 1, 9), rnd(rng, 2, 9));
+      const [b1, b2] = red(pick(rng, [-1, 1]) * rnd(rng, 2, 9), rnd(rng, 2, 9));
+      const [c1, c2] = red(rnd(rng, 1, 8), rnd(rng, 2, 9));
+      if (a2 === 1 || b2 === 1 || Math.abs(b1) === 1 || c2 === 1) return null;
+      const [p1, p2] = red(a1 * b2, a2 * b1); // A ÷ B = A × (b2/b1)
+      if (p2 === 1 || Math.abs(p1) > 12 || p2 > 12 || p2 === c2) return null;
+      const L = lcm(p2, c2);
+      if (L > 36) return null;
+      const n1 = p1 * (L / p2), n2 = c1 * (L / c2), sum = n1 + n2;
+      if (!sum) return null;
+
+      const A = fracText(a1, a2), B = fracText(b1, b2), C = fracText(c1, c2);
+      const R = fracText(b2, b1), P = fracText(p1, p2);
+      const Bp = b1 < 0 ? `(${B})` : B;
+      const stem = `${A} ÷ ${Bp} + ${C}`;
+
+      const s1 = buildStep({
+        key: 'recip', goal: '除以一個數，等於乘以它的倒數（分子分母對調，正負號不變）',
+        line: [`${stem} =`, `${A} × (`, { slot: 'r' }, `) + ${C}`],
+        cards: [
+          { key: 'rr', text: R },
+          { key: 'nb', text: B, trap: 'no_reciprocal' },
+          { key: 'ro', text: fracText(-b2, b1), trap: 'recip_opposite' },
+        ],
+        accept: [{ r: 'rr' }],
+        diagnose: [
+          { when: { r: 'nb' }, kind: 'no_reciprocal', fb: `除號改成乘號時，${B} 要換成它的倒數 ${R}。` },
+          { when: { r: 'ro' }, kind: 'recip_opposite', fb: `倒數只把分子分母對調，正負號不變：${B} 的倒數是 ${R}。` },
+        ],
+        hints: ['除以一個數，等於乘以它的倒數。', '倒數：分子和分母對調，正負號不變。', `放 ${R}。`],
+      }, rng);
+
+      const [w1, w2] = red(a1 * b1, a2 * b2); // 沒取倒數直接乘
+      const s2 = buildStep({
+        key: 'times', goal: '分子乘分子、分母乘分母，再約分到最簡',
+        line: [`${A} × (${R}) + ${C} =`, { slot: 'm' }, `+ ${C}`],
+        cards: [
+          { key: 'mm', text: P },
+          { key: 'ms', text: fracText(-p1, p2), trap: 'mul_sign' },
+          !(w1 === p1 && w2 === p2) && !(w1 === -p1 && w2 === p2) && { key: 'mn', text: FT(w1, w2), trap: 'no_reciprocal' },
+        ],
+        accept: [{ m: 'mm' }],
+        diagnose: [
+          { when: { m: 'ms' }, kind: 'mul_sign', fb: `一正一負相乘得${p1 < 0 ? '負' : '正'}：${A} × (${R}) = ${P}。` },
+          { when: { m: 'mn' }, kind: 'no_reciprocal', fb: `要乘的是倒數 ${R}，不是原本的 ${B}：${A} × (${R}) = ${P}。` },
+        ],
+        hints: ['分子乘分子、分母乘分母，可以先約分再乘。', `${A} × (${R})：先決定正負號，這題答案是${p1 < 0 ? '負' : '正'}的。`, `約分到最簡是 ${P}。`],
+      }, rng);
+
+      const s3 = buildStep({
+        key: 'lcd', goal: `通分：分母都變成 ${L}，分子也要乘上同一個數`,
+        line: [`${P} + ${C} =`, { frac: [[{ slot: 'u' }], [String(L)]] }, '+', { frac: [[{ slot: 'v' }], [String(L)]] }],
+        cards: [
+          { key: 'uu', text: num(n1) },
+          { key: 'vv', text: num(n2) },
+          L / p2 > 1 && { key: 'u0', text: num(p1), trap: 'numer_not_scaled' },
+          L / c2 > 1 && { key: 'v0', text: num(c1), trap: 'numer_not_scaled' },
+        ],
+        accept: [{ u: 'uu', v: 'vv' }],
+        diagnose: [
+          { when: { u: 'u0' }, kind: 'numer_not_scaled', fb: `分母 ${p2} 乘 ${L / p2} 變成 ${L}，分子也要乘 ${L / p2}：${num(p1)} × ${L / p2} = ${num(n1)}。` },
+          { when: { v: 'v0' }, kind: 'numer_not_scaled', fb: `分母 ${c2} 乘 ${L / c2} 變成 ${L}，分子也要乘 ${L / c2}：${c1} × ${L / c2} = ${n2}。` },
+        ],
+        hints: [`${p2} 和 ${c2} 的最小公倍數是 ${L}。`, `分母乘多少，分子就乘多少：${p2} × ${L / p2} = ${L}。`, `第一個分子是 ${num(p1)} × ${L / p2} = ${num(n1)}。`],
+      }, rng);
+
+      const ans = FT(sum, L);
+      const s4 = buildStep({
+        key: 'add', goal: '同分母相加：分母不變，分子相加，再約分',
+        line: [{ frac: [[num(n1)], [String(L)]] }, '+', { frac: [[num(n2)], [String(L)]] }, '=', { slot: 's' }],
+        cards: [
+          { key: 'ss', text: ans },
+          { key: 'sd', text: FT(sum, 2 * L), trap: 'denom_added' },
+          { key: 'sw', text: FT(-sum, L), trap: 'sign_wrong' },
+        ],
+        accept: [{ s: 'ss' }],
+        diagnose: [
+          { when: { s: 'sd' }, kind: 'denom_added', fb: `分母一樣時，分母不變、只有分子相加：(${num(n1)} + ${n2}) ÷ ${L}，得 ${ans}。` },
+          { when: { s: 'sw' }, kind: 'sign_wrong', fb: `分子 ${num(n1)} + ${n2} = ${num(sum)}，是${sum < 0 ? '負' : '正'}數，所以答案是 ${ans}。` },
+        ],
+        hints: ['分母相同時，分母不變。', `分子相加：${num(n1)} + ${n2} = ${num(sum)}。`, `約分後是 ${ans}。`],
+      }, rng);
+
+      return { stem: [stem], task: '計算', params: { a1, a2, b1, b2, c1, c2 }, answer: { identity: true }, answerText: ans, steps: [s1, s2, s3, s4] };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/09-exp-law.js ----
+// 內容包：指數律 (a^m)^n × a^p ÷ a^q
+// 乘方的乘方（指數相乘）→ 同底數相乘（指數相加）→ 同底數相除（指數相減）→ 求值。
+// 誘答卡來自「該乘卻加」「該加卻乘」「底數也相乘／相除」「除法卻相加」「把次方當乘法」「底數指數顛倒」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, num } = SB.tools;
+
+  const pw = (a, e) => `${a}^${e}`; // 畫面上顯示成上標
+  const LIMIT = { 2: [3, 9], 3: [2, 6], 5: [2, 4] }; // 最後的值不超過三位數；2 的平方 = 2 × 2，避開
+
+  const pack = {
+    id: 'exp-law', grade: '七上', title: '指數律', unit: '分數的運算（指數律）',
+    pitch: '同底數相乘，指數相加；相除，指數相減；乘方的乘方，指數相乘。底數不變。',
+    kinds: {
+      power_add: '乘方的乘方，指數卻相加', power_pow: '把外面的指數當成指數的次方', mul_times: '同底數相乘，指數卻相乘', base_mult: '底數也相乘',
+      div_add: '同底數相除，指數卻相加', base_div: '底數也相除', pow_as_mult: '把次方當成乘法', swap: '底數和指數顛倒',
+    },
+    stepLabels: { power: '乘方的乘方', mult: '同底數相乘', div: '同底數相除', value: '求值' },
+    make: makeWith('exp-law', (rng) => {
+      const a = pick(rng, [2, 3, 5]);
+      const m = rnd(rng, 2, 4), n = rnd(rng, 2, 3), p = rnd(rng, 2, 6);
+      if (m === 2 && n === 2) return null; // 2 + 2 = 2 × 2，誘答卡會和正解一樣
+      const [kLo, kHi] = LIMIT[a];
+      const k = rnd(rng, kLo, kHi);
+      const e1 = m * n, e2 = e1 + p, q = e2 - k;
+      if (q < 2) return null;
+      const stem = `(${pw(a, m)})^${n} × ${pw(a, p)} ÷ ${pw(a, q)}`;
+      const v = a ** k;
+
+      const s1 = buildStep({
+        key: 'power', goal: '乘方的乘方：底數不變，指數相乘',
+        line: [`${stem} =`, { slot: 's' }, `× ${pw(a, p)} ÷ ${pw(a, q)}`],
+        cards: [
+          { key: 'ok', text: pw(a, e1) },
+          { key: 'pa', text: pw(a, m + n), trap: 'power_add' },
+          { key: 'pp', text: pw(a, m ** n), trap: 'power_pow' },
+        ],
+        accept: [{ s: 'ok' }],
+        diagnose: [
+          { when: { s: 'pa' }, kind: 'power_add', fb: `(${pw(a, m)})^${n} 是 ${n} 個 ${pw(a, m)} 相乘，指數要相乘：${m} × ${n} = ${e1}，得 ${pw(a, e1)}。` },
+          { when: { s: 'pp' }, kind: 'power_pow', fb: `(${pw(a, m)})^${n} 是 ${n} 個 ${pw(a, m)} 相乘，指數是 ${m} × ${n} = ${e1}，不是 ${m} 的 ${n} 次方。` },
+        ],
+        hints: ['乘方的乘方：底數不變。', `(${pw(a, m)})^${n} 是 ${n} 個 ${pw(a, m)} 相乘，指數是 ${m} × ${n}。`, `放 ${pw(a, e1)}。`],
+      }, rng);
+
+      const s2 = buildStep({
+        key: 'mult', goal: '同底數相乘：底數不變，指數相加',
+        line: [`${pw(a, e1)} × ${pw(a, p)} ÷ ${pw(a, q)} =`, { slot: 's' }, `÷ ${pw(a, q)}`],
+        cards: [
+          { key: 'ok', text: pw(a, e2) },
+          { key: 'mt', text: pw(a, e1 * p), trap: 'mul_times' },
+          { key: 'bm', text: pw(a * a, e2), trap: 'base_mult' },
+        ],
+        accept: [{ s: 'ok' }],
+        diagnose: [
+          { when: { s: 'mt' }, kind: 'mul_times', fb: `同底數相乘，指數要相加：${e1} + ${p} = ${e2}，得 ${pw(a, e2)}。` },
+          { when: { s: 'bm' }, kind: 'base_mult', fb: `底數 ${a} 不變，只有指數相加：${pw(a, e2)}，不是 ${pw(a * a, e2)}。` },
+        ],
+        hints: ['同底數相乘：底數不變。', `指數相加：${e1} + ${p}。`, `放 ${pw(a, e2)}。`],
+      }, rng);
+
+      const s3 = buildStep({
+        key: 'div', goal: '同底數相除：底數不變，指數相減',
+        line: [`${pw(a, e2)} ÷ ${pw(a, q)} =`, { slot: 's' }],
+        cards: [
+          { key: 'ok', text: pw(a, k) },
+          { key: 'da', text: pw(a, e2 + q), trap: 'div_add' },
+          { key: 'bd', text: pw(1, k), trap: 'base_div' },
+        ],
+        accept: [{ s: 'ok' }],
+        diagnose: [
+          { when: { s: 'da' }, kind: 'div_add', fb: `同底數相除，指數要相減：${e2} − ${q} = ${k}，得 ${pw(a, k)}。` },
+          { when: { s: 'bd' }, kind: 'base_div', fb: `底數 ${a} 不變，只有指數相減：${pw(a, k)}。` },
+        ],
+        hints: ['同底數相除：底數不變。', `指數相減：${e2} − ${q}。`, `放 ${pw(a, k)}。`],
+      }, rng);
+
+      const s4 = buildStep({
+        key: 'value', goal: `求值：${pw(a, k)} 是 ${k} 個 ${a} 相乘`,
+        line: [`${pw(a, k)} =`, { slot: 's' }],
+        cards: [
+          { key: 'ok', text: num(v) },
+          a * k !== v && { key: 'pm', text: num(a * k), trap: 'pow_as_mult' },
+          k ** a !== v && { key: 'sw', text: num(k ** a), trap: 'swap' },
+        ],
+        accept: [{ s: 'ok' }],
+        diagnose: [
+          { when: { s: 'pm' }, kind: 'pow_as_mult', fb: `${pw(a, k)} 是 ${k} 個 ${a} 相乘，不是 ${a} × ${k}：${Array(k).fill(a).join(' × ')} = ${v}。` },
+          { when: { s: 'sw' }, kind: 'swap', fb: `${pw(a, k)} 是 ${k} 個 ${a} 相乘，不是 ${a} 個 ${k} 相乘：${Array(k).fill(a).join(' × ')} = ${v}。` },
+        ],
+        hints: [`${pw(a, k)} 是 ${k} 個 ${a} 相乘。`, `${Array(k).fill(a).join(' × ')}。`, `等於 ${v}。`],
+      }, rng);
+
+      return { stem: [stem], task: '計算', params: { a, m, n, p, q }, answer: { identity: true }, answerText: num(v), steps: [s1, s2, s3, s4] };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/10-simplify.js ----
+// 內容包：化簡代數式 a(bx + c) − d(ex + f)
+// 去第一個括號 → 去第二個括號（前面是減號）→ 合併同類項。
+// 誘答卡來自「只乘到第一項」「分配時正負號錯」「減號只乘到第一項」「合併時正負號錯」「x 項和常數硬合併」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, num, sg, pn, op, term, lin } = SB.tools;
+
+  const pack = {
+    id: 'simplify', grade: '七上', title: '化簡代數式', unit: '一元一次方程式（式子的運算）',
+    pitch: '括號外的數要乘進每一項，括號前是減號時每一項都要變號；最後把 x 項和常數分開合併。',
+    kinds: {
+      dist_first_only: '分配律只乘到第一項', dist_sign: '分配時正負號錯', minus_first_only: '減號只乘到第一項',
+      combine_sign: '合併時正負號錯', unlike_terms: 'x 項和常數硬合併',
+    },
+    stepLabels: { first: '去第一個括號', second: '去第二個括號', combine: '合併同類項' },
+    make: makeWith('simplify', (rng) => {
+      const a = rnd(rng, 2, 5), d = rnd(rng, 2, 5);
+      const b = rnd(rng, 1, 5), e = rnd(rng, 1, 5);
+      const c = pick(rng, [-1, 1]) * rnd(rng, 1, 9), f = pick(rng, [-1, 1]) * rnd(rng, 1, 9);
+      const ab = a * b, ac = a * c, de = d * e, df = d * f;
+      const T = ab - de, U = ac - df;
+      if (!T || !U || Math.abs(T) > 20 || Math.abs(U) > 40) return null;
+      const second = `${d}(${lin([[e, 'x'], [f, '']])})`;
+      const stem = `${a}(${lin([[b, 'x'], [c, '']])}) − ${second}`;
+      const X1 = term(ab, 'x'), C1 = sg(ac);
+
+      const s1 = buildStep({
+        key: 'first', goal: `去第一個括號：${a} 要乘進括號裡的每一項`,
+        line: [`${stem} =`, { slot: 'p' }, { slot: 'q' }, `− ${second}`],
+        cards: [
+          { key: 'px', text: X1 },
+          { key: 'qc', text: C1 },
+          { key: 'q1', text: sg(c), trap: 'dist_first_only' },
+          { key: 'q2', text: sg(-ac), trap: 'dist_sign' },
+        ],
+        accept: [{ p: 'px', q: 'qc' }],
+        diagnose: [
+          { when: { q: 'q1' }, kind: 'dist_first_only', fb: `${a} 要乘進每一項：${a} × ${pn(c)} = ${num(ac)}，不能只乘 x。` },
+          { when: { q: 'q2' }, kind: 'dist_sign', fb: `${a} × ${pn(c)} 要連同正負號算，等於 ${num(ac)}。` },
+        ],
+        hints: ['括號外的數要乘進括號裡的「每一項」。', `${a} × ${term(b, 'x')} 和 ${a} × ${pn(c)}。`, `第一格是 ${X1}。`],
+      }, rng);
+
+      const X2 = term(-de, 'x', true), C2 = sg(-df);
+      const s2 = buildStep({
+        key: 'second', goal: `去第二個括號：前面是「− ${d}」，乘進去每一項都要變號`,
+        line: [`${X1} ${op(ac)} − ${second} =`, `${X1} ${op(ac)}`, { slot: 'r' }, { slot: 's' }],
+        cards: [
+          { key: 'rx', text: X2 },
+          { key: 'sc', text: C2 },
+          { key: 'rw', text: term(de, 'x', true), trap: 'dist_sign' },
+          { key: 's1', text: sg(df), trap: 'minus_first_only' },
+          { key: 's2', text: sg(f), trap: 'dist_first_only' },
+        ],
+        accept: [{ r: 'rx', s: 'sc' }],
+        diagnose: [
+          { when: { s: 's1' }, kind: 'minus_first_only', fb: `− ${d} 要乘進每一項：(−${d}) × ${pn(f)} = ${num(-df)}，第二項也要變號。` },
+          { when: { s: 's2' }, kind: 'dist_first_only', fb: `${d} 也要乘到 ${num(f)}：(−${d}) × ${pn(f)} = ${num(-df)}。` },
+          { when: { r: 'rw' }, kind: 'dist_sign', fb: `(−${d}) × ${term(e, 'x')} = ${term(-de, 'x')}，前面的減號要一起乘進去。` },
+        ],
+        hints: [`把「− ${d}」當成一個數，乘進括號裡的每一項。`, `(−${d}) × ${term(e, 'x')} 和 (−${d}) × ${pn(f)}。`, `第一格是 ${X2}。`],
+      }, rng);
+
+      const XT = term(T, 'x'), CU = sg(U);
+      const full = `${X1} ${op(ac)} − ${de === 1 ? '' : de}x ${op(-df)}`;
+      const s3 = buildStep({
+        key: 'combine', goal: 'x 項和 x 項合併、常數和常數合併',
+        line: [`${full} =`, { slot: 't' }, { slot: 'u' }],
+        cards: [
+          { key: 'tt', text: XT },
+          { key: 'uu', text: CU },
+          ab + de !== T && { key: 'tw', text: term(ab + de, 'x'), trap: 'combine_sign' },
+          ac + df !== U && { key: 'uw', text: sg(ac + df), trap: 'combine_sign' },
+          T + U && { key: 'mx', text: term(T + U, 'x'), trap: 'unlike_terms' },
+        ],
+        accept: [{ t: 'tt', u: 'uu' }],
+        diagnose: [
+          { when: { t: 'mx' }, kind: 'unlike_terms', fb: `${XT} 和 ${num(U)} 不是同類項，不能合併，要分開寫：${XT} ${op(U)}。` },
+          { when: { t: 'tw' }, kind: 'combine_sign', fb: `x 項要連同正負號合併：${num(ab)} − ${de} = ${num(T)}，得 ${XT}。` },
+          { when: { u: 'uw' }, kind: 'combine_sign', fb: `常數要連同正負號合併：${num(ac)} ${op(-df)} = ${num(U)}。` },
+        ],
+        hints: ['只有同類項才能合併：x 項和 x 項、常數和常數。', `x 項：${num(ab)} − ${de}；常數：${num(ac)} ${op(-df)}。`, `x 項合併後是 ${XT}。`],
+      }, rng);
+
+      return { stem: [stem], task: '化簡', params: { a, b, c, d, e, f }, answer: { identity: true }, answerText: `${XT} ${op(U)}`, steps: [s1, s2, s3] };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
 // 自動驗算（瀏覽器 test.html 與 node test/run.mjs 共用）
 // 原則：不用內容包自己的算法，而是把「正解卡放進算式行」後的整行文字，用獨立的求值器代回答案檢查。
 (function (root) {

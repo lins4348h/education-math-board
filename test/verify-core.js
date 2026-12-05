@@ -57,31 +57,53 @@
     return step.line.map(tok).join(' ').replace(/\[frac:(\d+)\|(\d+)\]/g, '($1/$2)');
   }
 
-  // 找出可以求值的等式片段（中文說明、編號會被略過）
-  const MATH = /^[0-9xy+\-−×÷()\s=./^²³]+$/;
+  // 找出可以求值的等式（或不等式）片段（中文說明、編號會被略過）
+  const MATH = /^[0-9xy+\-−×÷()\s=./^²³<>≤≥]+$/;
   function segments(text) {
     const out = [];
-    for (let seg of text.split(/[，　：；]|得|答/)) {
+    for (let seg of text.split(/[，　：；]|得|答|或/)) {
       seg = seg.replace(/^[\s①②③④′]+/, '').replace(/^設.*/, '').trim();
-      if (seg.includes('=') && MATH.test(seg)) out.push(seg);
+      if (/[=<>≤≥]/.test(seg) && MATH.test(seg)) out.push(seg);
     }
     return out;
   }
-  // 回傳 true／false（等式鏈是否成立），或 null（沒有可求值的片段）
-  function holds(text, envs) {
+  // 一個片段（a = b = c、a > b ……）代入 env 是否成立
+  const CMP = { '=': (a, b) => Math.abs(a - b) <= 1e-9, '<': (a, b) => a < b - 1e-9, '>': (a, b) => a > b + 1e-9, '≤': (a, b) => a <= b + 1e-9, '≥': (a, b) => a >= b - 1e-9 };
+  function rel(seg, env) {
+    const bits = seg.split(/(≤|≥|<|>|=)/);
+    const vals = [];
+    for (let i = 0; i < bits.length; i += 2) {
+      const v = evaluate(bits[i], env);
+      if (!Number.isFinite(v)) return false;
+      vals.push(v);
+    }
+    for (let i = 1; i < bits.length; i += 2) if (!CMP[bits[i]](vals[(i - 1) / 2], vals[(i + 1) / 2])) return false;
+    return true;
+  }
+  // 回傳 true／false（是否成立），或 null（沒有可求值的片段）
+  // any = true：兩個解的方程式，每個片段只要對其中一個解成立（例如「x − 3 = 0 或 x + 5 = 0」）
+  function holds(text, envs, any) {
     const segs = segments(text);
     if (!segs.length) return null;
-    for (const env of envs) {
-      for (const seg of segs) {
-        const parts = seg.split('=').map((p) => evaluate(p, env));
-        if (parts.some((p) => !Number.isFinite(p) || Math.abs(p - parts[0]) > 1e-9)) return false;
-      }
+    for (const seg of segs) {
+      const ok = envs.map((env) => rel(seg, env));
+      if (any ? !ok.some(Boolean) : !ok.every(Boolean)) return false;
     }
     return true;
   }
-  // 方程式：代入答案；恆等式（answer.identity）：代入幾組不同的數
+  // 不等式：解是 x op b，每個片段在 b 附近的幾個點，成立與否都要和解一致（等於檢查兩個不等式等價）
+  const SOL = { '<': (x, b) => x < b, '>': (x, b) => x > b, '≤': (x, b) => x <= b, '≥': (x, b) => x >= b };
+  function holdsIneq(text, { op, x: b }) {
+    const segs = segments(text);
+    if (!segs.length) return null;
+    const pts = [-100, -3, -1, -0.5, 0, 0.5, 1, 3, 100].map((d) => b + d);
+    for (const seg of segs) for (const t of pts) if (rel(seg, { x: t, y: 0 }) !== SOL[op](t, b)) return false;
+    return true;
+  }
+  // 方程式：代入答案；恆等式（answer.identity）：代入幾組不同的數；兩個解（answer.roots）：每個解都代
   function envsFor(p) {
     if (p.answer && p.answer.identity) return [{ x: 2, y: 3 }, { x: -3, y: 5 }, { x: 7, y: -2 }];
+    if (p.answer && p.answer.roots) return p.answer.roots.map((x) => ({ x, y: 0 }));
     return [{ x: p.answer.x, y: p.answer.y ?? 0 }];
   }
 
@@ -97,10 +119,12 @@
       const where = `第 ${seed} 題`;
       if (!p || !Array.isArray(p.steps) || !p.steps.length) { err(`${where}：沒有步驟`); continue; }
       if (!Array.isArray(p.stem) || !p.answer || !p.answerText) { err(`${where}：缺少 stem／answer／answerText`); continue; }
-      const envs = envsFor(p);
+      const ineq = p.answer && p.answer.ineq;
+      const envs = ineq ? null : envsFor(p);
+      const check = (text) => (ineq ? holdsIneq(text, ineq) : holds(text, envs, !!(p.answer && p.answer.roots)));
       let problemEval = 0;
       try {
-        for (const st of p.stem) if (holds(st, envs) === false) err(`${where}：題目 ${st} 代入答案不成立`);
+        for (const st of p.stem) if ((ineq ? holdsIneq(st, ineq) : holds(st, envs)) === false) err(`${where}：題目 ${st} 代入答案不成立`);
       } catch (e) { err(`${where}：題目無法求值（${e.message}）`); }
       p.steps.forEach((s, si) => {
         steps++;
@@ -118,7 +142,7 @@
           if (!SB.checkStep(s, a).ok) err(`${at}：accept 本身不成立`);
           for (const id of Object.values(a)) if ((s.cards.find((c) => c.id === id) || {}).trap) err(`${at}：誘答卡出現在 accept`);
           try {
-            const h = holds(lineText(s, a), envs);
+            const h = check(lineText(s, a));
             if (h === false) err(`${at}：正解代入答案不成立 → ${lineText(s, a)}`);
             if (h !== null) { evalLines++; problemEval++; }
           } catch (e) { err(`${at}：算式行無法求值（${e.message}）→ ${lineText(s, a)}`); }
@@ -145,7 +169,7 @@
     return { id: pack.id, title: pack.title, problems, steps, evalLines, ok: errors.length === 0, errors };
   }
 
-  const api = { evaluate, holds, segments, verifyPack, verifyAll: (SB, opts) => SB.PACKS.map((p) => verifyPack(SB, p, opts)) };
+  const api = { evaluate, holds, holdsIneq, segments, verifyPack, verifyAll: (SB, opts) => SB.PACKS.map((p) => verifyPack(SB, p, opts)) };
   root.SBTest = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

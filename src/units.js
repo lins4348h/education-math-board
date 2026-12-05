@@ -57,7 +57,8 @@ window.SB_UNITS = [
     { title: '乘法公式與多項式', items: [
       { name: '乘法公式', fit: 'yes', id: 'mult-formula' },
       { name: '多項式的加減', fit: 'yes', id: 'poly-add' },
-      { name: '多項式的乘除', fit: 'yes', id: 'poly-mul' },
+      { name: '多項式的乘法', fit: 'yes', id: 'poly-mul' },
+      { name: '多項式的除法（長除法）', fit: 'partial', note: '長除法的直式不容易拆成一行一行' },
     ] },
     { title: '平方根與畢氏定理', items: [
       { name: '平方根與近似值', fit: 'partial' },
@@ -70,7 +71,8 @@ window.SB_UNITS = [
     ] },
     { title: '一元二次方程式', items: [
       { name: '因式分解法', fit: 'yes', id: 'quad-factor' },
-      { name: '配方法與公式解', fit: 'yes', id: 'quad-complete', note: '公式解要先支援 √' },
+      { name: '配方法', fit: 'yes', id: 'quad-complete' },
+      { name: '公式解', fit: 'yes', id: 'quad-formula', note: '驗算器要先支援 √' },
       { name: '一元二次應用題', fit: 'yes', id: 'quad-word' },
     ] },
     { title: '統計資料處理', items: [

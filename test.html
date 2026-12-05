@@ -1482,6 +1482,742 @@
   SB.register(pack);
 })();
 
+// ---- packs/13-mult-formula.js ----
+// 內容包：乘法公式 (a + b)²、(a − b)²、(a + b)(a − b)，a = px、b = q
+// 套公式 → 化簡。誘答卡來自「係數沒有平方」「中間項沒有乘 2」「把平方當成乘以 2」「中間項正負號錯」「最後一項變負」「平方差多了中間項」「平方差變成平方和」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, num, sg, term } = SB.tools;
+
+  const pack = {
+    id: 'mult-formula', grade: '八上', title: '乘法公式', unit: '乘法公式與多項式（乘法公式）',
+    pitch: '和的平方、差的平方、平方差：先套公式，再化簡。中間項別忘了乘 2，最後一項的平方一定是正的。',
+    kinds: {
+      coef_not_squared: '係數沒有平方', missing_double: '中間項沒有乘 2', square_as_double: '把平方當成乘以 2',
+      middle_sign: '中間項正負號錯', last_sign: '最後一項的平方變成負的', extra_middle: '平方差多了中間項', diff_as_sum: '平方差變成平方和',
+    },
+    stepLabels: { formula: '套公式', simplify: '化簡' },
+    make: makeWith('mult-formula', (rng) => {
+      const type = pick(rng, ['sum', 'diff', 'prod']);
+      const p = rnd(rng, 1, 5), q = rnd(rng, 1, 9);
+      if (p === 1 && q === 1) return null;
+      const A = p === 1 ? 'x' : `${p}x`;
+      const A2 = p === 1 ? 'x²' : `(${p}x)²`;
+      const B2 = `${q}²`;
+      const mid = `2 × ${A} × ${q}`;
+      const P2 = term(p * p, 'x²'), Q2 = q * q, M = 2 * p * q;
+
+      if (type === 'prod') {
+        const stem = `(${A} + ${q})(${A} − ${q})`;
+        const s1 = buildStep({
+          key: 'formula', goal: '平方差公式：(a + b)(a − b) = a² − b²',
+          line: [`${stem} =`, { slot: 'u' }, '−', { slot: 'v' }],
+          cards: [
+            { key: 'uu', text: A2 },
+            { key: 'vv', text: B2 },
+            p > 1 && { key: 'uc', text: `${p}x²`, trap: 'coef_not_squared' },
+            { key: 'vm', text: mid, trap: 'extra_middle' },
+          ],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [
+            { when: { u: 'uc' }, kind: 'coef_not_squared', fb: `a 是 ${A}，a² 要把係數一起平方：(${A})²。` },
+            { when: { u: 'vm' }, kind: 'extra_middle', fb: '平方差公式沒有中間項，只有 a² − b²。' },
+            { when: { v: 'vm' }, kind: 'extra_middle', fb: '平方差公式沒有中間項，只有 a² − b²。' },
+          ],
+          hints: ['(a + b)(a − b) = a² − b²。', `這題 a = ${A}、b = ${q}。`, `第一格是 ${A2}。`],
+        }, rng);
+        const s2 = buildStep({
+          key: 'simplify', goal: '算出平方：係數也要平方',
+          line: [`${A2} − ${B2} =`, { slot: 'u' }, { slot: 'v' }],
+          cards: [
+            { key: 'uu', text: P2 },
+            { key: 'vv', text: sg(-Q2) },
+            { key: 'ud', text: term(2 * p, 'x'), trap: 'square_as_double' },
+            { key: 'vs', text: sg(Q2), trap: 'diff_as_sum' },
+          ],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [
+            { when: { u: 'ud' }, kind: 'square_as_double', fb: `${A2} 是 ${A} × ${A} = ${P2}，不是乘以 2。` },
+            { when: { v: 'vs' }, kind: 'diff_as_sum', fb: `平方差是「相減」：a² − b²，所以是 ${sg(-Q2)}。` },
+          ],
+          hints: ['把每個平方算出來。', `${A2} = ${P2}，${B2} = ${Q2}。`, `第一格是 ${P2}。`],
+        }, rng);
+        return { stem: [stem], task: '展開', params: { type, p, q }, answer: { identity: true }, answerText: `${P2} − ${Q2}`, steps: [s1, s2] };
+      }
+
+      const neg = type === 'diff';
+      const s = neg ? '−' : '+';
+      const stem = `(${A} ${s} ${q})²`;
+      const s1 = buildStep({
+        key: 'formula', goal: neg ? '差的平方：(a − b)² = a² − 2ab + b²' : '和的平方：(a + b)² = a² + 2ab + b²',
+        line: [`${stem} =`, { slot: 'u' }, s, { slot: 'm' }, '+', { slot: 'v' }],
+        cards: [
+          { key: 'uu', text: A2 },
+          { key: 'mm', text: mid },
+          { key: 'vv', text: B2 },
+          p > 1 && { key: 'uc', text: `${p}x²`, trap: 'coef_not_squared' },
+          { key: 'm1', text: `${A} × ${q}`, trap: 'missing_double' },
+        ],
+        accept: [{ u: 'uu', m: 'mm', v: 'vv' }],
+        diagnose: [
+          { when: { u: 'uc' }, kind: 'coef_not_squared', fb: `a 是 ${A}，a² 要把係數一起平方：(${A})²。` },
+          { when: { m: 'm1' }, kind: 'missing_double', fb: `中間項是 2ab，要乘 2：2 × ${A} × ${q}。` },
+        ],
+        hints: [neg ? '(a − b)² = a² − 2ab + b²。' : '(a + b)² = a² + 2ab + b²。', `這題 a = ${A}、b = ${q}。`, `中間項是 ${mid}。`],
+      }, rng);
+      const s2 = buildStep({
+        key: 'simplify', goal: '算出每一項：平方一定是正的',
+        line: [`${A2} ${s} ${mid} + ${B2} =`, { slot: 'u' }, { slot: 'm' }, { slot: 'v' }],
+        cards: [
+          { key: 'uu', text: P2 },
+          { key: 'mm', text: term(neg ? -M : M, 'x', true) },
+          { key: 'vv', text: sg(Q2) },
+          { key: 'ud', text: term(2 * p, 'x'), trap: 'square_as_double' },
+          neg ? { key: 'ms', text: term(M, 'x', true), trap: 'middle_sign' } : { key: 'm1', text: term(p * q, 'x', true), trap: 'missing_double' },
+          neg ? { key: 'vn', text: sg(-Q2), trap: 'last_sign' } : q !== 2 && { key: 'vd', text: sg(2 * q), trap: 'square_as_double' },
+        ],
+        accept: [{ u: 'uu', m: 'mm', v: 'vv' }],
+        diagnose: [
+          { when: { u: 'ud' }, kind: 'square_as_double', fb: `${A2} 是 ${A} × ${A} = ${P2}，不是乘以 2。` },
+          { when: { m: 'ms' }, kind: 'middle_sign', fb: `差的平方，中間項是負的：−2ab = ${term(-M, 'x')}。` },
+          { when: { m: 'm1' }, kind: 'missing_double', fb: `中間項 2 × ${A} × ${q} = ${term(M, 'x')}，要乘 2。` },
+          { when: { v: 'vn' }, kind: 'last_sign', fb: `最後一項是 b² = ${q}² = ${Q2}，平方一定是正的。` },
+          { when: { v: 'vd' }, kind: 'square_as_double', fb: `${q}² 是 ${q} × ${q} = ${Q2}，不是 2 × ${q}。` },
+        ],
+        hints: ['把每一項算出來。', `${A2} = ${P2}，${mid} = ${term(M, 'x')}，${B2} = ${Q2}。`, `第一格是 ${P2}。`],
+      }, rng);
+      return { stem: [stem], task: '展開', params: { type, p, q }, answer: { identity: true }, answerText: `${P2} ${s} ${term(M, 'x')} + ${Q2}`, steps: [s1, s2] };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/14-poly-add.js ----
+// 內容包：多項式的加減 (a₁x² + b₁x + c₁) ± (a₂x² + b₂x + c₂)
+// 去括號（同號得正、異號得負）→ 合併同類項。
+// 誘答卡來自「括號前的減號沒有乘進去」「減號只乘到第一項」「括號前是加號卻變號」「合併時正負號錯」「不同次的項硬合併」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, num, sg, term, lin } = SB.tools;
+
+  const T2 = (c, signed) => term(c, 'x²', signed);
+  const T1 = (c, signed) => term(c, 'x', signed);
+
+  const pack = {
+    id: 'poly-add', grade: '八上', title: '多項式的加減', unit: '乘法公式與多項式（多項式的加減）',
+    pitch: '括號前是減號，括號裡每一項都要變號；再把同次的項合併：x² 和 x²、x 和 x、常數和常數。',
+    kinds: {
+      not_distributed: '括號前的減號沒有乘進去', minus_first_only: '減號只乘到第一項', over_flip: '括號前是加號卻變號',
+      combine_sign: '合併時正負號錯', unlike_terms: '不同次的項硬合併',
+    },
+    stepLabels: { expand: '去括號', combine: '合併同類項' },
+    make: makeWith('poly-add', (rng) => {
+      const v = () => pick(rng, [-1, 1]) * rnd(rng, 1, 9);
+      const a1 = pick(rng, [-1, 1]) * rnd(rng, 1, 6), b1 = v(), c1 = v();
+      const a2 = pick(rng, [-1, 1]) * rnd(rng, 1, 6), b2 = v(), c2 = v();
+      const minus = rng() < 0.7, o = minus ? -1 : 1;
+      const A = a1 + o * a2, B = b1 + o * b2, C = c1 + o * c2;
+      if (!A || !B || !C) return null;
+      const P1 = lin([[a1, 'x²'], [b1, 'x'], [c1, '']]);
+      const P2 = lin([[a2, 'x²'], [b2, 'x'], [c2, '']]);
+      const stem = `(${P1}) ${minus ? '−' : '+'} (${P2})`;
+
+      const t = minus ? 'minus_first_only' : 'over_flip';
+      const s1 = buildStep({
+        key: 'expand', goal: minus ? '去括號：括號前是減號，括號裡每一項都要變號' : '去括號：括號前是加號，括號裡照抄',
+        line: [`${stem} =`, P1, { slot: 'p' }, { slot: 'q' }, { slot: 'r' }],
+        cards: [
+          { key: 'pp', text: T2(o * a2, true) },
+          { key: 'qq', text: T1(o * b2, true) },
+          { key: 'rr', text: sg(o * c2) },
+          { key: 'pw', text: T2(-o * a2, true), trap: minus ? 'not_distributed' : 'over_flip' },
+          { key: 'qw', text: T1(-o * b2, true), trap: t },
+          { key: 'rw', text: sg(-o * c2), trap: t },
+        ],
+        accept: [{ p: 'pp', q: 'qq', r: 'rr' }],
+        diagnose: [
+          minus
+            ? { when: { p: 'pw' }, kind: 'not_distributed', fb: `括號前的「−」要乘進去：−(${T2(a2)}) = ${T2(-a2)}。` }
+            : { when: { p: 'pw' }, kind: 'over_flip', fb: '括號前是加號，括號裡每一項照抄，不用變號。' },
+          minus
+            ? { when: { q: 'qw' }, kind: 'minus_first_only', fb: `減號要乘到括號裡每一項：−(${T1(b2, true)}) 是${b2 < 0 ? '負負得正' : '負正得負'}，寫成 ${T1(-b2, true)}。` }
+            : { when: { q: 'qw' }, kind: 'over_flip', fb: '括號前是加號，括號裡每一項照抄，不用變號。' },
+          minus
+            ? { when: { r: 'rw' }, kind: 'minus_first_only', fb: `減號要乘到括號裡每一項：−(${sg(c2)}) 是${c2 < 0 ? '負負得正' : '負正得負'}，寫成 ${sg(-c2)}。` }
+            : { when: { r: 'rw' }, kind: 'over_flip', fb: '括號前是加號，括號裡每一項照抄，不用變號。' },
+        ],
+        hints: [minus ? '括號前是減號：括號裡每一項都要變號。' : '括號前是加號：括號裡照抄。', minus ? '同號得正、異號得負。' : '每一項的正負號都不變。', `第一格是 ${T2(o * a2, true)}。`],
+      }, rng);
+
+      const full = `${P1} ${lin([[o * a2, 'x²'], [o * b2, 'x'], [o * c2, '']]).replace(/^(?!−)/, '+ ').replace(/^−/, '− ')}`;
+      const s2 = buildStep({
+        key: 'combine', goal: '合併同類項：x² 和 x²、x 和 x、常數和常數',
+        line: [`${full} =`, { slot: 'p' }, { slot: 'q' }, { slot: 'r' }],
+        cards: [
+          { key: 'pp', text: T2(A) },
+          { key: 'qq', text: T1(B, true) },
+          { key: 'rr', text: sg(C) },
+          a1 - o * a2 !== A && { key: 'pw', text: T2(a1 - o * a2), trap: 'combine_sign' },
+          b1 - o * b2 !== B && { key: 'qw', text: T1(b1 - o * b2, true), trap: 'combine_sign' },
+          A + B && { key: 'pm', text: T2(A + B), trap: 'unlike_terms' },
+        ],
+        accept: [{ p: 'pp', q: 'qq', r: 'rr' }],
+        diagnose: [
+          { when: { p: 'pm' }, kind: 'unlike_terms', fb: `${T2(A)} 和 ${T1(B)} 次數不同，不是同類項，不能合併。` },
+          { when: { p: 'pw' }, kind: 'combine_sign', fb: `x² 項連同正負號合併：${num(a1)} ${o * a2 < 0 ? '−' : '+'} ${Math.abs(a2)} = ${num(A)}，得 ${T2(A)}。` },
+          { when: { q: 'qw' }, kind: 'combine_sign', fb: `x 項連同正負號合併：${num(b1)} ${o * b2 < 0 ? '−' : '+'} ${Math.abs(b2)} = ${num(B)}，得 ${T1(B)}。` },
+        ],
+        hints: ['只有同類項（次數相同）才能合併。', `x² 項：${num(a1)} 和 ${num(o * a2)}；x 項：${num(b1)} 和 ${num(o * b2)}。`, `第一格是 ${T2(A)}。`],
+      }, rng);
+
+      return { stem: [stem], task: '化簡', params: { a1, b1, c1, a2, b2, c2, minus }, answer: { identity: true }, answerText: lin([[A, 'x²'], [B, 'x'], [C, '']]), steps: [s1, s2] };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/15-poly-mul.js ----
+// 內容包：多項式的乘法 (ax + b)(cx + d)
+// 第一項乘進去 → 第二項乘進去 → 合併同類項。
+// 誘答卡來自「x 乘 x 沒有變成 x²」「分配時正負號錯」「只乘到第一項」「合併時正負號錯」「不同次的項硬合併」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, num, sg, pn, term, lin } = SB.tools;
+
+  const T2 = (c, s) => term(c, 'x²', s);
+  const T1 = (c, s) => term(c, 'x', s);
+  const sp = (t) => t.replace(/^([+−])/, '$1 '); // 「+6x」寫成「+ 6x」
+
+  const pack = {
+    id: 'poly-mul', grade: '八上', title: '多項式的乘法', unit: '乘法公式與多項式（多項式的乘法）',
+    pitch: '前面括號的每一項，都要乘以後面括號的每一項；x × x = x²。最後合併同類項。',
+    kinds: {
+      x_times_x: 'x 乘 x 沒有變成 x²', dist_sign: '分配時正負號錯', dist_first_only: '只乘到第一項',
+      combine_sign: '合併時正負號錯', unlike_terms: '不同次的項硬合併',
+    },
+    stepLabels: { first: '第一項乘進去', second: '第二項乘進去', combine: '合併同類項' },
+    make: makeWith('poly-mul', (rng) => {
+      const a = rnd(rng, 1, 4), c = rnd(rng, 1, 4);
+      const b = pick(rng, [-1, 1]) * rnd(rng, 1, 9), d = pick(rng, [-1, 1]) * rnd(rng, 1, 9);
+      const ac = a * c, ad = a * d, bc = b * c, bd = b * d, M = ad + bc;
+      if (!M) return null;
+      if ((!(ad - bc) || ad - bc === M) && !(ac + M)) return null; // 合併那一步至少要有一張誘答卡
+      const F1 = lin([[a, 'x'], [b, '']]), F2 = lin([[c, 'x'], [d, '']]);
+      const stem = `(${F1})(${F2})`;
+      const ax = T1(a);
+      const rest = `${b < 0 ? '−' : '+'} ${Math.abs(b)}(${F2})`;
+
+      const s1 = buildStep({
+        key: 'first', goal: `第一項 ${ax} 乘以後面括號的每一項`,
+        line: [`${stem} =`, { slot: 'p' }, { slot: 'q' }, rest],
+        cards: [
+          { key: 'pp', text: T2(ac) },
+          { key: 'qq', text: T1(ad, true) },
+          { key: 'px', text: T1(ac), trap: 'x_times_x' },
+          { key: 'qw', text: T1(-ad, true), trap: 'dist_sign' },
+        ],
+        accept: [{ p: 'pp', q: 'qq' }],
+        diagnose: [
+          { when: { p: 'px' }, kind: 'x_times_x', fb: `${ax} × ${T1(c)} = ${T2(ac)}：x × x = x²。` },
+          { when: { q: 'qw' }, kind: 'dist_sign', fb: `${ax} × ${pn(d)} 要連同正負號算，等於 ${T1(ad)}。` },
+        ],
+        hints: [`把 ${ax} 乘進 (${F2}) 的每一項。`, `${ax} × ${T1(c)} 和 ${ax} × ${pn(d)}。`, `第一格是 ${T2(ac)}。`],
+      }, rng);
+
+      const s2 = buildStep({
+        key: 'second', goal: `第二項 ${num(b)} 乘以後面括號的每一項`,
+        line: [`${T2(ac)} ${sp(T1(ad, true))} ${rest} =`, `${T2(ac)} ${sp(T1(ad, true))}`, { slot: 'r' }, { slot: 's' }],
+        cards: [
+          { key: 'rr', text: T1(bc, true) },
+          { key: 'ss', text: sg(bd) },
+          { key: 'sf', text: sg(d), trap: 'dist_first_only' },
+          { key: 'sw', text: sg(-bd), trap: 'dist_sign' },
+        ],
+        accept: [{ r: 'rr', s: 'ss' }],
+        diagnose: [
+          { when: { s: 'sf' }, kind: 'dist_first_only', fb: `${num(b)} 也要乘到 ${num(d)}：${pn(b)} × ${pn(d)} = ${num(bd)}。` },
+          { when: { s: 'sw' }, kind: 'dist_sign', fb: `${pn(b)} × ${pn(d)}：${(b < 0) === (d < 0) ? '同號得正' : '異號得負'}，等於 ${num(bd)}。` },
+        ],
+        hints: [`把 ${num(b)} 乘進 (${F2}) 的每一項。`, `${pn(b)} × ${T1(c)} 和 ${pn(b)} × ${pn(d)}。`, `第一格是 ${T1(bc, true)}。`],
+      }, rng);
+
+      const full = `${T2(ac)} ${sp(T1(ad, true))} ${sp(T1(bc, true))} ${sp(sg(bd))}`;
+      const s3 = buildStep({
+        key: 'combine', goal: '合併同類項：兩個 x 項合併',
+        line: [`${full} =`, { slot: 'p' }, { slot: 'q' }, { slot: 'r' }],
+        cards: [
+          { key: 'pp', text: T2(ac) },
+          { key: 'qq', text: T1(M, true) },
+          { key: 'rr', text: sg(bd) },
+          ad - bc && ad - bc !== M && { key: 'qw', text: T1(ad - bc, true), trap: 'combine_sign' },
+          ac + M && { key: 'pm', text: T2(ac + M), trap: 'unlike_terms' },
+        ],
+        accept: [{ p: 'pp', q: 'qq', r: 'rr' }],
+        diagnose: [
+          { when: { p: 'pm' }, kind: 'unlike_terms', fb: `${T2(ac)} 和 ${T1(M)} 次數不同，不能合併。` },
+          { when: { q: 'qw' }, kind: 'combine_sign', fb: `x 項連同正負號合併：${num(ad)} ${bc < 0 ? '−' : '+'} ${Math.abs(bc)} = ${num(M)}。` },
+        ],
+        hints: ['只有同類項才能合併：這題只有兩個 x 項要合併。', `${T1(ad)} 和 ${T1(bc, true)}：${num(ad)} ${bc < 0 ? '−' : '+'} ${Math.abs(bc)}。`, `中間是 ${T1(M, true)}。`],
+      }, rng);
+
+      return { stem: [stem], task: '展開', params: { a, b, c, d }, answer: { identity: true }, answerText: lin([[ac, 'x²'], [M, 'x'], [bd, '']]), steps: [s1, s2, s3] };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/16-factor-common.js ----
+// 內容包：提公因式與乘法公式分解
+// g·x² − g·b²  → g(x² − b²) → g(x + b)(x − b)
+// g·x² ± 2gb·x + g·b² → g(x² ± 2bx + b²) → g(x ± b)²
+// 誘答卡來自「只除了第一項」「括號裡正負號錯」「沒有開平方」「完全平方的正負號錯」「把中間項係數當成 b」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, num, sg, op, term, lin } = SB.tools;
+
+  const pack = {
+    id: 'factor-common', grade: '八上', title: '提公因式與乘法公式', unit: '因式分解（提公因式、乘法公式）',
+    pitch: '先提出公因數，括號裡每一項都要除以它；再看括號裡能不能用平方差或完全平方公式。',
+    kinds: {
+      divide_first_only: '提公因式時只除了第一項', inner_sign: '括號裡的正負號錯', not_sqrt: '沒有開平方',
+      square_sign: '完全平方的正負號錯', middle_as_b: '把中間項的係數當成 b',
+    },
+    stepLabels: { common: '提出公因式', formula: '用乘法公式' },
+    make: makeWith('factor-common', (rng) => {
+      const type = pick(rng, ['diff', 'sq']);
+      const g = rnd(rng, 2, 5), b = rnd(rng, 2, 9);
+      const s = type === 'sq' ? pick(rng, [-1, 1]) : 0;
+      // 括號裡的式子
+      const inner = type === 'diff' ? lin([[1, 'x²'], [-b * b, '']]) : lin([[1, 'x²'], [2 * s * b, 'x'], [b * b, '']]);
+      const stem = type === 'diff' ? lin([[g, 'x²'], [-g * b * b, '']]) : lin([[g, 'x²'], [2 * s * g * b, 'x'], [g * b * b, '']]);
+      // 「只除了第一項」：x² 除了，其他項照抄
+      const firstOnly = type === 'diff' ? lin([[1, 'x²'], [-g * b * b, '']]) : lin([[1, 'x²'], [2 * s * g * b, 'x'], [g * b * b, '']]);
+      const badSign = type === 'diff' ? lin([[1, 'x²'], [b * b, '']]) : lin([[1, 'x²'], [-2 * s * b, 'x'], [b * b, '']]);
+
+      const s1 = buildStep({
+        key: 'common', goal: `提出公因數 ${g}：括號裡每一項都要除以 ${g}`,
+        line: [`${stem} =`, { slot: 'g' }, '(', { slot: 'i' }, ')'],
+        cards: [
+          { key: 'gg', text: String(g) },
+          { key: 'ii', text: inner },
+          { key: 'i1', text: firstOnly, trap: 'divide_first_only' },
+          { key: 'i2', text: badSign, trap: 'inner_sign' },
+        ],
+        accept: [{ g: 'gg', i: 'ii' }],
+        diagnose: [
+          { when: { i: 'i1' }, kind: 'divide_first_only', fb: `每一項都要除以 ${g}：${num(g * b * b)} ÷ ${g} = ${b * b}。` },
+          { when: { i: 'i2' }, kind: 'inner_sign', fb: `除以 ${g} 之後，每一項的正負號不變：括號裡是 ${inner}。` },
+        ],
+        hints: ['找出每一項都有的公因數。', `每一項都是 ${g} 的倍數，提出 ${g}。`, `括號裡是 ${inner}。`],
+      }, rng);
+
+      let s2;
+      if (type === 'diff') {
+        s2 = buildStep({
+          key: 'formula', goal: '平方差公式：a² − b² = (a + b)(a − b)',
+          line: [`${g}(${inner}) =`, String(g), { slot: 'p' }, { slot: 'q' }],
+          cards: [
+            { key: 'pp', text: `(x + ${b})` },
+            { key: 'qq', text: `(x − ${b})` },
+            { key: 'p9', text: `(x + ${b * b})`, trap: 'not_sqrt' },
+            { key: 'q9', text: `(x − ${b * b})`, trap: 'not_sqrt' },
+          ],
+          accept: [{ p: 'pp', q: 'qq' }, { p: 'qq', q: 'pp' }],
+          diagnose: [
+            { when: { p: ['p9', 'q9'] }, kind: 'not_sqrt', fb: `${b * b} = ${b}²，所以 b 是 ${b}，不是 ${b * b}。` },
+            { when: { q: ['q9', 'p9'] }, kind: 'not_sqrt', fb: `${b * b} = ${b}²，所以 b 是 ${b}，不是 ${b * b}。` },
+          ],
+          hints: [`x² − ${b * b} 是 x² − ${b}²。`, 'a² − b² = (a + b)(a − b)。', `一個括號是 (x + ${b})。`],
+        }, rng);
+      } else {
+        const sq = `(x ${op(s * b)})`;
+        s2 = buildStep({
+          key: 'formula', goal: s > 0 ? '完全平方：a² + 2ab + b² = (a + b)²' : '完全平方：a² − 2ab + b² = (a − b)²',
+          line: [`${g}(${inner}) =`, String(g), { slot: 'p' }, '²'],
+          cards: [
+            { key: 'pp', text: sq },
+            { key: 'ps', text: `(x ${op(-s * b)})`, trap: 'square_sign' },
+            { key: 'p9', text: `(x ${op(s * b * b)})`, trap: 'not_sqrt' },
+            { key: 'pm', text: `(x ${op(2 * s * b)})`, trap: 'middle_as_b' },
+          ],
+          accept: [{ p: 'pp' }],
+          diagnose: [
+            { when: { p: 'ps' }, kind: 'square_sign', fb: `中間項是 ${term(2 * s * b, 'x')}，${s > 0 ? '正' : '負'}的，所以是 ${sq}²。` },
+            { when: { p: 'p9' }, kind: 'not_sqrt', fb: `${b * b} = ${b}²，所以 b 是 ${b}，不是 ${b * b}。` },
+            { when: { p: 'pm' }, kind: 'middle_as_b', fb: `中間項是 2ab：2 × ${b} = ${2 * b}，所以 b 是 ${b}，不是 ${2 * b}。` },
+          ],
+          hints: [`${b * b} = ${b}²，中間項 ${2 * b}x = 2 × x × ${b}。`, '看中間項的正負號決定是 (a + b)² 還是 (a − b)²。', `括號是 ${sq}。`],
+        }, rng);
+      }
+      const ans = type === 'diff' ? `${g}(x + ${b})(x − ${b})` : `${g}(x ${op(s * b)})²`;
+      return { stem: [stem], task: '因式分解', params: { type, g, b, s }, answer: { identity: true }, answerText: ans, steps: [s1, s2] };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/17-factor-cross.js ----
+// 內容包：十字交乘法 ax² + bx + c = (ax + m)(x + n)，a = 1、2、3、5
+// 拆常數項（找兩個數）→ 寫成兩個因式相乘。
+// 誘答卡來自「兩個數的正負號錯」「相乘對了但加起來不對」「交叉的位置放反」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, num, sg, pn, lin } = SB.tools;
+
+  const pack = {
+    id: 'factor-cross', grade: '八上', title: '十字交乘法', unit: '因式分解（十字交乘法）',
+    pitch: '把常數項拆成兩個數相乘，交叉相乘後加起來要等於中間項；正負號由常數項和中間項決定。',
+    kinds: { pair_sign: '兩個數的正負號錯', pair_sum: '相乘對了，但交叉相乘加起來不對', cross_swap: '交叉的位置放反' },
+    stepLabels: { split: '拆常數項', write: '寫成因式' },
+    make: makeWith('factor-cross', (rng) => {
+      const a = pick(rng, [1, 1, 1, 2, 3, 5]);
+      const m = pick(rng, [-1, 1]) * rnd(rng, 1, 9), n = pick(rng, [-1, 1]) * rnd(rng, 1, 9);
+      const b = a * n + m, c = m * n;
+      if (!b || Math.abs(m) === Math.abs(n) || Math.abs(c) > 60) return null;
+      if (a > 1 && a * m + n === b) return null; // 放反也成立就沒有診斷意義
+      const stem = lin([[a, 'x²'], [b, 'x'], [c, '']]);
+      // 另一組相乘也是 c、但不是正解的數對
+      const others = [];
+      for (let u = 1; u <= Math.abs(c); u++) {
+        if (Math.abs(c) % u) continue;
+        const v = c / u;
+        for (const [p, q] of [[u, v], [-u, -v]]) {
+          const same = (x, y) => (x === m && y === n) || (x === n && y === m) || (x === -m && y === -n) || (x === -n && y === -m);
+          if (!same(p, q)) others.push([p, q]);
+        }
+      }
+      const other = others.length ? pick(rng, others) : null;
+
+      const goal = a === 1
+        ? `找兩個數：相乘是 ${num(c)}，相加是 ${num(b)}`
+        : `把 ${num(c)} 拆成兩個數相乘：${a} 乘其中一個、再加上另一個，要等於 ${num(b)}`;
+      const s1 = buildStep({
+        key: 'split', goal,
+        line: [`${num(c)} =`, { slot: 'p' }, '×', { slot: 'q' }],
+        cards: [
+          { key: 'mm', text: pn(m) },
+          { key: 'nn', text: pn(n) },
+          { key: 'mw', text: pn(-m), trap: 'pair_sign' },
+          { key: 'nw', text: pn(-n), trap: 'pair_sign' },
+          other && { key: 'u', text: pn(other[0]), trap: 'pair_sum' },
+          other && { key: 'v', text: pn(other[1]), trap: 'pair_sum' },
+        ],
+        accept: [{ p: 'mm', q: 'nn' }, { p: 'nn', q: 'mm' }],
+        diagnose: [
+          { when: { p: ['mw', 'nw'] }, kind: 'pair_sign', fb: `${num(c)} 是${c < 0 ? '負的，兩個數一正一負' : '正的，兩個數同號'}；中間項是 ${num(b)}，再決定哪個是正的。` },
+          { when: { q: ['mw', 'nw'] }, kind: 'pair_sign', fb: `${num(c)} 是${c < 0 ? '負的，兩個數一正一負' : '正的，兩個數同號'}；中間項是 ${num(b)}，再決定哪個是正的。` },
+          other && { when: { p: ['u', 'v'] }, kind: 'pair_sum', fb: a === 1 ? `${num(other[0])} × ${pn(other[1])} 也是 ${num(c)}，但加起來是 ${num(other[0] + other[1])}，不是 ${num(b)}。` : `這組相乘是 ${num(c)}，但交叉相乘加起來不是 ${num(b)}。` },
+          other && { when: { q: ['u', 'v'] }, kind: 'pair_sum', fb: a === 1 ? `${num(other[0])} × ${pn(other[1])} 也是 ${num(c)}，但加起來是 ${num(other[0] + other[1])}，不是 ${num(b)}。` : `這組相乘是 ${num(c)}，但交叉相乘加起來不是 ${num(b)}。` },
+        ],
+        hints: [`${num(c)} 是${c < 0 ? '負的：兩個數一正一負' : '正的：兩個數同號'}。`, a === 1 ? `兩個數相加要是 ${num(b)}。` : `${a} × (其中一個) + (另一個) = ${num(b)}。`, `其中一個是 ${num(m)}。`],
+      }, rng);
+
+      const s2 = buildStep({
+        key: 'write', goal: a === 1 ? '寫成 (x + 第一個數)(x + 第二個數)' : `寫成 (${a}x + ＿)(x + ＿)：x 後面那個數要乘 ${a}`,
+        line: [`${stem} =`, `(${a === 1 ? 'x' : `${a}x`}`, { slot: 'r' }, ')(x', { slot: 's' }, ')'],
+        cards: [
+          { key: 'mm', text: sg(m) },
+          { key: 'nn', text: sg(n) },
+          { key: 'mw', text: sg(-m), trap: 'pair_sign' },
+          { key: 'nw', text: sg(-n), trap: 'pair_sign' },
+        ],
+        accept: a === 1 ? [{ r: 'mm', s: 'nn' }, { r: 'nn', s: 'mm' }] : [{ r: 'mm', s: 'nn' }],
+        diagnose: [
+          { when: { r: ['mw', 'nw'] }, kind: 'pair_sign', fb: '正負號要和上一步拆出來的數一樣。' },
+          { when: { s: ['mw', 'nw'] }, kind: 'pair_sign', fb: '正負號要和上一步拆出來的數一樣。' },
+          a > 1 && { when: { r: 'nn', s: 'mm' }, kind: 'cross_swap', fb: `放反了：(${a}x ${op2(n)})(x ${op2(m)}) 展開的中間項是 ${num(a * m + n)}x，不是 ${num(b)}x。` },
+        ],
+        hints: [a === 1 ? '把上一步的兩個數放進括號。' : `${a}x 那個括號裡的數，交叉後會乘 x；x 那個括號裡的數，交叉後會乘 ${a}。`, a === 1 ? `(x ${op2(m)})(x ${op2(n)})。` : `${a} × ${pn(n)} + ${pn(m)} = ${num(b)}。`, `第一格是 ${sg(m)}。`],
+      }, rng);
+      const ans = `(${a === 1 ? 'x' : `${a}x`} ${op2(m)})(x ${op2(n)})`;
+      return { stem: [stem], task: '因式分解', params: { a, m, n }, answer: { identity: true }, answerText: ans, steps: [s1, s2] };
+    }),
+  };
+  function op2(k) { return k < 0 ? `− ${-k}` : `+ ${k}`; }
+
+  SB.register(pack);
+})();
+
+// ---- packs/18-quad-factor.js ----
+// 內容包：因式分解法解一元二次方程式 x² + bx + c = 0（有時先移項）
+// （移項成一般式）→ 因式分解 → 求出兩個解。
+// 誘答卡來自「移項沒有變號」「因式的正負號錯」「解的正負號錯（x − 3 = 0 卻寫 x = −3）」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, num, sg, op, lin } = SB.tools;
+
+  const pack = {
+    id: 'quad-factor', grade: '八上', title: '因式分解法解一元二次方程式', unit: '一元二次方程式（因式分解法）',
+    pitch: '先整理成「＝ 0」，再因式分解。兩個因式相乘等於 0，其中一個一定是 0。',
+    kinds: { move_sign: '移項沒有變號', pair_sign: '因式的正負號錯', root_sign: '解的正負號錯' },
+    stepLabels: { move: '整理成 ＝ 0', factor: '因式分解', solve: '求出兩個解' },
+    make: makeWith('quad-factor', (rng) => {
+      const r1 = pick(rng, [-1, 1]) * rnd(rng, 1, 9), r2 = pick(rng, [-1, 1]) * rnd(rng, 1, 9);
+      if (r1 === r2 || r1 === -r2) return null;
+      const b = -(r1 + r2), c = r1 * r2;
+      if (Math.abs(c) > 60) return null;
+      const std = lin([[1, 'x²'], [b, 'x'], [c, '']]);
+      const moved = rng() < 0.5; // 題目寫成 x² + bx = −c
+      const stem = moved ? `${lin([[1, 'x²'], [b, 'x']])} = ${num(-c)}` : `${std} = 0`;
+      const steps = [];
+      if (moved) {
+        steps.push(buildStep({
+          key: 'move', goal: '把右邊的數移到左邊，整理成「＝ 0」',
+          line: [lin([[1, 'x²'], [b, 'x']]), { slot: 'k' }, '= 0'],
+          cards: [{ key: 'kk', text: sg(c) }, { key: 'kw', text: sg(-c), trap: 'move_sign' }],
+          accept: [{ k: 'kk' }],
+          diagnose: [{ when: { k: 'kw' }, kind: 'move_sign', fb: `右邊的 ${num(-c)} 移到左邊要變號，變成 ${sg(c)}。` }],
+          hints: ['因式分解法要先讓右邊是 0。', '移項要變號。', `放 ${sg(c)}。`],
+        }, rng));
+      }
+      steps.push(buildStep({
+        key: 'factor', goal: `因式分解：找兩個數，相乘是 ${num(c)}、相加是 ${num(b)}`,
+        line: ['(x', { slot: 'p' }, ')(x', { slot: 'q' }, ') = 0'],
+        cards: [
+          { key: 'pp', text: sg(-r1) },
+          { key: 'qq', text: sg(-r2) },
+          { key: 'pw', text: sg(r1), trap: 'pair_sign' },
+          { key: 'qw', text: sg(r2), trap: 'pair_sign' },
+        ],
+        accept: [{ p: 'pp', q: 'qq' }, { p: 'qq', q: 'pp' }],
+        diagnose: [
+          { when: { p: ['pw', 'qw'] }, kind: 'pair_sign', fb: `兩個數相乘要是 ${num(c)}、相加要是 ${num(b)}：是 ${num(-r1)} 和 ${num(-r2)}。` },
+          { when: { q: ['pw', 'qw'] }, kind: 'pair_sign', fb: `兩個數相乘要是 ${num(c)}、相加要是 ${num(b)}：是 ${num(-r1)} 和 ${num(-r2)}。` },
+        ],
+        hints: [`${num(c)} 是${c < 0 ? '負的：兩個數一正一負' : '正的：兩個數同號'}。`, `相加要是 ${num(b)}。`, `其中一個是 ${sg(-r1)}。`],
+      }, rng));
+      steps.push(buildStep({
+        key: 'solve', goal: '兩個因式相乘是 0，其中一個是 0：分別解出 x',
+        line: ['x =', { slot: 'p' }, '或 x =', { slot: 'q' }],
+        cards: [
+          { key: 'pp', text: num(r1) },
+          { key: 'qq', text: num(r2) },
+          { key: 'pw', text: num(-r1), trap: 'root_sign' },
+          { key: 'qw', text: num(-r2), trap: 'root_sign' },
+        ],
+        accept: [{ p: 'pp', q: 'qq' }, { p: 'qq', q: 'pp' }],
+        diagnose: [
+          { when: { p: ['pw', 'qw'] }, kind: 'root_sign', fb: `x ${op(-r1)} = 0，x = ${num(r1)}：數字移過去要變號。` },
+          { when: { q: ['pw', 'qw'] }, kind: 'root_sign', fb: `x ${op(-r2)} = 0，x = ${num(r2)}：數字移過去要變號。` },
+        ],
+        hints: [`x ${op(-r1)} = 0 或 x ${op(-r2)} = 0。`, '數字移到右邊要變號。', `其中一個解是 x = ${num(r1)}。`],
+      }, rng));
+      return { stem: [stem], task: '解方程式', params: { r1, r2, moved }, answer: { x: r1, roots: [r1, r2] }, answerText: `x = ${num(r1)} 或 x = ${num(r2)}`, steps };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/19-quad-complete.js ----
+// 內容包：配方法解一元二次方程式 x² + 2hx + c = 0（解是 −h ± s，都是整數）
+// 常數移到右邊 → 兩邊加上（一次項係數的一半）² → 寫成完全平方 → 開平方 → 求出兩個解。
+// 誘答卡來自「移項沒有變號」「沒有除以 2」「一半沒有平方」「只有一邊加」「完全平方的正負號錯」「沒有開平方」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, num, sg, op, lin } = SB.tools;
+
+  const pack = {
+    id: 'quad-complete', grade: '八上', title: '配方法', unit: '一元二次方程式（配方法）',
+    pitch: '常數移到右邊，兩邊同加「x 的係數一半的平方」，左邊就變成完全平方，再開平方。',
+    kinds: {
+      move_sign: '移項沒有變號', not_half: '沒有除以 2', not_squared: '一半沒有平方', one_side: '只有一邊加',
+      square_sign: '完全平方的正負號錯', no_sqrt: '沒有開平方',
+    },
+    stepLabels: { move: '常數移到右邊', add: '兩邊加上一半的平方', square: '寫成完全平方', root: '開平方', solve: '求出兩個解' },
+    make: makeWith('quad-complete', (rng) => {
+      const h = pick(rng, [-1, 1]) * rnd(rng, 1, 6), s = rnd(rng, 1, 8);
+      if (s === Math.abs(h)) return null;
+      const b = 2 * h, c = h * h - s * s, H = h * h, S = s * s;
+      const r1 = -h + s, r2 = -h - s;
+      const lhs = lin([[1, 'x²'], [b, 'x']]);
+      const stem = `${lin([[1, 'x²'], [b, 'x'], [c, '']])} = 0`;
+
+      const s1 = buildStep({
+        key: 'move', goal: '常數移到右邊，移過去要變號',
+        line: [`${lhs} =`, { slot: 'k' }],
+        cards: [{ key: 'kk', text: num(-c) }, { key: 'kw', text: num(c), trap: 'move_sign' }],
+        accept: [{ k: 'kk' }],
+        diagnose: [{ when: { k: 'kw' }, kind: 'move_sign', fb: `左邊的 ${sg(c)} 移到右邊要變號，變成 ${num(-c)}。` }],
+        hints: ['把常數項移到等號右邊。', '移過去要變號。', `放 ${num(-c)}。`],
+      }, rng);
+
+      const s2 = buildStep({
+        key: 'add', goal: `兩邊同加上（${Math.abs(b)} 的一半）²`,
+        line: [`${lhs} +`, { slot: 'u' }, '=', { slot: 'v' }],
+        cards: [
+          { key: 'uu', text: String(H) },
+          { key: 'vv', text: num(S) },
+          { key: 'ub', text: String(b * b), trap: 'not_half' },
+          Math.abs(h) !== H && { key: 'uh', text: String(Math.abs(h)), trap: 'not_squared' },
+          { key: 'vo', text: num(-c), trap: 'one_side' },
+        ],
+        accept: [{ u: 'uu', v: 'vv' }],
+        diagnose: [
+          { when: { u: 'ub' }, kind: 'not_half', fb: `要先取 ${Math.abs(b)} 的一半：${Math.abs(b)} ÷ 2 = ${Math.abs(h)}，再平方是 ${H}。` },
+          { when: { u: 'uh' }, kind: 'not_squared', fb: `一半是 ${Math.abs(h)}，還要平方：${Math.abs(h)}² = ${H}。` },
+          { when: { v: 'vo' }, kind: 'one_side', fb: `等號兩邊要同時加 ${H}：${num(-c)} + ${H} = ${S}。` },
+        ],
+        hints: [`x 的係數是 ${num(b)}，取一半再平方。`, `${Math.abs(b)} ÷ 2 = ${Math.abs(h)}，${Math.abs(h)}² = ${H}；兩邊都要加。`, `左邊加 ${H}。`],
+      }, rng);
+
+      const s3 = buildStep({
+        key: 'square', goal: '左邊寫成完全平方',
+        line: ['(x', { slot: 'p' }, `)² = ${S}`],
+        cards: [
+          { key: 'pp', text: sg(h) },
+          { key: 'pw', text: sg(-h), trap: 'square_sign' },
+          { key: 'pb', text: sg(b), trap: 'not_half' },
+        ],
+        accept: [{ p: 'pp' }],
+        diagnose: [
+          { when: { p: 'pw' }, kind: 'square_sign', fb: `x 的係數是 ${num(b)}，${h < 0 ? '負' : '正'}的，所以是 (x ${op(h)})²。` },
+          { when: { p: 'pb' }, kind: 'not_half', fb: `括號裡是係數的一半：${num(b)} ÷ 2 = ${num(h)}。` },
+        ],
+        hints: [`${lhs} + ${H} 是完全平方。`, `括號裡放 x 的係數的一半：${num(b)} ÷ 2。`, `是 (x ${op(h)})²。`],
+      }, rng);
+
+      const s4 = buildStep({
+        key: 'root', goal: `開平方：平方是 ${S} 的數有兩個，一正一負`,
+        line: [`x ${op(h)} = ±`, { slot: 'r' }],
+        cards: [{ key: 'rr', text: String(s) }, { key: 'rw', text: String(S), trap: 'no_sqrt' }],
+        accept: [{ r: 'rr' }],
+        diagnose: [{ when: { r: 'rw' }, kind: 'no_sqrt', fb: `要開平方：${s}² = ${S}，所以是 ±${s}。` }],
+        hints: [`哪個數的平方是 ${S}？`, `${s} × ${s} = ${S}。`, `放 ${s}。`],
+      }, rng);
+
+      const s5 = buildStep({
+        key: 'solve', goal: `分成兩個式子：x ${op(h)} = ${s} 或 x ${op(h)} = −${s}`,
+        line: ['x =', { slot: 'p' }, '或 x =', { slot: 'q' }],
+        cards: [
+          { key: 'pp', text: num(r1) },
+          { key: 'qq', text: num(r2) },
+          { key: 'pw', text: num(h + s), trap: 'move_sign' },
+          { key: 'qw', text: num(h - s), trap: 'move_sign' },
+        ],
+        accept: [{ p: 'pp', q: 'qq' }, { p: 'qq', q: 'pp' }],
+        diagnose: [
+          { when: { p: ['pw', 'qw'] }, kind: 'move_sign', fb: `x ${op(h)} = ±${s}，${sg(h)} 移到右邊要變號：x = ${num(-h)} ± ${s}。` },
+          { when: { q: ['pw', 'qw'] }, kind: 'move_sign', fb: `x ${op(h)} = ±${s}，${sg(h)} 移到右邊要變號：x = ${num(-h)} ± ${s}。` },
+        ],
+        hints: [`x = ${num(-h)} + ${s} 或 x = ${num(-h)} − ${s}。`, `${sg(h)} 移到右邊變成 ${sg(-h)}。`, `其中一個解是 x = ${num(r1)}。`],
+      }, rng);
+
+      return { stem: [stem], task: '用配方法解', params: { h, s }, answer: { x: r1, roots: [r1, r2] }, answerText: `x = ${num(r1)} 或 x = ${num(r2)}`, steps: [s1, s2, s3, s4, s5] };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/20-quad-word.js ----
+// 內容包：一元二次方程式應用題（長方形面積、連續正整數／連續正偶數的乘積）
+// 列式 → 展開並整理成 ＝ 0 → 因式分解 → 求解並檢驗（負的不合）。
+// 誘答卡來自「關係寫反」「把『多 k』寫成『k 倍』」「連續整數差錯」「只乘到第一項」「移項沒有變號」「因式的正負號錯」「負的解沒有捨去」「解的正負號錯」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, num, sg, op, term, lin } = SB.tools;
+
+  const pack = {
+    id: 'quad-word', grade: '八上', title: '一元二次應用題', unit: '一元二次方程式（應用問題）',
+    pitch: '設未知數、列出方程式、整理成 ＝ 0 再因式分解；最後要檢查答案合不合理，長度和正整數不能是負的。',
+    kinds: {
+      wrong_relation: '關係寫反（多寫成少）', times_vs_more: '把「多 k」寫成「k 倍」', consec_step: '連續數相差錯',
+      dist_first_only: '只乘到第一項', move_sign: '移項沒有變號', pair_sign: '因式的正負號錯',
+      negative_root: '負的解沒有捨去', root_sign: '解的正負號錯',
+    },
+    stepLabels: { equation: '列式', expand: '整理成 ＝ 0', factor: '因式分解', solve: '求解並檢驗' },
+    make: makeWith('quad-word', (rng) => {
+      const type = pick(rng, ['rect', 'rect', 'int', 'even']);
+      let w, k, story, unit, ask, eqTraps;
+      if (type === 'rect') {
+        w = rnd(rng, 2, 12); k = rnd(rng, 2, 8);
+        story = `一個長方形的長比寬多 ${k} 公分，面積是 ${w * (w + k)} 平方公分。這個長方形的寬是多少公分？（設寬是 x 公分）`;
+        unit = '公分'; ask = '寬';
+        eqTraps = [
+          { key: 't1', text: `x − ${k}`, trap: 'wrong_relation', fb: `長比寬「多」${k} 公分，所以長是 x + ${k}。` },
+          { key: 't2', text: `${k}x`, trap: 'times_vs_more', fb: `「多 ${k}」是加 ${k}，不是 ${k} 倍：長是 x + ${k}。` },
+        ];
+      } else {
+        k = type === 'int' ? 1 : 2;
+        w = type === 'int' ? rnd(rng, 3, 15) : 2 * rnd(rng, 2, 8);
+        story = type === 'int'
+          ? `兩個連續正整數的乘積是 ${w * (w + 1)}。較小的數是多少？（設較小的數是 x）`
+          : `兩個連續正偶數的乘積是 ${w * (w + 2)}。較小的數是多少？（設較小的數是 x）`;
+        unit = ''; ask = '較小的數';
+        eqTraps = [
+          { key: 't1', text: `x − ${k}`, trap: 'wrong_relation', fb: `較大的數比 x 多 ${k}，是 x + ${k}。` },
+          { key: 't2', text: `x + ${3 - k}`, trap: 'consec_step', fb: type === 'int' ? '連續整數相差 1：較大的數是 x + 1。' : '連續偶數相差 2：較大的數是 x + 2。' },
+        ];
+      }
+      const A = w * (w + k), big = w + k;
+
+      const s1 = buildStep({
+        key: 'equation', goal: type === 'rect' ? '列式：長 × 寬 = 面積' : '列式：較小的數 × 較大的數 = 乘積',
+        line: ['x(', { slot: 'e' }, `) = ${A}`],
+        cards: [{ key: 'ok', text: `x + ${k}` }, ...eqTraps.map(({ fb, ...c }) => c)],
+        accept: [{ e: 'ok' }],
+        diagnose: eqTraps.map((t) => ({ when: { e: t.key }, kind: t.trap, fb: t.fb })),
+        hints: [type === 'rect' ? '先把「長」用 x 表示。' : '先把「較大的數」用 x 表示。', type === 'rect' ? `長比寬多 ${k}。` : `相差 ${k}。`, `是 x + ${k}。`],
+      }, rng);
+
+      const s2 = buildStep({
+        key: 'expand', goal: '去括號，再把右邊的數移到左邊，整理成 ＝ 0',
+        line: [{ slot: 'p' }, { slot: 'q' }, { slot: 'r' }, '= 0'],
+        cards: [
+          { key: 'pp', text: 'x²' },
+          { key: 'qq', text: term(k, 'x', true) },
+          { key: 'rr', text: sg(-A) },
+          { key: 'qf', text: sg(k), trap: 'dist_first_only' },
+          { key: 'rw', text: sg(A), trap: 'move_sign' },
+        ],
+        accept: [{ p: 'pp', q: 'qq', r: 'rr' }],
+        diagnose: [
+          { when: { q: 'qf' }, kind: 'dist_first_only', fb: `x 要乘進括號裡每一項：x × ${k} = ${term(k, 'x')}。` },
+          { when: { r: 'rw' }, kind: 'move_sign', fb: `右邊的 ${A} 移到左邊要變號，變成 ${sg(-A)}。` },
+        ],
+        hints: [`x(x + ${k}) = x² + ${term(k, 'x')}。`, `再把 ${A} 移到左邊，要變號。`, `最後一格是 ${sg(-A)}。`],
+      }, rng);
+
+      const s3 = buildStep({
+        key: 'factor', goal: `因式分解：找兩個數，相乘是 ${num(-A)}、相加是 ${k}`,
+        line: ['(x', { slot: 'p' }, ')(x', { slot: 'q' }, ') = 0'],
+        cards: [
+          { key: 'pp', text: sg(-w) },
+          { key: 'qq', text: sg(big) },
+          { key: 'pw', text: sg(w), trap: 'pair_sign' },
+          { key: 'qw', text: sg(-big), trap: 'pair_sign' },
+        ],
+        accept: [{ p: 'pp', q: 'qq' }, { p: 'qq', q: 'pp' }],
+        diagnose: [
+          { when: { p: ['pw', 'qw'] }, kind: 'pair_sign', fb: `相乘要是 ${num(-A)}（一正一負）、相加要是 ${k}：是 ${num(-w)} 和 ${sg(big)}。` },
+          { when: { q: ['pw', 'qw'] }, kind: 'pair_sign', fb: `相乘要是 ${num(-A)}（一正一負）、相加要是 ${k}：是 ${num(-w)} 和 ${sg(big)}。` },
+        ],
+        hints: [`${num(-A)} 是負的：兩個數一正一負。`, `相加是 ${k}：正的那個比較大。`, `其中一個是 ${sg(big)}。`],
+      }, rng);
+
+      const s4 = buildStep({
+        key: 'solve', goal: `解出 x，再檢查：${type === 'rect' ? '長度' : '正數'}不能是負的`,
+        line: ['x =', { slot: 'x' }, '，負的不合'],
+        cards: [
+          { key: 'ok', text: num(w) },
+          { key: 'ng', text: num(-big), trap: 'negative_root' },
+          { key: 'sg', text: num(-w), trap: 'root_sign' },
+        ],
+        accept: [{ x: 'ok' }],
+        diagnose: [
+          { when: { x: 'ng' }, kind: 'negative_root', fb: `x = ${num(-big)} 是方程式的解，但${type === 'rect' ? '寬不能是負的' : '題目要的是正數'}，要捨去。` },
+          { when: { x: 'sg' }, kind: 'root_sign', fb: `x − ${w} = 0，x = ${w}：數字移過去要變號。` },
+        ],
+        hints: [`x − ${w} = 0 或 x + ${big} = 0。`, `兩個解是 ${w} 和 ${num(-big)}，哪一個合理？`, `x = ${w}。`],
+      }, rng);
+
+      return {
+        stem: [], story, params: { type, w, k }, answer: { x: w, roots: [w, -big] },
+        answerText: `${ask}是 ${w}${unit ? ` ${unit}` : ''}`, steps: [s1, s2, s3, s4],
+      };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
 // 自動驗算（瀏覽器 test.html 與 node test/run.mjs 共用）
 // 原則：不用內容包自己的算法，而是把「正解卡放進算式行」後的整行文字，用獨立的求值器代回答案檢查。
 (function (root) {

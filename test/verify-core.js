@@ -1,10 +1,10 @@
 // 自動驗算（瀏覽器 test.html 與 node test/run.mjs 共用）
 // 原則：不用內容包自己的算法，而是把「正解卡放進算式行」後的整行文字，用獨立的求值器代回答案檢查。
 (function (root) {
-  // ---------- 獨立求值器：+ − × ÷ 括號、隱含乘法、x y、次方（^、²、³）、分數 (a)/(b) ----------
+  // ---------- 獨立求值器：+ − × ÷ 括號、隱含乘法、x y、次方（^、²、³）、分數 (a)/(b)、根號 √ ----------
   function evaluate(src, env) {
     const s = src.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/').replace(/²/g, '^2').replace(/³/g, '^3');
-    const toks = s.match(/\d+(?:\.\d+)?|[xy]|[-+*/()^]/g) || [];
+    const toks = s.match(/\d+(?:\.\d+)?|[xy]|[-+*/()^√]/g) || [];
     let i = 0;
     const peek = () => toks[i];
     const next = () => toks[i++];
@@ -18,7 +18,7 @@
       for (;;) {
         const t = peek();
         if (t === '*' || t === '/') { next(); const r = unary(); v = t === '*' ? v * r : v / r; }
-        else if (t !== undefined && (/^[\d.]+$|^[xy]$/.test(t) || t === '(')) v *= power();
+        else if (t !== undefined && (/^[\d.]+$|^[xy]$/.test(t) || t === '(' || t === '√')) v *= power();
         else return v;
       }
     }
@@ -35,6 +35,7 @@
     function atom() {
       const t = next();
       if (t === '(') { const v = expr(); if (next() !== ')') throw new Error('括號不成對'); return v; }
+      if (t === '√') { const v = atom(); if (v < 0) throw new Error('根號裡是負數'); return Math.sqrt(v); } // √12、√(a+b)；2√3 是隱含乘法
       if (t === 'x' || t === 'y') return env[t];
       if (t !== undefined && /^[\d.]+$/.test(t)) return +t;
       throw new Error(`看不懂的符號「${t}」`);
@@ -54,11 +55,12 @@
       if (t.br) return '　';
       return '';
     };
-    return step.line.map(tok).join(' ').replace(/\[frac:(\d+)\|(\d+)\]/g, '($1/$2)');
+    return step.line.map(tok).join(' ').replace(/\[frac:([^|\]]+)\|([^|\]]+)\]/g, '(($1)/($2))');
   }
 
   // 找出可以求值的等式（或不等式）片段（中文說明、編號會被略過）
-  const MATH = /^[0-9xy+\-−×÷()\s=./^²³<>≤≥]+$/;
+  // 含 ± 的片段（x = 3 ± √5、x + 2 = ±3）只在「兩個解」的題目求值：+ 和 − 各自要對其中一個解成立，合起來要涵蓋每一個解
+  const MATH = /^[0-9xy+\-−×÷()\s=./^²³<>≤≥√±]+$/;
   function segments(text) {
     const out = [];
     for (let seg of text.split(/[，　：；]|得|答|或/)) {
@@ -67,8 +69,9 @@
     }
     return out;
   }
-  // 一個片段（a = b = c、a > b ……）代入 env 是否成立
-  const CMP = { '=': (a, b) => Math.abs(a - b) <= 1e-9, '<': (a, b) => a < b - 1e-9, '>': (a, b) => a > b + 1e-9, '≤': (a, b) => a <= b + 1e-9, '≥': (a, b) => a >= b - 1e-9 };
+  // 一個片段（a = b = c、a > b ……）代入 env 是否成立；有根號時用相對誤差
+  const near = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+  const CMP = { '=': near, '<': (a, b) => a < b - 1e-9, '>': (a, b) => a > b + 1e-9, '≤': (a, b) => a <= b + 1e-9, '≥': (a, b) => a >= b - 1e-9 };
   function rel(seg, env) {
     const bits = seg.split(/(≤|≥|<|>|=)/);
     const vals = [];
@@ -83,9 +86,15 @@
   // 回傳 true／false（是否成立），或 null（沒有可求值的片段）
   // any = true：兩個解的方程式，每個片段只要對其中一個解成立（例如「x − 3 = 0 或 x + 5 = 0」）
   function holds(text, envs, any) {
-    const segs = segments(text);
+    const segs = segments(text).filter((seg) => any || !seg.includes('±'));
     if (!segs.length) return null;
     for (const seg of segs) {
+      if (seg.includes('±')) {
+        const plus = envs.map((env) => rel(seg.replace(/±/g, '+'), env));
+        const minus = envs.map((env) => rel(seg.replace(/±/g, '−'), env));
+        if (!plus.some(Boolean) || !minus.some(Boolean) || !envs.every((e, i) => plus[i] || minus[i])) return false;
+        continue;
+      }
       const ok = envs.map((env) => rel(seg, env));
       if (any ? !ok.some(Boolean) : !ok.every(Boolean)) return false;
     }
@@ -94,7 +103,7 @@
   // 不等式：解是 x op b，每個片段在 b 附近的幾個點，成立與否都要和解一致（等於檢查兩個不等式等價）
   const SOL = { '<': (x, b) => x < b, '>': (x, b) => x > b, '≤': (x, b) => x <= b, '≥': (x, b) => x >= b };
   function holdsIneq(text, { op, x: b }) {
-    const segs = segments(text);
+    const segs = segments(text).filter((seg) => !seg.includes('±'));
     if (!segs.length) return null;
     const pts = [-100, -3, -1, -0.5, 0, 0.5, 1, 3, 100].map((d) => b + d);
     for (const seg of segs) for (const t of pts) if (rel(seg, { x: t, y: 0 }) !== SOL[op](t, b)) return false;

@@ -62,7 +62,7 @@ window.SB_UNITS = [
     ] },
     { title: '平方根與畢氏定理', items: [
       { name: '平方根與近似值', fit: 'partial' },
-      { name: '根式的運算', fit: 'yes', id: 'radical', note: '驗算器要先支援 √' },
+      { name: '根式的運算', fit: 'yes', id: 'radical' },
       { name: '畢氏定理（求邊長）', fit: 'partial' },
     ] },
     { title: '因式分解', items: [
@@ -72,7 +72,7 @@ window.SB_UNITS = [
     { title: '一元二次方程式', items: [
       { name: '因式分解法', fit: 'yes', id: 'quad-factor' },
       { name: '配方法', fit: 'yes', id: 'quad-complete' },
-      { name: '公式解', fit: 'yes', id: 'quad-formula', note: '驗算器要先支援 √' },
+      { name: '公式解', fit: 'yes', id: 'quad-formula' },
       { name: '一元二次應用題', fit: 'yes', id: 'quad-word' },
     ] },
     { title: '統計資料處理', items: [

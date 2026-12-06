@@ -2218,13 +2218,263 @@
   SB.register(pack);
 })();
 
+// ---- packs/21-radical.js ----
+// 內容包：根式的運算（化簡後加減、根號相乘、分母有理化）
+// 三種題型：√12 + √27（化簡 → 合併同類方根）、√6 × √8（相乘 → 化簡）、6 / √3（同乘 √3 → 約分）。
+// 誘答卡來自「平方數沒有開根號就拿出來」「根號裡的數也相加」「根號不見了」「相乘寫成相加」「沒有化到最簡」「√3 × √3 算成 9」「只乘分母」「根號裡的數和分母約分」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, num, term } = SB.tools;
+  const P = [2, 3, 5, 6, 7];
+  const R = (k, p) => term(k, `√${p}`); // 2√3、√3、−√3
+
+  const pack = {
+    id: 'radical', grade: '八上', title: '根式的運算', unit: '平方根（根式的化簡與四則運算）',
+    pitch: '把根號裡的平方數開出來，化成最簡根式；同類方根才能合併，分母有根號要有理化。',
+    kinds: {
+      not_sqrt_out: '平方數沒有開根號就拿到外面', add_radicand: '根號裡的數也相加了', sign_wrong: '相減的正負號錯',
+      drop_radical: '根號不見了', add_not_mul: '根號相乘寫成相加', not_fully: '沒有化到最簡',
+      sq_wrong: '√a × √a 算成 a²', only_den: '只乘了分母，分子沒乘', cancel_radical: '根號裡的數和分母約掉了',
+    },
+    stepLabels: { simp: '化簡根號', combine: '合併同類方根', mul: '根號相乘', times: '分子分母同乘', reduce: '約分' },
+    make: makeWith('radical', (rng) => {
+      const type = pick(rng, ['add', 'mul', 'rat']);
+      const p = pick(rng, P);
+
+      if (type === 'add') {
+        const k1 = rnd(rng, 2, 4), k2 = rnd(rng, 2, 5), minus = rng() < 0.4;
+        if (k1 === k2) return null;
+        const N1 = k1 * k1 * p, N2 = k2 * k2 * p;
+        if (N2 > 150) return null;
+        const o = minus ? '−' : '+', c = minus ? k1 - k2 : k1 + k2;
+        const s1 = buildStep({
+          key: 'simp', goal: `把根號裡的數拆成「平方數 × ${p}」，平方數開根號後拿到外面`,
+          line: [`√${N1} ${o} √${N2} =`, { slot: 'a' }, `√${p} ${o}`, { slot: 'b' }, `√${p}`],
+          cards: [
+            { key: 'aa', text: String(k1) }, { key: 'bb', text: String(k2) },
+            { key: 'aw', text: String(k1 * k1), trap: 'not_sqrt_out' }, { key: 'bw', text: String(k2 * k2), trap: 'not_sqrt_out' },
+          ],
+          accept: [{ a: 'aa', b: 'bb' }],
+          diagnose: [
+            { when: { a: 'aw' }, kind: 'not_sqrt_out', fb: `${N1} = ${k1 * k1} × ${p}，√${k1 * k1} = ${k1}：拿到外面的是 ${k1}，不是 ${k1 * k1}。` },
+            { when: { b: 'bw' }, kind: 'not_sqrt_out', fb: `${N2} = ${k2 * k2} × ${p}，√${k2 * k2} = ${k2}：拿到外面的是 ${k2}，不是 ${k2 * k2}。` },
+          ],
+          hints: [`找出 ${N1} 和 ${N2} 裡面的平方數。`, `${N1} = ${k1 * k1} × ${p}，${N2} = ${k2 * k2} × ${p}。`, `√${k1 * k1} = ${k1}，第一格是 ${k1}。`],
+        }, rng);
+        const s2 = buildStep({
+          key: 'combine', goal: `同類方根：根號前面的數${minus ? '相減' : '相加'}，根號裡的 ${p} 不變`,
+          line: [`${k1}√${p} ${o} ${k2}√${p} =`, { slot: 'r' }],
+          cards: [
+            { key: 'rr', text: R(c, p) },
+            !minus && { key: 'ar', text: `${c}√${2 * p}`, trap: 'add_radicand' },
+            minus && { key: 'sw', text: R(-c, p), trap: 'sign_wrong' },
+            { key: 'dr', text: num(c), trap: 'drop_radical' },
+          ],
+          accept: [{ r: 'rr' }],
+          diagnose: [
+            { when: { r: 'ar' }, kind: 'add_radicand', fb: `像 2x + 3x = 5x 一樣，只有前面的數相加：√${p} 不變，不會變成 √${2 * p}。` },
+            { when: { r: 'sw' }, kind: 'sign_wrong', fb: `${k1} − ${k2} = ${num(c)}，所以是 ${R(c, p)}。` },
+            { when: { r: 'dr' }, kind: 'drop_radical', fb: `√${p} 要留著：${k1}√${p} ${o} ${k2}√${p} = (${k1} ${o} ${k2})√${p}。` },
+          ],
+          hints: [`把 √${p} 當成 x 來看：${k1}x ${o} ${k2}x。`, `${k1} ${o} ${k2} = ${num(c)}。`, `答案是 ${R(c, p)}。`],
+        }, rng);
+        return { stem: [`√${N1} ${o} √${N2}`], task: '化簡', params: { type, p, k1, k2, minus }, answer: { identity: true }, answerText: R(c, p), steps: [s1, s2] };
+      }
+
+      if (type === 'mul') {
+        const k = rnd(rng, 2, 4), N = k * k * p;
+        const sq = (n) => Number.isInteger(Math.sqrt(n));
+        const pairs = [];
+        for (let a = 2; a * a < N; a++) if (N % a === 0 && !sq(a) && !sq(N / a)) pairs.push([a, N / a]);
+        if (!pairs.length) return null;
+        let [a, b] = pick(rng, pairs);
+        if (rng() < 0.5) [a, b] = [b, a];
+        const s1 = buildStep({
+          key: 'mul', goal: '根號相乘：根號裡的數相乘',
+          line: [`√${a} × √${b} =`, { slot: 'm' }],
+          cards: [{ key: 'mm', text: `√${N}` }, { key: 'ma', text: `√${a + b}`, trap: 'add_not_mul' }],
+          accept: [{ m: 'mm' }],
+          diagnose: [{ when: { m: 'ma' }, kind: 'add_not_mul', fb: `√${a} × √${b} = √(${a} × ${b})，是相乘不是相加。` }],
+          hints: ['√a × √b = √(a × b)。', `${a} × ${b} = ?`, `放 √${N}。`],
+        }, rng);
+        const s2 = buildStep({
+          key: 'simp', goal: `化成最簡根式：${N} 裡面最大的平方數是多少？`,
+          line: [`√${N} =`, { slot: 'r' }],
+          cards: [
+            { key: 'rr', text: R(k, p) },
+            { key: 'rs', text: `${k * k}√${p}`, trap: 'not_sqrt_out' },
+            k === 4 && { key: 'rf', text: `2√${4 * p}`, trap: 'not_fully' },
+          ],
+          accept: [{ r: 'rr' }],
+          diagnose: [
+            { when: { r: 'rs' }, kind: 'not_sqrt_out', fb: `${N} = ${k * k} × ${p}，√${k * k} = ${k}：拿到外面的是 ${k}。` },
+            { when: { r: 'rf' }, kind: 'not_fully', fb: `√${4 * p} 裡面還有平方數 4，要再拿出來：最大的平方數是 ${k * k}。` },
+          ],
+          hints: [`把 ${N} 拆成「平方數 × 另一個數」，平方數要找最大的。`, `${N} = ${k * k} × ${p}。`, `√${k * k} = ${k}，答案是 ${R(k, p)}。`],
+        }, rng);
+        return { stem: [`√${a} × √${b}`], task: '計算並化簡', params: { type, a, b }, answer: { identity: true }, answerText: R(k, p), steps: [s1, s2] };
+      }
+
+      // rat：a / √p，a = m·p
+      const m = rnd(rng, 2, 5), a = m * p;
+      const s1 = buildStep({
+        key: 'times', goal: `分母有理化：分子、分母同乘 √${p}`,
+        line: [`[frac:${a}|√${p}] =`, { frac: [[`${a} × √${p}`], [`√${p} × √${p}`]] }, '=', { frac: [[{ slot: 'n' }], [{ slot: 'd' }]] }],
+        cards: [
+          { key: 'nn', text: `${a}√${p}` }, { key: 'dd', text: String(p) },
+          { key: 'dw', text: String(p * p), trap: 'sq_wrong' }, { key: 'nw', text: String(a), trap: 'only_den' },
+        ],
+        accept: [{ n: 'nn', d: 'dd' }],
+        diagnose: [
+          { when: { d: 'dw' }, kind: 'sq_wrong', fb: `√${p} × √${p} = √${p * p} = ${p}，不是 ${p * p}。` },
+          { when: { n: 'nw' }, kind: 'only_den', fb: `分子也要乘 √${p}：${a} × √${p} = ${a}√${p}。` },
+        ],
+        hints: ['分子、分母乘同一個數，值不變。', `√${p} × √${p} = ${p}，分母就沒有根號了。`, `分母放 ${p}。`],
+      }, rng);
+      const s2 = buildStep({
+        key: 'reduce', goal: `約分：${a} 和 ${p} 約分，根號裡的 ${p} 不能約`,
+        line: [{ frac: [[`${a}√${p}`], [String(p)]] }, '=', { slot: 'r' }],
+        cards: [{ key: 'rr', text: R(m, p) }, { key: 'rc', text: String(m), trap: 'cancel_radical' }],
+        accept: [{ r: 'rr' }],
+        diagnose: [{ when: { r: 'rc' }, kind: 'cancel_radical', fb: `能約分的是根號外面的 ${a}：${a} ÷ ${p} = ${m}；√${p} 要留著。` }],
+        hints: ['根號外面的數才能和分母約分。', `${a} ÷ ${p} = ${m}。`, `答案是 ${R(m, p)}。`],
+      }, rng);
+      return { stem: [`[frac:${a}|√${p}]`], task: '分母有理化', params: { type, a, p }, answer: { identity: true }, answerText: R(m, p), steps: [s1, s2] };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/22-quad-formula.js ----
+// 內容包：公式解 ax² + bx + c = 0，x = (−b ± √(b² − 4ac)) / 2a（解含根號）
+// 寫出 a、b、c → 算判別式 → 代入公式 →（化簡根號）→（約分）。
+// 誘答卡來自「b、c 的正負號沒帶」「(−3)² 算成 −9」「−4ac 的正負號錯」「分子寫成 b」「分母只寫 a」「平方數沒有開根號」「只約了一項」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, nz, gcd, num, pn, term, lin } = SB.tools;
+  const R = (k, p) => term(k, `√${p}`);
+
+  const pack = {
+    id: 'quad-formula', grade: '八上', title: '公式解', unit: '一元二次方程式（公式解）',
+    pitch: '先寫出 a、b、c，算判別式 b² − 4ac，再代入 x = (−b ± √(b² − 4ac)) / 2a，最後把根號化簡、約分。',
+    kinds: {
+      sign_drop: 'b 或 c 的正負號沒帶', neg_square: '負數的平方算成負的', four_ac_sign: '−4ac 的正負號錯',
+      neg_b: '分子寫成 b，忘了 −b', den_a: '分母只寫 a，忘了 2a', not_sqrt_out: '平方數沒有開根號就拿到外面',
+      not_fully: '沒有化到最簡', partial_reduce: '約分時只除了其中一項',
+    },
+    stepLabels: { abc: '寫出 a、b、c', disc: '算判別式', formula: '代入公式', sqrt: '化簡根號', reduce: '約分' },
+    make: makeWith('quad-formula', (rng) => {
+      const a = pick(rng, [1, 1, 2, 3]), b = nz(rng, -8, 8), c = nz(rng, -9, 9);
+      const D = b * b - 4 * a * c;
+      if (D <= 0 || D > 120 || Number.isInteger(Math.sqrt(D))) return null;
+      let k = 1;
+      for (let t = 2; t * t <= D; t++) if (D % (t * t) === 0) k = t;
+      const p = D / (k * k), A2 = 2 * a;
+      const g = k > 1 ? gcd(gcd(b, k), A2) : 1;
+      const N = -b / g, K = k / g, Dn = A2 / g;
+      const r1 = (-b + Math.sqrt(D)) / A2, r2 = (-b - Math.sqrt(D)) / A2;
+      const stem = `${lin([[a, 'x²'], [b, 'x'], [c, '']])} = 0`;
+      const sq = (n) => (n < 0 ? `(${num(n)})²` : `${n}²`);
+      const steps = [];
+
+      steps.push(buildStep({
+        key: 'abc', goal: '對照 ax² + bx + c = 0，寫出 a、b、c（正負號要一起帶）',
+        line: ['a =', { slot: 'a' }, '，b =', { slot: 'b' }, '，c =', { slot: 'c' }],
+        cards: [
+          { key: 'aa', text: num(a) }, { key: 'bb', text: num(b) }, { key: 'cc', text: num(c) },
+          { key: 'bw', text: num(-b), trap: 'sign_drop' }, { key: 'cw', text: num(-c), trap: 'sign_drop' },
+        ],
+        accept: [{ a: 'aa', b: 'bb', c: 'cc' }],
+        diagnose: [
+          { when: { b: 'bw' }, kind: 'sign_drop', fb: `x 前面是 ${b < 0 ? '−' : '+'} ${Math.abs(b) === 1 ? '' : Math.abs(b)}x，所以 b = ${num(b)}：正負號要一起帶。` },
+          { when: { c: 'cw' }, kind: 'sign_drop', fb: `常數項是 ${c < 0 ? '−' : '+'} ${Math.abs(c)}，所以 c = ${num(c)}：正負號要一起帶。` },
+        ],
+        hints: ['a 是 x² 的係數、b 是 x 的係數、c 是常數項。', '正負號要一起帶。', `b = ${num(b)}。`],
+      }, rng));
+
+      steps.push(buildStep({
+        key: 'disc', goal: '算判別式 b² − 4ac（大於 0，有兩個解）',
+        line: [`${sq(b)} − 4 × ${pn(a)} × ${pn(c)} =`, { slot: 'd' }],
+        cards: [
+          { key: 'dd', text: num(D) },
+          b < 0 && { key: 'dn', text: num(-b * b - 4 * a * c), trap: 'neg_square' },
+          { key: 'ds', text: num(b * b + 4 * a * c), trap: 'four_ac_sign' },
+        ],
+        accept: [{ d: 'dd' }],
+        diagnose: [
+          { when: { d: 'dn' }, kind: 'neg_square', fb: `${sq(b)} = ${pn(b)} × ${pn(b)} = ${b * b}，負負得正。` },
+          { when: { d: 'ds' }, kind: 'four_ac_sign', fb: `4 × ${pn(a)} × ${pn(c)} = ${num(4 * a * c)}，再用 ${b * b} 減掉它：${b * b} − ${pn(4 * a * c)} = ${D}。` },
+        ],
+        hints: [`先算 ${sq(b)} = ${b * b}。`, `4 × ${pn(a)} × ${pn(c)} = ${num(4 * a * c)}。`, `${b * b} − ${pn(4 * a * c)} = ${D}。`],
+      }, rng));
+
+      steps.push(buildStep({
+        key: 'formula', goal: '代入公式 x = (−b ± √(b² − 4ac)) / 2a',
+        line: ['x =', { frac: [[{ slot: 'n' }, `± √${D}`], [{ slot: 'd' }]] }],
+        cards: [
+          { key: 'nn', text: num(-b) }, { key: 'dd', text: num(A2) },
+          { key: 'nw', text: num(b), trap: 'neg_b' }, { key: 'dw', text: num(a), trap: 'den_a' },
+        ],
+        accept: [{ n: 'nn', d: 'dd' }],
+        diagnose: [
+          { when: { n: 'nw' }, kind: 'neg_b', fb: `分子是 −b：b = ${num(b)}，−b = ${num(-b)}。` },
+          { when: { d: 'dw' }, kind: 'den_a', fb: `分母是 2a = 2 × ${a} = ${A2}。` },
+        ],
+        hints: ['分子是 −b ± √(判別式)，分母是 2a。', `b = ${num(b)}，所以 −b = ${num(-b)}。`, `分母 2a = ${A2}。`],
+      }, rng));
+
+      if (k > 1) {
+        steps.push(buildStep({
+          key: 'sqrt', goal: `化簡 √${D}：${D} 裡面最大的平方數是多少？`,
+          line: ['x =', { frac: [[`${num(-b)} ±`, { slot: 's' }], [String(A2)]] }],
+          cards: [
+            { key: 'ss', text: R(k, p) },
+            { key: 'sw', text: `${k * k}√${p}`, trap: 'not_sqrt_out' },
+            k === 4 && { key: 'sf', text: `2√${4 * p}`, trap: 'not_fully' },
+          ],
+          accept: [{ s: 'ss' }],
+          diagnose: [
+            { when: { s: 'sw' }, kind: 'not_sqrt_out', fb: `${D} = ${k * k} × ${p}，√${k * k} = ${k}：拿到外面的是 ${k}。` },
+            { when: { s: 'sf' }, kind: 'not_fully', fb: `√${4 * p} 裡面還有平方數 4：最大的平方數是 ${k * k}。` },
+          ],
+          hints: [`把 ${D} 拆成「平方數 × 另一個數」。`, `${D} = ${k * k} × ${p}。`, `√${D} = ${R(k, p)}。`],
+        }, rng));
+      }
+
+      if (g > 1) {
+        const body = [{ slot: 'n' }, '±', { slot: 'r' }];
+        steps.push(buildStep({
+          key: 'reduce', goal: `約分：分子的每一項和分母都除以 ${g}`,
+          line: Dn === 1 ? ['x =', ...body] : ['x =', { frac: [body, [{ slot: 'd' }]] }],
+          cards: [
+            { key: 'nn', text: num(N) }, { key: 'rr', text: R(K, p) },
+            Dn > 1 && { key: 'dd', text: num(Dn) },
+            { key: 'rw', text: R(k, p), trap: 'partial_reduce' },
+            { key: 'nw', text: num(-b), trap: 'partial_reduce' },
+          ],
+          accept: [Dn === 1 ? { n: 'nn', r: 'rr' } : { n: 'nn', r: 'rr', d: 'dd' }],
+          diagnose: [
+            { when: { r: 'rw' }, kind: 'partial_reduce', fb: `${R(k, p)} 也要除以 ${g}：變成 ${R(K, p)}。` },
+            { when: { n: 'nw' }, kind: 'partial_reduce', fb: `${num(-b)} 也要除以 ${g}：變成 ${num(N)}。` },
+          ],
+          hints: [`${num(-b)}、${k}、${A2} 都能被 ${g} 整除。`, `每一項都除以 ${g}。`, `第一格是 ${num(N)}。`],
+        }, rng));
+      }
+
+      const ans = Dn === 1 ? `x = ${num(N)} ± ${R(K, p)}` : `x = [frac:${num(N)} ± ${R(K, p)}|${Dn}]`;
+      return { stem: [stem], task: '用公式解', params: { a, b, c }, answer: { x: r1, roots: [r1, r2] }, answerText: ans, steps };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
 // 自動驗算（瀏覽器 test.html 與 node test/run.mjs 共用）
 // 原則：不用內容包自己的算法，而是把「正解卡放進算式行」後的整行文字，用獨立的求值器代回答案檢查。
 (function (root) {
-  // ---------- 獨立求值器：+ − × ÷ 括號、隱含乘法、x y、次方（^、²、³）、分數 (a)/(b) ----------
+  // ---------- 獨立求值器：+ − × ÷ 括號、隱含乘法、x y、次方（^、²、³）、分數 (a)/(b)、根號 √ ----------
   function evaluate(src, env) {
     const s = src.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/').replace(/²/g, '^2').replace(/³/g, '^3');
-    const toks = s.match(/\d+(?:\.\d+)?|[xy]|[-+*/()^]/g) || [];
+    const toks = s.match(/\d+(?:\.\d+)?|[xy]|[-+*/()^√]/g) || [];
     let i = 0;
     const peek = () => toks[i];
     const next = () => toks[i++];
@@ -2238,7 +2488,7 @@
       for (;;) {
         const t = peek();
         if (t === '*' || t === '/') { next(); const r = unary(); v = t === '*' ? v * r : v / r; }
-        else if (t !== undefined && (/^[\d.]+$|^[xy]$/.test(t) || t === '(')) v *= power();
+        else if (t !== undefined && (/^[\d.]+$|^[xy]$/.test(t) || t === '(' || t === '√')) v *= power();
         else return v;
       }
     }
@@ -2255,6 +2505,7 @@
     function atom() {
       const t = next();
       if (t === '(') { const v = expr(); if (next() !== ')') throw new Error('括號不成對'); return v; }
+      if (t === '√') { const v = atom(); if (v < 0) throw new Error('根號裡是負數'); return Math.sqrt(v); } // √12、√(a+b)；2√3 是隱含乘法
       if (t === 'x' || t === 'y') return env[t];
       if (t !== undefined && /^[\d.]+$/.test(t)) return +t;
       throw new Error(`看不懂的符號「${t}」`);
@@ -2274,11 +2525,12 @@
       if (t.br) return '　';
       return '';
     };
-    return step.line.map(tok).join(' ').replace(/\[frac:(\d+)\|(\d+)\]/g, '($1/$2)');
+    return step.line.map(tok).join(' ').replace(/\[frac:([^|\]]+)\|([^|\]]+)\]/g, '(($1)/($2))');
   }
 
   // 找出可以求值的等式（或不等式）片段（中文說明、編號會被略過）
-  const MATH = /^[0-9xy+\-−×÷()\s=./^²³<>≤≥]+$/;
+  // 含 ± 的片段（x = 3 ± √5、x + 2 = ±3）只在「兩個解」的題目求值：+ 和 − 各自要對其中一個解成立，合起來要涵蓋每一個解
+  const MATH = /^[0-9xy+\-−×÷()\s=./^²³<>≤≥√±]+$/;
   function segments(text) {
     const out = [];
     for (let seg of text.split(/[，　：；]|得|答|或/)) {
@@ -2287,8 +2539,9 @@
     }
     return out;
   }
-  // 一個片段（a = b = c、a > b ……）代入 env 是否成立
-  const CMP = { '=': (a, b) => Math.abs(a - b) <= 1e-9, '<': (a, b) => a < b - 1e-9, '>': (a, b) => a > b + 1e-9, '≤': (a, b) => a <= b + 1e-9, '≥': (a, b) => a >= b - 1e-9 };
+  // 一個片段（a = b = c、a > b ……）代入 env 是否成立；有根號時用相對誤差
+  const near = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+  const CMP = { '=': near, '<': (a, b) => a < b - 1e-9, '>': (a, b) => a > b + 1e-9, '≤': (a, b) => a <= b + 1e-9, '≥': (a, b) => a >= b - 1e-9 };
   function rel(seg, env) {
     const bits = seg.split(/(≤|≥|<|>|=)/);
     const vals = [];
@@ -2303,9 +2556,15 @@
   // 回傳 true／false（是否成立），或 null（沒有可求值的片段）
   // any = true：兩個解的方程式，每個片段只要對其中一個解成立（例如「x − 3 = 0 或 x + 5 = 0」）
   function holds(text, envs, any) {
-    const segs = segments(text);
+    const segs = segments(text).filter((seg) => any || !seg.includes('±'));
     if (!segs.length) return null;
     for (const seg of segs) {
+      if (seg.includes('±')) {
+        const plus = envs.map((env) => rel(seg.replace(/±/g, '+'), env));
+        const minus = envs.map((env) => rel(seg.replace(/±/g, '−'), env));
+        if (!plus.some(Boolean) || !minus.some(Boolean) || !envs.every((e, i) => plus[i] || minus[i])) return false;
+        continue;
+      }
       const ok = envs.map((env) => rel(seg, env));
       if (any ? !ok.some(Boolean) : !ok.every(Boolean)) return false;
     }
@@ -2314,7 +2573,7 @@
   // 不等式：解是 x op b，每個片段在 b 附近的幾個點，成立與否都要和解一致（等於檢查兩個不等式等價）
   const SOL = { '<': (x, b) => x < b, '>': (x, b) => x > b, '≤': (x, b) => x <= b, '≥': (x, b) => x >= b };
   function holdsIneq(text, { op, x: b }) {
-    const segs = segments(text);
+    const segs = segments(text).filter((seg) => !seg.includes('±'));
     if (!segs.length) return null;
     const pts = [-100, -3, -1, -0.5, 0, 0.5, 1, 3, 100].map((d) => b + d);
     for (const seg of segs) for (const t of pts) if (rel(seg, { x: t, y: 0 }) !== SOL[op](t, b)) return false;

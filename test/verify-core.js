@@ -1,10 +1,10 @@
 // 自動驗算（瀏覽器 test.html 與 node test/run.mjs 共用）
 // 原則：不用內容包自己的算法，而是把「正解卡放進算式行」後的整行文字，用獨立的求值器代回答案檢查。
 (function (root) {
-  // ---------- 獨立求值器：+ − × ÷ 括號、隱含乘法、x y、次方（^、²、³）、分數 (a)/(b)、根號 √ ----------
+  // ---------- 獨立求值器：+ − × ÷ 括號、隱含乘法、x y（數列另有 d、n、r）、次方（^、²、³）、分數 (a)/(b)、根號 √ ----------
   function evaluate(src, env) {
     const s = src.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/').replace(/²/g, '^2').replace(/³/g, '^3');
-    const toks = s.match(/\d+(?:\.\d+)?|[xy]|[-+*/()^√]/g) || [];
+    const toks = s.match(/\d+(?:\.\d+)?|[xydnr]|[-+*/()^√]/g) || [];
     let i = 0;
     const peek = () => toks[i];
     const next = () => toks[i++];
@@ -18,7 +18,7 @@
       for (;;) {
         const t = peek();
         if (t === '*' || t === '/') { next(); const r = unary(); v = t === '*' ? v * r : v / r; }
-        else if (t !== undefined && (/^[\d.]+$|^[xy]$/.test(t) || t === '(' || t === '√')) v *= power();
+        else if (t !== undefined && (/^[\d.]+$|^[xydnr]$/.test(t) || t === '(' || t === '√')) v *= power();
         else return v;
       }
     }
@@ -36,7 +36,7 @@
       const t = next();
       if (t === '(') { const v = expr(); if (next() !== ')') throw new Error('括號不成對'); return v; }
       if (t === '√') { const v = atom(); if (v < 0) throw new Error('根號裡是負數'); return Math.sqrt(v); } // √12、√(a+b)；2√3 是隱含乘法
-      if (t === 'x' || t === 'y') return env[t];
+      if (/^[xydnr]$/.test(t)) { if (env[t] === undefined) throw new Error(`${t} 沒有給值`); return env[t]; } // d、n、r：數列的公差、項數、公比
       if (t !== undefined && /^[\d.]+$/.test(t)) return +t;
       throw new Error(`看不懂的符號「${t}」`);
     }
@@ -60,7 +60,7 @@
 
   // 找出可以求值的等式（或不等式）片段（中文說明、編號會被略過）
   // 含 ± 的片段（x = 3 ± √5、x + 2 = ±3）只在「兩個解」的題目求值：+ 和 − 各自要對其中一個解成立，合起來要涵蓋每一個解
-  const MATH = /^[0-9xy+\-−×÷()\s=./^²³<>≤≥√±]+$/;
+  const MATH = /^[0-9xydnr+\-−×÷()\s=./^²³<>≤≥√±]+$/;
   function segments(text) {
     const out = [];
     for (let seg of text.split(/[，　：；]|得|答|或/)) {
@@ -113,6 +113,7 @@
   function envsFor(p) {
     if (p.answer && p.answer.identity) return [{ x: 2, y: 3 }, { x: -3, y: 5 }, { x: 7, y: -2 }];
     if (p.answer && p.answer.roots) return p.answer.roots.map((x) => ({ x, y: 0 }));
+    if (p.answer && p.answer.vars) return [{ x: 0, y: 0, ...p.answer.vars }];
     return [{ x: p.answer.x, y: p.answer.y ?? 0 }];
   }
 

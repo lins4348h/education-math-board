@@ -69,6 +69,8 @@ sup { font-size: .62em; line-height: 0; vertical-align: .75em; margin-left: 1px;
 .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.1; margin: 0 2px; }
 .frac > span:first-child { border-bottom: 2px solid currentColor; padding: 0 3px 2px; }
 .frac > span:last-child { padding: 2px 3px 0; }
+.fig { margin: 4px 0 10px; }
+.fig svg { display: block; max-width: 240px; width: 100%; height: auto; margin: 0 auto; }
 .rad { display: inline-block; line-height: 1; border-top: .08em solid currentColor; padding: .06em .08em 0; margin-left: -.06em; }
 
 .btn { min-height: 48px; padding: 8px 18px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--ink); }
@@ -463,6 +465,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
   }
   function stemHTML(p) {
     let h = '';
+    if (p.fig) h += `<div class="fig">${p.fig}</div>`; // 內容包提供的示意圖（SVG）
     if (p.story) h += `<div class="story">${M(p.story)}</div>`;
     if (p.stem.length === 1) h += `<div class="stem m">${esc(p.task || '解方程式')}：${M(p.stem[0])}</div>`;
     if (p.stem.length === 2) h += `<div class="sys m"><span class="brace" aria-hidden="true">{</span><div class="lines">${p.stem.map((l) => `<div>${M(l)}</div>`).join('')}</div></div>`;

@@ -70,6 +70,8 @@ sup { font-size: .62em; line-height: 0; vertical-align: .75em; margin-left: 1px;
 .frac { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1.1; margin: 0 2px; }
 .frac > span:first-child { border-bottom: 2px solid currentColor; padding: 0 3px 2px; }
 .frac > span:last-child { padding: 2px 3px 0; }
+.fig { margin: 4px 0 10px; }
+.fig svg { display: block; max-width: 240px; width: 100%; height: auto; margin: 0 auto; }
 .rad { display: inline-block; line-height: 1; border-top: .08em solid currentColor; padding: .06em .08em 0; margin-left: -.06em; }
 
 .btn { min-height: 48px; padding: 8px 18px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--ink); }
@@ -1014,13 +1016,13 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
         accept: [{ k: 'k', r: 'r' }],
         diagnose: [
           { when: { k: 'kw' }, kind: 'wrong_multiplier', fb: `要消去 x：② 的 x 係數是 ${v1}，所以 ① 要乘 ${v1}。` },
-          { when: { r: 'rw' }, kind: 'rhs_not_scaled', fb: `① 乘 ${v1} 時右邊也要乘：${V} − ${v1} × ${N} = ${R}。` },
+          { when: { r: 'rw' }, kind: 'rhs_not_scaled', fb: `① 乘 ${v1} 時右邊也要乘：${V} − ${v1} × ${N} = ${num(R)}。` },
         ],
-        hints: [`② 的 x 係數是 ${v1}，① 的 x 係數是 1。`, `① × ${v1} 後再相減，x 就消去了。`, `${V} − ${v1} × ${N} = ${R}。`],
+        hints: [`② 的 x 係數是 ${v1}，① 的 x 係數是 1。`, `① × ${v1} 後再相減，x 就消去了。`, `${V} − ${v1} × ${N} = ${num(R)}。`],
       }, rng);
       const s5 = buildStep({
         key: 'solve', goal: '先求 y，再代回 ① 求 x',
-        scaffold: `${term(D, 'y')} = ${num(R)}，y = ${num(R)} ÷ ${D}；再由 x + y = ${N} 求 x`,
+        scaffold: `${term(D, 'y')} = ${num(R)}，y = ${num(R)} ÷ ${pn(D)}；再由 x + y = ${N} 求 x`,
         line: ['x =', { slot: 'x' }, '，y =', { slot: 'y' }],
         cards: [
           { key: 'cx', text: num(x0) }, { key: 'cy', text: num(y0) },
@@ -1030,11 +1032,11 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
         accept: [{ x: 'cx', y: 'cy' }],
         diagnose: [
           { when: { x: 'cy', y: 'cx' }, kind: 'swap_answer', fb: `x 是${T.i1}、y 是${T.i2}，答案放反了。` },
-          { when: { y: 'nd' }, kind: 'not_divided', fb: `${term(D, 'y')} = ${num(R)}，還要除以 ${D}。` },
+          { when: { y: 'nd' }, kind: 'not_divided', fb: `${term(D, 'y')} = ${num(R)}，還要除以 ${num(D)}。` },
           { when: { x: 'nd' }, kind: 'not_divided', fb: `先由 ${term(D, 'y')} = ${num(R)} 求 y，再求 x。` },
           { when: { x: 'n' }, kind: 'back_sub', fb: `x = ${N} − y = ${N} − ${y0} = ${x0}。` },
         ],
-        hints: [`y = ${num(R)} ÷ ${D}。`, `y = ${y0}，代回 x + y = ${N}。`, `x = ${N} − ${y0} = ${x0}。`],
+        hints: [`y = ${num(R)} ÷ ${pn(D)}。`, `y = ${y0}，代回 x + y = ${N}。`, `x = ${N} − ${y0} = ${x0}。`],
       }, rng);
       return {
         story, stem: [], params: { t: T.t, v1, v2, N, V }, answer: { x: x0, y: y0 },
@@ -3000,6 +3002,783 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
   SB.register(pack);
 })();
 
+// ---- packs/26-cont-ratio.js ----
+// 內容包：連比與連比例式
+// 題型一：a : b = 2 : 3、b : c = 4 : 5，求 a : b : c（把 b 化成一樣）。
+// 題型二：a : b : c = 2 : 3 : 5、a + b + c = 40，求 a、b、c（設 a = 2k……）。
+// 誘答卡來自「直接把兩個比接起來」「前項、後項用加的擴大」「最小公倍數用加的」「k 用減的求」「平均分成三份」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, gcd } = SB.tools;
+  const lcm = (a, b) => (a * b) / gcd(a, b);
+
+  const pack = {
+    id: 'cont-ratio', grade: '九上', title: '連比與連比例式', unit: '相似形（連比）',
+    pitch: '兩個比的共同項要先化成一樣（取最小公倍數）；連比例式設成 2k、3k、5k 再代入。',
+    kinds: {
+      not_unify: '共同項沒有化成一樣就接起來', add_scale: '擴大時用加的（應該前後項同乘）', lcm_wrong: '最小公倍數算錯',
+      sub_not_div: '求 k 用減的', equal_split: '平均分成三份（沒有照比例）',
+      coef_mul: 'k 的係數用相乘（應該相加）', k_add: '2k 當成 2 + k',
+    },
+    stepLabels: { lcm: '共同項化成一樣', ab: '擴大第一個比', bc: '擴大第二個比', join: '寫成連比', setk: '設 k 代入', k: '求 k', value: '求出各數' },
+    make: makeWith('cont-ratio', (rng) => {
+      if (rng() < 0.55) {
+        const a1 = rnd(rng, 1, 7), b1 = rnd(rng, 2, 9), b2 = rnd(rng, 2, 9), c2 = rnd(rng, 1, 9);
+        if (gcd(a1, b1) !== 1 || gcd(b2, c2) !== 1 || b1 === b2) return null;
+        const L = lcm(b1, b2), m1 = L / b1, m2 = L / b2, A = a1 * m1, C = c2 * m2;
+        if (L > 40 || gcd(gcd(A, L), C) !== 1) return null;
+        const s1 = buildStep({
+          key: 'lcm', goal: `兩個比都有 b，b 一個是 ${b1}、一個是 ${b2}：先化成一樣`,
+          line: [`${b1} 和 ${b2} 的最小公倍數是`, { slot: 'L' }],
+          cards: [
+            { key: 'LL', text: String(L) }, { key: 'Ls', text: String(b1 + b2), trap: 'lcm_wrong' },
+            b1 * b2 !== L && { key: 'Lp', text: String(b1 * b2), trap: 'lcm_wrong' },
+          ],
+          accept: [{ L: 'LL' }],
+          diagnose: [
+            { when: { L: 'Ls' }, kind: 'lcm_wrong', fb: `公倍數要能被 ${b1} 和 ${b2} 整除，不是相加。` },
+            { when: { L: 'Lp' }, kind: 'lcm_wrong', fb: `${b1 * b2} 是公倍數，但不是最小的：${L} 就可以被 ${b1} 和 ${b2} 整除。` },
+          ],
+          hints: [`找同時是 ${b1} 和 ${b2} 倍數的數。`, '要找最小的那一個。', `是 ${L}。`],
+        }, rng);
+        const s2 = buildStep({
+          key: 'ab', goal: `a : b 的前項、後項同乘 ${m1}，讓 b 變成 ${L}`,
+          line: [`${a1} : ${b1} =`, { slot: 'a' }, `: ${L}`],
+          cards: [
+            { key: 'aa', text: String(A) }, { key: 'aw', text: String(a1 + L - b1), trap: 'add_scale' },
+            m1 > 1 && { key: 'ao', text: String(a1), trap: 'not_unify' },
+          ],
+          accept: [{ a: 'aa' }],
+          diagnose: [
+            { when: { a: 'aw' }, kind: 'add_scale', fb: `比要同乘，不是同加：${b1} × ${m1} = ${L}，所以 ${a1} × ${m1} = ${A}。` },
+            { when: { a: 'ao' }, kind: 'not_unify', fb: `後項變成 ${L} 了，前項也要乘 ${m1}。` },
+          ],
+          hints: [`${b1} 乘多少會變成 ${L}？`, `乘 ${m1}。`, `${a1} × ${m1} = ${A}。`],
+        }, rng);
+        const s3 = buildStep({
+          key: 'bc', goal: `b : c 的前項、後項同乘 ${m2}，讓 b 變成 ${L}`,
+          line: [`${b2} : ${c2} = ${L} :`, { slot: 'c' }],
+          cards: [
+            { key: 'cc', text: String(C) }, { key: 'cw', text: String(c2 + L - b2), trap: 'add_scale' },
+            m2 > 1 && { key: 'co', text: String(c2), trap: 'not_unify' },
+          ],
+          accept: [{ c: 'cc' }],
+          diagnose: [
+            { when: { c: 'cw' }, kind: 'add_scale', fb: `比要同乘，不是同加：${b2} × ${m2} = ${L}，所以 ${c2} × ${m2} = ${C}。` },
+            { when: { c: 'co' }, kind: 'not_unify', fb: `前項變成 ${L} 了，後項也要乘 ${m2}。` },
+          ],
+          hints: [`${b2} 乘多少會變成 ${L}？`, `乘 ${m2}。`, `${c2} × ${m2} = ${C}。`],
+        }, rng);
+        const s4 = buildStep({
+          key: 'join', goal: `b 都是 ${L} 了，接成連比`,
+          line: ['a : b : c =', { slot: 'a' }, ':', { slot: 'b' }, ':', { slot: 'c' }],
+          cards: [
+            { key: 'aa', text: String(A) }, { key: 'bb', text: String(L) }, { key: 'cc', text: String(C) },
+            { key: 'ao', text: String(a1), trap: 'not_unify' }, { key: 'bo', text: String(b1), trap: 'not_unify' },
+          ],
+          accept: [{ a: 'aa', b: 'bb', c: 'cc' }],
+          diagnose: [
+            { when: { a: 'ao' }, kind: 'not_unify', fb: `要用擴大以後的比：a : b = ${A} : ${L}。` },
+            { when: { b: 'bo' }, kind: 'not_unify', fb: `b 已經化成 ${L} 了。` },
+          ],
+          hints: ['用上面兩行擴大以後的數。', `a : b = ${A} : ${L}，b : c = ${L} : ${C}。`, `a : b : c = ${A} : ${L} : ${C}。`],
+        }, rng);
+        return { stem: [], story: `已知 a : b = ${a1} : ${b1}，b : c = ${b2} : ${c2}，求 a : b : c。`, params: { a1, b1, b2, c2 }, answer: { identity: true }, answerText: `a : b : c = ${A} : ${L} : ${C}`, steps: [s1, s2, s3, s4] };
+      }
+
+      // 題型二：a : b : c = p : q : r，a + b + c = T
+      const p = rnd(rng, 1, 6), q = rnd(rng, 1, 7), r = rnd(rng, 2, 9), k = rnd(rng, 2, 9);
+      if (new Set([p, q, r]).size < 3 || gcd(gcd(p, q), r) !== 1) return null;
+      const P = p + q + r, T = P * k;
+      const s1 = buildStep({
+        key: 'setk', goal: `設 a = ${p}k、b = ${q}k、c = ${r}k，代入 a + b + c = ${T}`,
+        line: [`${p}k + ${q}k + ${r}k =`, { slot: 's' }, `k = ${T}`],
+        cards: [{ key: 'ss', text: String(P) }, { key: 'sm', text: String(p * q * r), trap: 'coef_mul' }],
+        accept: [{ s: 'ss' }],
+        diagnose: [{ when: { s: 'sm' }, kind: 'coef_mul', fb: `同類項相加：${p} + ${q} + ${r} = ${P}，所以是 ${P}k。` }],
+        hints: ['把三個 k 的係數加起來。', `${p} + ${q} + ${r}。`, `是 ${P}k。`],
+      }, rng);
+      const s2 = buildStep({
+        key: 'k', goal: `${P}k = ${T}，兩邊同除以 ${P}`,
+        line: ['k =', { slot: 'k' }],
+        cards: [{ key: 'kk', text: String(k) }, { key: 'kw', text: String(T - P), trap: 'sub_not_div' }],
+        accept: [{ k: 'kk' }],
+        diagnose: [{ when: { k: 'kw' }, kind: 'sub_not_div', fb: `${P}k 是 ${P} 乘 k，要用除的：${T} ÷ ${P} = ${k}。` }],
+        hints: [`${P}k = ${T}。`, `${T} ÷ ${P}。`, `k = ${k}。`],
+      }, rng);
+      const eq = T % 3 === 0 ? T / 3 : null;
+      const s3 = buildStep({
+        key: 'value', goal: `a = ${p}k、b = ${q}k、c = ${r}k，代入 k = ${k}`,
+        line: [`${p} × ${k} =`, { slot: 'a' }, `，${q} × ${k} =`, { slot: 'b' }, `，${r} × ${k} =`, { slot: 'c' }],
+        cards: [
+          { key: 'aa', text: String(p * k) }, { key: 'bb', text: String(q * k) }, { key: 'cc', text: String(r * k) },
+          eq && { key: 'ee', text: String(eq), trap: 'equal_split' },
+          { key: 'ad', text: String(p + k), trap: 'k_add' },
+        ],
+        accept: [{ a: 'aa', b: 'bb', c: 'cc' }],
+        diagnose: [
+          { when: { a: 'ee' }, kind: 'equal_split', fb: `不是平均分：要照 ${p} : ${q} : ${r} 分，a = ${p}k。` },
+          { when: { b: 'ee' }, kind: 'equal_split', fb: `不是平均分：要照 ${p} : ${q} : ${r} 分，b = ${q}k。` },
+          { when: { c: 'ee' }, kind: 'equal_split', fb: `不是平均分：要照 ${p} : ${q} : ${r} 分，c = ${r}k。` },
+          { when: { a: 'ad' }, kind: 'k_add', fb: `${p}k 是 ${p} × k，不是 ${p} + k。` },
+        ],
+        hints: [`a = ${p}k，k = ${k}。`, '每個數都乘 k。', `a = ${p * k}。`],
+      }, rng);
+      return { stem: [], story: `已知 a : b : c = ${p} : ${q} : ${r}，且 a + b + c = ${T}，求 a、b、c。`, params: { p, q, r, k }, answer: { vars: { k } }, answerText: `a = ${p * k}，b = ${q * k}，c = ${r * k}`, steps: [s1, s2, s3] };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/27-prop-seg.js ----
+// 內容包：比例線段（三角形內一線平行底邊，求長度）
+// 題型一：AD : DB = AE : EC，求 EC；題型二：DE : BC = AD : AB，求 BC。
+// 誘答卡來自「DE : BC 對應 AD : DB（應該是全長 AB）」「部分比全部」「對應線段放錯邊」「前後順序對調」「交叉相乘乘錯」。
+(function () {
+  const { buildStep, makeWith, rnd, gcd } = SB.tools;
+
+  // 示意圖：A 在上、B 左下、C 右下，D 在 AB 上、E 在 AC 上，DE // BC
+  function fig(t) {
+    const A = [120, 18], B = [22, 168], C = [218, 168];
+    const at = (P, Q) => [P[0] + (Q[0] - P[0]) * t, P[1] + (Q[1] - P[1]) * t];
+    const D = at(A, B), E = at(A, C), f = (P) => P.map((v) => v.toFixed(1)).join(',');
+    const lab = (P, s, dx, dy) => `<text x="${(P[0] + dx).toFixed(1)}" y="${(P[1] + dy).toFixed(1)}">${s}</text>`;
+    return `<svg viewBox="0 0 240 190" role="img" aria-label="三角形 ABC，D 在 AB 上，E 在 AC 上，DE 平行 BC" font-size="15" font-family="inherit" fill="currentColor">`
+      + `<polygon points="${f(A)} ${f(B)} ${f(C)}" fill="none" stroke="currentColor" stroke-width="2"/>`
+      + `<line x1="${D[0].toFixed(1)}" y1="${D[1].toFixed(1)}" x2="${E[0].toFixed(1)}" y2="${E[1].toFixed(1)}" stroke="#2f55d4" stroke-width="2.5"/>`
+      + lab(A, 'A', -5, -4) + lab(B, 'B', -16, 6) + lab(C, 'C', 5, 6) + lab(D, 'D', -17, 4) + lab(E, 'E', 6, 4) + '</svg>';
+  }
+
+  const pack = {
+    id: 'prop-seg', grade: '九上', title: '比例線段', unit: '相似形（平行線截比例線段）',
+    pitch: 'DE // BC 時，AD : DB = AE : EC；但 DE : BC 要對應 AD : AB（整條邊）。',
+    kinds: {
+      de_part: 'DE : BC 對應成 AD : DB（應該是整條 AB）', part_whole: '一段和整條邊混在一起比', wrong_pair: '對應線段找錯邊',
+      order_swap: '前項、後項的順序沒有對應', cross_wrong: '交叉相乘乘錯',
+    },
+    stepLabels: { pair: '找對應的線段', cross: '交叉相乘求長度' },
+    make: makeWith('prop-seg', (rng) => {
+      const p = rnd(rng, 1, 5), q = rnd(rng, 1, 5), t = rnd(rng, 1, 3), s = rnd(rng, 1, 4);
+      if (p === q || gcd(p, q) !== 1) return null;
+      const AD = p * t, DB = q * t, AB = AD + DB, F = fig(p / (p + q));
+
+      if (rng() < 0.55) {
+        const AE = p * s, EC = q * s, m = DB * AE, mw = AD * AE;
+        const s1 = buildStep({
+          key: 'pair', goal: 'DE // BC：AB 上的兩段，對應 AC 上的兩段',
+          line: ['AD : DB =', { slot: 'a' }, ':', { slot: 'b' }],
+          cards: [{ key: 'AE', text: 'AE' }, { key: 'EC', text: 'EC' }, { key: 'AC', text: 'AC' }, { key: 'DE', text: 'DE' }],
+          accept: [{ a: 'AE', b: 'EC' }],
+          diagnose: [
+            { when: { a: 'DE' }, kind: 'de_part', fb: 'DE : BC 對應的是 AD : AB（整條），這裡要用 AC 上的兩段。' },
+            { when: { b: 'DE' }, kind: 'de_part', fb: 'DE : BC 對應的是 AD : AB（整條），這裡要用 AC 上的兩段。' },
+            { when: { b: 'AC' }, kind: 'part_whole', fb: 'DB 是一段，對應的也要是一段 EC，不是整條 AC。' },
+            { when: { a: 'AC' }, kind: 'part_whole', fb: 'AD 是一段，對應的是 AE，不是整條 AC。' },
+            { when: { a: 'EC', b: 'AE' }, kind: 'order_swap', fb: 'AD 在上面那段，對應的也是上面那段 AE。' },
+          ],
+          hints: ['D 把 AB 分成兩段，E 把 AC 分成兩段。', '上段對上段、下段對下段。', 'AD : DB = AE : EC。'],
+        }, rng);
+        const s2 = buildStep({
+          key: 'cross', goal: '設 EC = x，外項乘積 = 內項乘積',
+          line: [`${AD} : ${DB} = ${AE} : x，${AD}x =`, { slot: 'm' }, '，x =', { slot: 'x' }],
+          cards: [
+            { key: 'mm', text: String(m) }, { key: 'mw', text: String(mw), trap: 'cross_wrong' }, { key: 'xx', text: String(EC) },
+            mw % DB === 0 && { key: 'xw', text: String(mw / DB), trap: 'cross_wrong' },
+          ],
+          accept: [{ m: 'mm', x: 'xx' }],
+          diagnose: [
+            { when: { m: 'mw' }, kind: 'cross_wrong', fb: `外項 ${AD} × x，內項 ${DB} × ${AE} = ${m}。` },
+            { when: { x: 'xw' }, kind: 'cross_wrong', fb: `${AD}x = ${DB} × ${AE} = ${m}，x = ${m} ÷ ${AD}。` },
+          ],
+          hints: ['a : b = c : d 時，a × d = b × c。', `${AD} × x = ${DB} × ${AE}。`, `${AD}x = ${m}，x = ${EC}。`],
+        }, rng);
+        return { stem: [], fig: F, story: `如圖，△ABC 中，DE // BC，AD = ${AD}、DB = ${DB}、AE = ${AE}，求 EC。`, params: { AD, DB, AE }, answer: { x: EC }, answerText: `EC = ${EC}`, steps: [s1, s2] };
+      }
+
+      const DE = p * s, BC = (p + q) * s, m = DE * AB, mw = DE * DB;
+      const s1 = buildStep({
+        key: 'pair', goal: '△ADE 和 △ABC 相似：DE 對應 BC，AD 對應整條 AB',
+        line: ['DE : BC = AD :', { slot: 'a' }],
+        cards: [{ key: 'AB', text: 'AB' }, { key: 'DB', text: 'DB' }, { key: 'AE', text: 'AE' }],
+        accept: [{ a: 'AB' }],
+        diagnose: [
+          { when: { a: 'DB' }, kind: 'de_part', fb: 'DE 是小三角形的邊、BC 是大三角形的邊：要用 AD（小）: AB（大），不是 DB。' },
+          { when: { a: 'AE' }, kind: 'wrong_pair', fb: 'AD 和 AE 在不同邊。要比小三角形 ADE 和大三角形 ABC 的對應邊：AD 對應 AB。' },
+        ],
+        hints: ['△ADE 是小三角形，△ABC 是大三角形。', '小三角形的邊 : 大三角形的對應邊。', 'AD 對應 AB。'],
+      }, rng);
+      const s2 = buildStep({
+        key: 'cross', goal: `設 BC = x，AB = ${AD} + ${DB}，外項乘積 = 內項乘積`,
+        line: [`${DE} : x = ${AD} : (${AD} + ${DB})，${AD}x =`, { slot: 'm' }, '，x =', { slot: 'x' }],
+        cards: [
+          { key: 'mm', text: String(m) }, { key: 'mw', text: String(mw), trap: 'de_part' }, { key: 'xx', text: String(BC) },
+          mw % AD === 0 && { key: 'xw', text: String(mw / AD), trap: 'de_part' },
+        ],
+        accept: [{ m: 'mm', x: 'xx' }],
+        diagnose: [
+          { when: { m: 'mw' }, kind: 'de_part', fb: `要乘整條 AB = ${AB}，不是 DB：${DE} × ${AB} = ${m}。` },
+          { when: { x: 'xw' }, kind: 'de_part', fb: `要用整條 AB = ${AB}：${AD}x = ${DE} × ${AB}。` },
+        ],
+        hints: [`AB = ${AD} + ${DB} = ${AB}。`, `${AD} × x = ${DE} × ${AB}。`, `${AD}x = ${m}，x = ${BC}。`],
+      }, rng);
+      return { stem: [], fig: F, story: `如圖，△ABC 中，DE // BC，AD = ${AD}、DB = ${DB}、DE = ${DE}，求 BC。`, params: { AD, DB, DE }, answer: { x: BC }, answerText: `BC = ${BC}`, steps: [s1, s2] };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/28-chord.js ----
+// 內容包：弦心距與切線長（圓 + 畢氏定理求長度）
+// 題型一：半徑、弦長 → 弦心距；題型二：半徑、弦心距 → 弦長；題型三：圓外一點到圓心的距離、半徑 → 切線長。
+// 誘答卡來自「斜邊找錯」「弦長沒有除以 2」「平方相加（應該相減）」「先減再平方」「沒有開根號」「開根號當成除以 2」「半弦忘了乘 2」。
+(function () {
+  const { buildStep, makeWith, pick } = SB.tools;
+  const TRIPLES = [[3, 4, 5], [6, 8, 10], [5, 12, 13], [8, 15, 17], [9, 12, 15], [12, 16, 20], [15, 20, 25], [7, 24, 25], [10, 24, 26], [20, 21, 29]];
+  const svg = (label, body) => `<svg viewBox="0 0 240 190" role="img" aria-label="${label}" font-size="15" font-family="inherit" fill="currentColor">${body}</svg>`;
+  const P = (x, y) => `${x.toFixed(1)},${y.toFixed(1)}`;
+  const txt = (x, y, s) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}">${s}</text>`;
+  const seg = (a, b, extra = '') => `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="currentColor" stroke-width="2" ${extra}/>`;
+
+  function chordFig(r, d) {
+    const O = [120, 88], R = 74, dy = (R * d) / r, hx = Math.sqrt(R * R - dy * dy);
+    const A = [O[0] - hx, O[1] + dy], B = [O[0] + hx, O[1] + dy], M = [O[0], O[1] + dy];
+    return svg('圓 O，弦 AB，M 是 AB 的中點，OM 垂直 AB',
+      `<circle cx="${O[0]}" cy="${O[1]}" r="${R}" fill="none" stroke="currentColor" stroke-width="2"/>`
+      + seg(A, B) + seg(O, A, 'stroke="#2f55d4"') + seg(O, M, 'stroke-dasharray="5 4"')
+      + `<polyline points="${P(M[0] + 9, M[1])} ${P(M[0] + 9, M[1] - 9)} ${P(M[0], M[1] - 9)}" fill="none" stroke="currentColor" stroke-width="1.5"/>`
+      + `<circle cx="${O[0]}" cy="${O[1]}" r="3"/>` + txt(O[0] + 5, O[1] - 5, 'O') + txt(A[0] - 16, A[1] + 6, 'A') + txt(B[0] + 4, B[1] + 6, 'B') + txt(M[0] - 5, M[1] + 18, 'M'));
+  }
+  function tangentFig(r, c) {
+    const O = [62, 100], L = 150, R = (L * r) / c, th = Math.acos(r / c);
+    const Pp = [O[0] + L, O[1]], T = [O[0] + R * Math.cos(th), O[1] - R * Math.sin(th)];
+    return svg('圓 O，圓外一點 P，PT 切圓於 T',
+      `<circle cx="${O[0]}" cy="${O[1]}" r="${R.toFixed(1)}" fill="none" stroke="currentColor" stroke-width="2"/>`
+      + seg(O, Pp) + seg(O, T, 'stroke="#2f55d4"') + seg(T, Pp)
+      + `<circle cx="${O[0]}" cy="${O[1]}" r="3"/>` + txt(O[0] - 6, O[1] + 18, 'O') + txt(Pp[0] + 4, Pp[1] + 5, 'P') + txt(T[0] - 4, T[1] - 7, 'T'));
+  }
+
+  const pack = {
+    id: 'chord', grade: '九上', title: '弦心距與切線長', unit: '圓（點、直線與圓）',
+    pitch: '弦心距垂直平分弦、切線垂直半徑，都會出現直角三角形：先找斜邊，再用畢氏定理。',
+    kinds: {
+      hyp_wrong: '直角三角形的斜邊找錯', no_half: '弦長沒有除以 2', pyth_add: '平方相加（應該是斜邊² − 股²）',
+      sub_square: '先相減再平方', no_sqrt: '沒有開根號', half_not_root: '開根號當成除以 2', no_double: '半弦忘了乘 2',
+    },
+    stepLabels: { hyp: '找斜邊', half: '弦長的一半', pyth: '畢氏定理', root: '開根號', double: '算出弦長' },
+    make: makeWith('chord', (rng) => {
+      const [u, v, c] = pick(rng, TRIPLES);
+      const [a, b] = rng() < 0.5 ? [u, v] : [v, u]; // a：已知的股，b：要求的股
+      const type = pick(rng, ['dist', 'len', 'tan']);
+      const pyth = (label, H, L) => buildStep({
+        key: 'pyth', goal: '畢氏定理：股² = 斜邊² − 另一股²',
+        line: [`${label}：${H}² − ${L}² =`, { slot: 's' }],
+        cards: [
+          { key: 'ss', text: String(H * H - L * L) }, { key: 'sa', text: String(H * H + L * L), trap: 'pyth_add' },
+          (H - L) ** 2 !== H * H - L * L && { key: 'sq', text: String((H - L) ** 2), trap: 'sub_square' },
+        ],
+        accept: [{ s: 'ss' }],
+        diagnose: [
+          { when: { s: 'sa' }, kind: 'pyth_add', fb: `要求的是股，不是斜邊：用斜邊² 減另一股²，${H * H} − ${L * L}。` },
+          { when: { s: 'sq' }, kind: 'sub_square', fb: `是先平方再相減：${H}² − ${L}² = ${H * H} − ${L * L}，不是 (${H} − ${L})²。` },
+        ],
+        hints: [`斜邊是 ${H}。`, `${H}² = ${H * H}，${L}² = ${L * L}。`, `${H * H} − ${L * L} = ${H * H - L * L}。`],
+      }, rng);
+      const root = (label, S, ans) => buildStep({
+        key: 'root', goal: `哪一個正數的平方是 ${S}？`,
+        line: [`${label}：√${S} =`, { slot: 'r' }],
+        cards: [
+          { key: 'rr', text: String(ans) }, { key: 'rs', text: String(S), trap: 'no_sqrt' },
+          S % 2 === 0 && S / 2 !== ans && { key: 'rh', text: String(S / 2), trap: 'half_not_root' },
+        ],
+        accept: [{ r: 'rr' }],
+        diagnose: [
+          { when: { r: 'rs' }, kind: 'no_sqrt', fb: `${S} 是平方，還要開根號：${ans}² = ${S}。` },
+          { when: { r: 'rh' }, kind: 'half_not_root', fb: `開根號不是除以 2：要找「自己乘自己 = ${S}」的數。` },
+        ],
+        hints: [`哪個數乘自己會是 ${S}？`, `試試看 ${ans - 1}、${ans}、${ans + 1}。`, `${ans} × ${ans} = ${S}。`],
+      }, rng);
+      const hyp = (cards, ok, fbs, why) => buildStep({
+        key: 'hyp', goal: `${why}，所以是直角三角形。斜邊是哪一條？`,
+        line: ['斜邊是', { slot: 'h' }],
+        cards: cards.map((t, i) => ({ key: `h${i}`, text: t, trap: i === ok ? undefined : 'hyp_wrong' })),
+        accept: [{ h: `h${ok}` }],
+        diagnose: cards.map((t, i) => i !== ok && { when: { h: `h${i}` }, kind: 'hyp_wrong', fb: fbs }).filter(Boolean),
+        hints: ['斜邊是直角對面的那一條。', '直角在哪個點？', `斜邊是 ${cards[ok]}。`],
+      }, rng);
+
+      if (type === 'dist') {
+        const steps = [
+          hyp(['OA（半徑）', 'OM（弦心距）', 'AM（弦長的一半）'], 0, '直角在 M，斜邊是直角對面的 OA，也就是半徑。', 'OM 垂直 AB'),
+          buildStep({
+            key: 'half', goal: '弦心距垂直平分弦：AM 是弦長的一半',
+            line: [`AM：${2 * a} ÷ 2 =`, { slot: 'h' }],
+            cards: [{ key: 'hh', text: String(a) }, { key: 'hw', text: String(2 * a), trap: 'no_half' }],
+            accept: [{ h: 'hh' }],
+            diagnose: [{ when: { h: 'hw' }, kind: 'no_half', fb: `M 是 AB 的中點，AM 只有弦長的一半：${2 * a} ÷ 2 = ${a}。` }],
+            hints: ['OM 垂直平分 AB。', 'AM 是 AB 的一半。', `AM = ${a}。`],
+          }, rng),
+          pyth('OM²', c, a), root('OM', b * b, b),
+        ];
+        return { stem: [], fig: chordFig(c, b), story: `如圖，圓 O 的半徑是 ${c}，弦 AB 長 ${2 * a}，OM ⊥ AB。求弦心距 OM。`, params: { a, b, c, type }, answer: { identity: true }, answerText: `OM = ${b}`, steps };
+      }
+      if (type === 'len') {
+        const steps = [
+          pyth('AM²', c, a), root('AM', b * b, b),
+          buildStep({
+            key: 'double', goal: 'M 是 AB 的中點，AB = AM × 2',
+            line: [`AB：${b} × 2 =`, { slot: 'l' }],
+            cards: [{ key: 'll', text: String(2 * b) }, { key: 'lw', text: String(b), trap: 'no_double' }],
+            accept: [{ l: 'll' }],
+            diagnose: [{ when: { l: 'lw' }, kind: 'no_double', fb: `算出來的 ${b} 是 AM，只有半條弦：AB = ${b} × 2。` }],
+            hints: ['剛剛算的是 AM。', 'AB 是 AM 的幾倍？', `AB = ${2 * b}。`],
+          }, rng),
+        ];
+        return { stem: [], fig: chordFig(c, a), story: `如圖，圓 O 的半徑是 ${c}，弦心距 OM = ${a}。求弦 AB 的長。`, params: { a, b, c, type }, answer: { identity: true }, answerText: `AB = ${2 * b}`, steps };
+      }
+      const steps = [
+        hyp(['OP', 'OT（半徑）', 'PT（切線段）'], 0, '直角在 T（切線垂直半徑），斜邊是對面的 OP。', '切線 PT 垂直半徑 OT'),
+        pyth('PT²', c, a), root('PT', b * b, b),
+      ];
+      return { stem: [], fig: tangentFig(a, c), story: `如圖，PT 切圓 O 於 T，圓 O 的半徑是 ${a}，OP = ${c}。求切線段 PT 的長。`, params: { a, b, c, type }, answer: { identity: true }, answerText: `PT = ${b}`, steps };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/29-circle-angle.js ----
+// 內容包：圓心角與圓周角（角度計算）
+// 題型一：圓心角 ↔ 圓周角（一半／兩倍），再用圓內接四邊形對角互補；題型二：直徑所對的圓周角是 90°，再求第三個角。
+// 誘答卡來自「圓周角等於圓心角」「乘 2、除以 2 搞反」「對角和當成 360°」「以為另一邊的圓周角一樣大」「直徑所對的角當成 180°」「忘了減直角」。
+(function () {
+  const { buildStep, makeWith, rnd } = SB.tools;
+  const O = [120, 95], R = 72;
+  const pt = (deg) => [O[0] + R * Math.cos((deg * Math.PI) / 180), O[1] + R * Math.sin((deg * Math.PI) / 180)];
+  const seg = (a, b, extra = '') => `<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="currentColor" stroke-width="2" ${extra}/>`;
+  const lab = (deg, s, out = 14) => { const [x, y] = [O[0] + (R + out) * Math.cos((deg * Math.PI) / 180), O[1] + (R + out) * Math.sin((deg * Math.PI) / 180)]; return `<text x="${(x - 5).toFixed(1)}" y="${(y + 5).toFixed(1)}">${s}</text>`; };
+  const svg = (label, body) => `<svg viewBox="0 0 240 195" role="img" aria-label="${label}" font-size="15" font-family="inherit" fill="currentColor"><circle cx="${O[0]}" cy="${O[1]}" r="${R}" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="${O[0]}" cy="${O[1]}" r="3"/>${body}</svg>`;
+
+  const pack = {
+    id: 'circle-angle', grade: '九上', title: '圓心角與圓周角', unit: '圓（圓心角、圓周角）',
+    pitch: '同一段弧：圓周角是圓心角的一半；圓內接四邊形對角互補；直徑所對的圓周角是 90°。',
+    kinds: {
+      equal_central: '圓周角當成和圓心角一樣大', half_double_mix: '乘 2、除以 2 搞反', sum_360: '對角和當成 360°',
+      same_arc_wrong: '以為另一邊的圓周角一樣大', diam_180: '直徑所對的圓周角當成 180°', forgot_right: '忘了減直角',
+    },
+    stepLabels: { arc: '圓心角與圓周角', opposite: '對角互補', right: '直徑所對的圓周角', third: '三角形內角和' },
+    make: makeWith('circle-angle', (rng) => {
+      if (rng() < 0.6) {
+        const al = rnd(rng, 25, 80), reverse = rng() < 0.4;
+        const A = pt(90 + al), B = pt(90 - al), C = pt(265), D = pt(90);
+        const fig = svg('圓 O 上有 A、B、C、D 四點，C 在優弧上，D 在劣弧上',
+          seg(O, A, 'stroke="#2f55d4"') + seg(O, B, 'stroke="#2f55d4"') + seg(C, A) + seg(C, B) + seg(D, A) + seg(D, B)
+          + lab(90 + al, 'A') + lab(90 - al, 'B') + lab(265, 'C') + lab(90, 'D', 16) + `<text x="${O[0] + 6}" y="${O[1] - 4}">O</text>`);
+        const s1 = reverse
+          ? buildStep({
+            key: 'arc', goal: '同一段弧 AB：圓心角是圓周角的兩倍',
+            line: [`∠AOB：${al} × 2 =`, { slot: 'v' }],
+            cards: [
+              { key: 'vv', text: `${2 * al}°` }, { key: 've', text: `${al}°`, trap: 'equal_central' },
+              al % 2 === 0 && { key: 'vh', text: `${al / 2}°`, trap: 'half_double_mix' },
+            ],
+            accept: [{ v: 'vv' }],
+            diagnose: [
+              { when: { v: 've' }, kind: 'equal_central', fb: `圓心角比圓周角大：∠AOB 是 ∠ACB 的兩倍。` },
+              { when: { v: 'vh' }, kind: 'half_double_mix', fb: `圓心角是圓周角的兩倍，要乘 2：${al} × 2 = ${2 * al}。` },
+            ],
+            hints: ['∠AOB 和 ∠ACB 對同一段弧 AB。', '圓心角是圓周角的兩倍。', `${al} × 2 = ${2 * al}。`],
+          }, rng)
+          : buildStep({
+            key: 'arc', goal: '同一段弧 AB：圓周角是圓心角的一半',
+            line: [`∠ACB：${2 * al} ÷ 2 =`, { slot: 'v' }],
+            cards: [
+              { key: 'vv', text: `${al}°` }, { key: 've', text: `${2 * al}°`, trap: 'equal_central' },
+              4 * al < 360 && { key: 'vd', text: `${4 * al}°`, trap: 'half_double_mix' },
+            ],
+            accept: [{ v: 'vv' }],
+            diagnose: [
+              { when: { v: 've' }, kind: 'equal_central', fb: '圓周角不等於圓心角，是圓心角的一半。' },
+              { when: { v: 'vd' }, kind: 'half_double_mix', fb: `圓周角是圓心角的一半，要除以 2：${2 * al} ÷ 2 = ${al}。` },
+            ],
+            hints: ['∠ACB 和 ∠AOB 對同一段弧 AB。', '圓周角是圓心角的一半。', `${2 * al} ÷ 2 = ${al}。`],
+          }, rng);
+        const s2 = buildStep({
+          key: 'opposite', goal: 'ACBD 是圓內接四邊形：對角互補（相加是 180°）',
+          line: ['∠ADB：', { slot: 's' }, `− ${al} =`, { slot: 'v' }],
+          cards: [
+            { key: 'ss', text: '180' }, { key: 's3', text: '360', trap: 'sum_360' },
+            { key: 'vv', text: `${180 - al}°` }, { key: 'va', text: `${al}°`, trap: 'same_arc_wrong' },
+          ],
+          accept: [{ s: 'ss', v: 'vv' }],
+          diagnose: [
+            { when: { s: 's3' }, kind: 'sum_360', fb: '四個角加起來是 360°，但「一組對角」加起來是 180°。' },
+            { when: { v: 'va' }, kind: 'same_arc_wrong', fb: 'D 和 C 在弦 AB 的兩側，∠ADB 和 ∠ACB 不一樣大，是互補。' },
+          ],
+          hints: ['∠ACB 和 ∠ADB 是四邊形 ACBD 的一組對角。', '圓內接四邊形對角相加是 180°。', `180 − ${al} = ${180 - al}。`],
+        }, rng);
+        const story = reverse
+          ? `如圖，A、B、C、D 在圓 O 上，∠ACB = ${al}°。求 ∠AOB 和 ∠ADB。`
+          : `如圖，A、B、C、D 在圓 O 上，∠AOB = ${2 * al}°。求 ∠ACB 和 ∠ADB。`;
+        return { stem: [], fig, story, params: { al, reverse }, answer: { identity: true }, answerText: `${reverse ? `∠AOB = ${2 * al}°` : `∠ACB = ${al}°`}，∠ADB = ${180 - al}°`, steps: [s1, s2] };
+      }
+
+      const be = rnd(rng, 20, 70);
+      if (be === 45) return null;
+      const A = pt(180), B = pt(0), C = pt(-2 * be);
+      const fig = svg('圓 O，AB 是直徑，C 在圓上', seg(A, B, 'stroke="#2f55d4"') + seg(C, A) + seg(C, B) + lab(180, 'A') + lab(0, 'B') + lab(-2 * be, 'C') + `<text x="${O[0] - 5}" y="${O[1] + 18}">O</text>`);
+      const s1 = buildStep({
+        key: 'right', goal: 'AB 是直徑：直徑所對的圓周角是多少度？',
+        line: ['∠ACB =', { slot: 'v' }],
+        cards: [{ key: 'vv', text: '90°' }, { key: 'v1', text: '180°', trap: 'diam_180' }, { key: 'vb', text: `${be}°`, trap: 'equal_central' }],
+        accept: [{ v: 'vv' }],
+        diagnose: [
+          { when: { v: 'v1' }, kind: 'diam_180', fb: '直徑對的圓心角是 180°，圓周角是它的一半：90°。' },
+          { when: { v: 'vb' }, kind: 'equal_central', fb: `${be}° 是 ∠CAB。∠ACB 對的是直徑 AB。` },
+        ],
+        hints: ['直徑 AB 所對的圓心角是平角 180°。', '圓周角是圓心角的一半。', '∠ACB = 90°。'],
+      }, rng);
+      const s2 = buildStep({
+        key: 'third', goal: '△ABC 的內角和是 180°',
+        line: [`∠ABC：180 − 90 − ${be} =`, { slot: 'v' }],
+        cards: [{ key: 'vv', text: `${90 - be}°` }, { key: 'vf', text: `${180 - be}°`, trap: 'forgot_right' }, { key: 'vs', text: `${90 + be}°`, trap: 'forgot_right' }],
+        accept: [{ v: 'vv' }],
+        diagnose: [
+          { when: { v: 'vf' }, kind: 'forgot_right', fb: `還要減掉直角 ∠ACB = 90°：180 − 90 − ${be}。` },
+          { when: { v: 'vs' }, kind: 'forgot_right', fb: `兩個角都要減：180 − 90 − ${be} = ${90 - be}。` },
+        ],
+        hints: ['三個內角相加是 180°。', `∠ACB = 90°，∠CAB = ${be}°。`, `180 − 90 − ${be} = ${90 - be}。`],
+      }, rng);
+      return { stem: [], fig, story: `如圖，AB 是圓 O 的直徑，C 在圓上，∠CAB = ${be}°。求 ∠ACB 和 ∠ABC。`, params: { be }, answer: { identity: true }, answerText: `∠ACB = 90°，∠ABC = ${90 - be}°`, steps: [s1, s2] };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/30-quad-vertex.js ----
+// 內容包：二次函數配方求頂點、最大值與最小值
+// （提出 a）→ 配方寫成 y = a(x − h)² + k → 頂點 (h, k) → 看 a 的正負判斷開口與最大／最小值。
+// 誘答卡來自「提出 a 時 x 項沒有除以 a」「提出 a 的正負號錯」「完全平方的正負號錯」「減掉的平方數沒有乘 a」「加的數沒有減回來」「頂點的正負號錯」「開口方向判斷錯」「最大、最小值搞反」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, nz, num, lin } = SB.tools;
+  const sgn = (v) => `${v < 0 ? '−' : '+'} ${Math.abs(v)}`; // 「− 3」「+ 5」
+  const tx = (v) => `${v < 0 ? '−' : '+'} ${Math.abs(v) === 1 ? '' : Math.abs(v)}x`; // 「− 6x」
+
+  const pack = {
+    id: 'quad-vertex', grade: '九下', title: '配方求頂點與最大最小值', unit: '二次函數（配方法）',
+    pitch: '把 y = ax² + bx + c 配方成 y = a(x − h)² + k，頂點是 (h, k)；a > 0 開口向上有最小值，a < 0 開口向下有最大值。',
+    kinds: {
+      not_divided: '提出 a 時 x 項沒有除以 a', pull_sign: '提出 a 時正負號錯', square_sign: '完全平方的正負號錯',
+      not_times_a: '減掉的平方數沒有乘 a', add_not_sub: '配方加的數沒有減回來', vertex_sign: '頂點坐標的正負號錯',
+      open_dir: '開口方向判斷錯', max_min: '最大值、最小值搞反',
+    },
+    stepLabels: { pull: '提出 a', square: '配方', vertex: '頂點', extreme: '開口與最大最小值' },
+    make: makeWith('quad-vertex', (rng) => {
+      const a = pick(rng, [1, 1, -1, 2, -2, 3]), h = nz(rng, -5, 5), k = nz(rng, -9, 9);
+      const b = -2 * a * h, c = a * h * h + k;
+      if (Math.abs(c) > 60) return null;
+      const A = a === 1 ? '' : a === -1 ? '−' : num(a);
+      const f = (x) => a * x * x + b * x + c;
+      const steps = [];
+      if (a !== 1) {
+        steps.push(buildStep({
+          key: 'pull', goal: `先把 x² 和 x 兩項提出 ${num(a)}（x 項要除以 ${num(a)}）`,
+          line: [`y = ${A}(x²`, { slot: 'p' }, `) ${sgn(c)}`],
+          cards: [
+            { key: 'pp', text: tx(b / a) },
+            { key: 'pw', text: tx(-b / a), trap: 'pull_sign' },
+            Math.abs(a) > 1 && { key: 'pn', text: tx(b), trap: 'not_divided' },
+          ],
+          accept: [{ p: 'pp' }],
+          diagnose: [
+            { when: { p: 'pw' }, kind: 'pull_sign', fb: `${num(b)}x ÷ (${num(a)}) = ${num(b / a)}x：${a < 0 ? '提出負數，括號裡要變號' : '正負號不變'}。` },
+            { when: { p: 'pn' }, kind: 'not_divided', fb: `x 項也要除以 ${num(a)}：${num(b)}x ÷ (${num(a)}) = ${num(b / a)}x。` },
+          ],
+          hints: [`${num(a)}x² 提出 ${num(a)} 剩 x²。`, `${num(b)}x ÷ ${num(a)} = ?`, `括號裡是 x² ${tx(b / a)}。`],
+        }, rng));
+      }
+      steps.push(buildStep({
+        key: 'square', goal: `括號裡配成 (x ${sgn(-h)})²：加上再減去 ${h * h}${a === 1 ? '' : `，減去的 ${h * h} 拿到括號外要乘 ${num(a)}`}`,
+        line: [`y = ${A}(x`, { slot: 'p' }, ')²', { slot: 'q' }],
+        cards: [
+          { key: 'pp', text: sgn(-h) }, { key: 'pw', text: sgn(h), trap: 'square_sign' },
+          { key: 'qq', text: sgn(k) },
+          a !== 1 && { key: 'qa', text: sgn(c - h * h), trap: 'not_times_a' },
+          { key: 'qs', text: sgn(c + a * h * h), trap: 'add_not_sub' },
+        ],
+        accept: [{ p: 'pp', q: 'qq' }],
+        diagnose: [
+          { when: { p: 'pw' }, kind: 'square_sign', fb: `(x ${sgn(-h)})² 展開是 x² ${tx(-2 * h)} + ${h * h}，和括號裡的 x 項一樣。` },
+          { when: { q: 'qa' }, kind: 'not_times_a', fb: `減掉的 ${h * h} 在括號裡，拿出來要乘 ${num(a)}：${num(c)} − (${num(a)}) × ${h * h} = ${num(k)}。` },
+          { when: { q: 'qs' }, kind: 'add_not_sub', fb: `加上 ${h * h} 是為了配方，所以要再減掉：${num(c)} − (${num(a)}) × ${h * h} = ${num(k)}。` },
+        ],
+        hints: [`x 的係數 ${num(-2 * h)} 取一半是 ${num(-h)}。`, `(x ${sgn(-h)})² = x² ${tx(-2 * h)} + ${h * h}，多加的 ${h * h} 要減回來${a === 1 ? '' : `（乘 ${num(a)}）`}。`, `常數項：${num(c)} − (${num(a)}) × ${h * h} = ${num(k)}。`],
+      }, rng));
+      steps.push(buildStep({
+        key: 'vertex', goal: 'y = a(x − h)² + k 的頂點是 (h, k)',
+        line: ['頂點 (', { slot: 'h' }, ',', { slot: 'k' }, ')'],
+        cards: [
+          { key: 'hh', text: num(h) }, { key: 'kk', text: num(k) },
+          { key: 'hw', text: num(-h), trap: 'vertex_sign' }, { key: 'kw', text: num(-k), trap: 'vertex_sign' },
+        ],
+        accept: [{ h: 'hh', k: 'kk' }],
+        diagnose: [
+          { when: { h: 'hw' }, kind: 'vertex_sign', fb: `(x ${sgn(-h)})²：x = ${num(h)} 時括號是 0，頂點的 x 坐標是 ${num(h)}。` },
+          { when: { k: 'kw' }, kind: 'vertex_sign', fb: `後面的常數 ${sgn(k)} 直接就是 y 坐標：${num(k)}。` },
+        ],
+        hints: ['括號是 0 的時候是頂點。', `x ${sgn(-h)} = 0，x = ${num(h)}。`, `頂點 (${num(h)}, ${num(k)})。`],
+      }, rng));
+      const up = a > 0;
+      steps.push(buildStep({
+        key: 'extreme', goal: `a = ${num(a)}，${up ? '大於' : '小於'} 0：判斷開口方向和最大（小）值`,
+        line: ['開口向', { slot: 'o' }, `，當 x = ${num(h)} 時，y 有`, { slot: 'm' }],
+        cards: [
+          { key: 'up', text: '上', trap: up ? undefined : 'open_dir' }, { key: 'dn', text: '下', trap: up ? 'open_dir' : undefined },
+          { key: 'mn', text: `最小值 ${num(k)}`, trap: up ? undefined : 'max_min' }, { key: 'mx', text: `最大值 ${num(k)}`, trap: up ? 'max_min' : undefined },
+        ],
+        accept: [up ? { o: 'up', m: 'mn' } : { o: 'dn', m: 'mx' }],
+        diagnose: [
+          { when: { o: up ? 'dn' : 'up' }, kind: 'open_dir', fb: `a = ${num(a)} ${up ? '> 0，開口向上' : '< 0，開口向下'}。` },
+          { when: { m: up ? 'mx' : 'mn' }, kind: 'max_min', fb: up ? '開口向上，頂點是最低點：有最小值。' : '開口向下，頂點是最高點：有最大值。' },
+        ],
+        hints: ['看 x² 的係數 a 是正還是負。', 'a > 0 開口向上，a < 0 開口向下。', up ? '開口向上，頂點最低：最小值。' : '開口向下，頂點最高：最大值。'],
+      }, rng));
+      return {
+        stem: [`y = ${lin([[a, 'x²'], [b, 'x'], [c, '']])}`], task: '配方，求頂點與最大（小）值', params: { a, h, k },
+        answer: { points: [0, 1, 2].map((x) => [x, f(x)]) }, answerText: `y = ${A}(x ${sgn(-h)})² ${sgn(k)}，頂點 (${num(h)}, ${num(k)})，${up ? '最小值' : '最大值'} ${num(k)}`, steps,
+      };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/31-quartile.js ----
+// 內容包：四分位數與四分位距（資料已由小到大排好，筆數是 8、10、12）
+// 求 Q₂（中位數）→ 前半部求 Q₁ → 後半部求 Q₃ → 四分位距 Q₃ − Q₁。
+// 誘答卡來自「位置數錯」「用最大最小的平均當中位數」「奇數筆也取平均」「四分位距和全距搞混」。
+(function () {
+  const { buildStep, makeWith, rnd, pick } = SB.tools;
+  const fmt = (v) => String(v);
+
+  const pack = {
+    id: 'quartile', grade: '九下', title: '四分位數', unit: '統計（四分位數與四分位距）',
+    pitch: '先找中位數 Q₂，把資料分成前半部和後半部；前半部的中位數是 Q₁，後半部的中位數是 Q₃。',
+    kinds: {
+      position_wrong: '中間的位置數錯', mid_range: '用最大值和最小值的平均當中位數', odd_average: '奇數筆也取平均（中間只有一個）',
+      range_confused: '四分位距和全距搞混',
+    },
+    stepLabels: { q2: '中位數 Q₂', q1: '第一四分位數 Q₁', q3: '第三四分位數 Q₃', iqr: '四分位距' },
+    make: makeWith('quartile', (rng) => {
+      const n = pick(rng, [8, 10, 12]);
+      const set = new Set();
+      while (set.size < n) set.add(rnd(rng, 30, 99));
+      const v = [...set].sort((a, b) => a - b);
+      const med = (arr, label, name, extraTrap) => {
+        const m = arr.length, word = `${name}（${m} 筆）`;
+        if (m % 2 === 0) {
+          const i = m / 2 - 1, A = arr[i], B = arr[i + 1], Q = (A + B) / 2, nb = arr[i - 1];
+          return { Q, step: buildStep({
+            key: label, goal: `${word}的中位數：${m} 筆是偶數，取中間兩筆（第 ${i + 1}、${i + 2} 筆）的平均`,
+            line: [`${label === 'q2' ? 'Q₂' : label === 'q1' ? 'Q₁' : 'Q₃'}：(`, { slot: 'a' }, '+', { slot: 'b' }, ') ÷ 2 =', { slot: 'v' }],
+            cards: [
+              { key: 'aa', text: fmt(A) }, { key: 'bb', text: fmt(B) }, { key: 'vv', text: fmt(Q) },
+              { key: 'nb', text: fmt(nb), trap: 'position_wrong' },
+              extraTrap && extraTrap !== Q && { key: 'mr', text: fmt(extraTrap), trap: 'mid_range' },
+            ],
+            accept: [{ a: 'aa', b: 'bb', v: 'vv' }, { a: 'bb', b: 'aa', v: 'vv' }],
+            diagnose: [
+              { when: { a: 'nb' }, kind: 'position_wrong', fb: `${m} 筆的正中間是第 ${i + 1} 筆和第 ${i + 2} 筆：${A} 和 ${B}。` },
+              { when: { b: 'nb' }, kind: 'position_wrong', fb: `${m} 筆的正中間是第 ${i + 1} 筆和第 ${i + 2} 筆：${A} 和 ${B}。` },
+              { when: { v: 'mr' }, kind: 'mid_range', fb: '這是最大值和最小值的平均，不是中位數。中位數要看「排在正中間」的資料。' },
+            ],
+            hints: [`${m} 筆，正中間是第 ${i + 1} 和第 ${i + 2} 筆。`, `是 ${A} 和 ${B}。`, `(${A} + ${B}) ÷ 2 = ${Q}。`],
+          }, rng) };
+        }
+        const i = (m - 1) / 2, Q = arr[i], av = (arr[i - 1] + arr[i]) / 2;
+        return { Q, step: buildStep({
+          key: label, goal: `${word}的中位數：${m} 筆是奇數，正中間只有一筆（第 ${i + 1} 筆）`,
+          line: [`${label === 'q1' ? 'Q₁' : 'Q₃'} = ${name}的中位數 =`, { slot: 'v' }],
+          cards: [
+            { key: 'vv', text: fmt(Q) }, { key: 'va', text: fmt(av), trap: 'odd_average' },
+            { key: 'vn', text: fmt(arr[i - 1]), trap: 'position_wrong' },
+          ],
+          accept: [{ v: 'vv' }],
+          diagnose: [
+            { when: { v: 'va' }, kind: 'odd_average', fb: `${m} 筆是奇數，正中間只有第 ${i + 1} 筆，不用取平均。` },
+            { when: { v: 'vn' }, kind: 'position_wrong', fb: `${m} 筆的正中間是第 ${i + 1} 筆。` },
+          ],
+          hints: [`${m} 筆是奇數。`, `正中間是第 ${i + 1} 筆。`, `是 ${Q}。`],
+        }, rng) };
+      };
+      const h = n / 2, lo = v.slice(0, h), hi = v.slice(h);
+      const r2 = med(v, 'q2', '全部資料', (v[0] + v[n - 1]) / 2);
+      const r1 = med(lo, 'q1', '前半部');
+      const r3 = med(hi, 'q3', '後半部');
+      const iqr = r3.Q - r1.Q, range = v[n - 1] - v[0];
+      const s4 = buildStep({
+        key: 'iqr', goal: '四分位距 = Q₃ − Q₁',
+        line: [`四分位距：${r3.Q} − ${r1.Q} =`, { slot: 'v' }],
+        cards: [{ key: 'vv', text: fmt(iqr) }, { key: 'vr', text: fmt(range), trap: 'range_confused' }],
+        accept: [{ v: 'vv' }],
+        diagnose: [{ when: { v: 'vr' }, kind: 'range_confused', fb: `${range} 是全距（最大值 − 最小值）。四分位距是 Q₃ − Q₁。` }],
+        hints: ['四分位距只看中間一半的資料。', `Q₃ = ${r3.Q}，Q₁ = ${r1.Q}。`, `${r3.Q} − ${r1.Q} = ${iqr}。`],
+      }, rng);
+      return {
+        stem: [], story: `下面是 ${n} 位同學的小考成績（已經由小到大排好）：${v.join('、')}。求 Q₁、Q₂、Q₃ 和四分位距。`,
+        params: { v }, answer: { identity: true }, answerText: `Q₁ = ${r1.Q}，Q₂ = ${r2.Q}，Q₃ = ${r3.Q}，四分位距 = ${iqr}`,
+        steps: [r2.step, r1.step, r3.step, s4],
+      };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/32-volume.js ----
+// 內容包：柱體與錐體的體積、圓柱的表面積（答案用 π 表示）
+// 題型：圓柱體積、圓錐體積、正四角錐體積、圓柱表面積。
+// 誘答卡來自「直徑當半徑」「底面積用了周長」「錐體忘了 × 1/3」「1/3 寫成 1/2」「只算一個底面」「側面積算錯」「π 不見了」。
+(function () {
+  const { buildStep, makeWith, rnd, pick } = SB.tools;
+  const P = (v) => (v === 1 ? 'π' : `${v}π`);
+
+  const pack = {
+    id: 'volume', grade: '九下', title: '表面積與體積', unit: '立體圖形（柱體與錐體）',
+    pitch: '柱體體積 = 底面積 × 高；錐體體積 = 底面積 × 高 × 1/3；圓柱表面積 = 兩個底面積 + 側面積（底面周長 × 高）。',
+    kinds: {
+      use_diameter: '直徑當成半徑', circ_area: '底面積用了周長（2πr）', no_third: '錐體忘了乘 1/3', half_not_third: '1/3 寫成 1/2',
+      perimeter_area: '正方形面積用了周長', one_base: '只算了一個底面', side_wrong: '側面積的底面周長算錯', drop_pi: 'π 不見了',
+    },
+    stepLabels: { radius: '求半徑', base: '底面積', third: '錐體的係數', vol: '體積', base2: '兩個底面積', side: '側面積', total: '表面積' },
+    make: makeWith('volume', (rng) => {
+      const type = pick(rng, ['cyl', 'cone', 'pyr', 'area']);
+      const steps = [];
+      if (type === 'pyr') {
+        const a = rnd(rng, 2, 9), h = 3 * rnd(rng, 1, 5), B = a * a, V = (B * h) / 3;
+        steps.push(buildStep({
+          key: 'base', goal: '底面是正方形：底面積 = 邊長 × 邊長',
+          line: [`底面積：${a} × ${a} =`, { slot: 'b' }],
+          cards: [{ key: 'bb', text: String(B) }, 4 * a !== B && { key: 'bp', text: String(4 * a), trap: 'perimeter_area' }, { key: 'b2', text: String(2 * a), trap: 'perimeter_area' }],
+          accept: [{ b: 'bb' }],
+          diagnose: [
+            { when: { b: 'bp' }, kind: 'perimeter_area', fb: `${4 * a} 是周長。面積是 ${a} × ${a}。` },
+            { when: { b: 'b2' }, kind: 'perimeter_area', fb: `${a} × ${a} 是 ${a} 乘 ${a}，不是 ${a} + ${a}。` },
+          ],
+          hints: ['正方形面積 = 邊長 × 邊長。', `${a} × ${a}。`, `底面積是 ${B}。`],
+        }, rng));
+        steps.push(third(rng));
+        steps.push(buildStep({
+          key: 'vol', goal: '錐體體積 = 底面積 × 高 × 1/3',
+          line: [`體積：${B} × ${h} × [frac:1|3] =`, { slot: 'v' }],
+          cards: [{ key: 'vv', text: String(V) }, { key: 'vn', text: String(B * h), trap: 'no_third' }],
+          accept: [{ v: 'vv' }],
+          diagnose: [{ when: { v: 'vn' }, kind: 'no_third', fb: `${B * h} 是同底同高的柱體體積，錐體還要乘 1/3。` }],
+          hints: [`${B} × ${h} = ${B * h}。`, '再乘 1/3（除以 3）。', `體積是 ${V}。`],
+        }, rng));
+        return { stem: [], story: `一個正四角錐，底面是邊長 ${a} 公分的正方形，高 ${h} 公分。求它的體積。`, params: { type, a, h }, answer: { identity: true }, answerText: `${V} 立方公分`, steps };
+      }
+
+      const r = rnd(rng, 2, 9), useD = rng() < 0.45, R2 = r * r;
+      const size = useD ? `底面直徑 ${2 * r} 公分` : `底面半徑 ${r} 公分`;
+      if (useD) {
+        steps.push(buildStep({
+          key: 'radius', goal: '公式裡用的是半徑：半徑 = 直徑 ÷ 2',
+          line: [`半徑：${2 * r} ÷ 2 =`, { slot: 'r' }],
+          cards: [{ key: 'rr', text: String(r) }, { key: 'rd', text: String(2 * r), trap: 'use_diameter' }],
+          accept: [{ r: 'rr' }],
+          diagnose: [{ when: { r: 'rd' }, kind: 'use_diameter', fb: `題目給的是直徑，半徑是它的一半：${2 * r} ÷ 2 = ${r}。` }],
+          hints: ['題目給的是直徑還是半徑？', '半徑是直徑的一半。', `半徑是 ${r}。`],
+        }, rng));
+      }
+
+      if (type === 'area') {
+        const h = rnd(rng, 2, 12), S2 = 2 * R2, Sd = 2 * r * h;
+        steps.push(buildStep({
+          key: 'base2', goal: '圓柱有上、下兩個底面',
+          line: [`兩個底面積：π × ${r}² × 2 =`, { slot: 'b' }],
+          cards: [{ key: 'bb', text: P(S2) }, { key: 'b1', text: P(R2), trap: 'one_base' }, (useD ? { key: 'bd', text: P(2 * 4 * R2), trap: 'use_diameter' } : false)],
+          accept: [{ b: 'bb' }],
+          diagnose: [
+            { when: { b: 'b1' }, kind: 'one_base', fb: `${P(R2)} 只是一個底面，圓柱有兩個底面：× 2。` },
+            { when: { b: 'bd' }, kind: 'use_diameter', fb: `要用半徑 ${r}，不是直徑 ${2 * r}。` },
+          ],
+          hints: ['圓面積 = π × 半徑²。', `一個底面是 ${P(R2)}。`, `兩個是 ${P(S2)}。`],
+        }, rng));
+        steps.push(buildStep({
+          key: 'side', goal: '側面展開是長方形：長 = 底面周長 2πr，寬 = 高',
+          line: [`側面積：2π × ${r} × ${h} =`, { slot: 's' }],
+          cards: [{ key: 'ss', text: P(Sd) }, { key: 'sw', text: P(r * h), trap: 'side_wrong' }, R2 * h !== Sd && { key: 'sr', text: P(R2 * h), trap: 'side_wrong' }],
+          accept: [{ s: 'ss' }],
+          diagnose: [
+            { when: { s: 'sw' }, kind: 'side_wrong', fb: `底面周長是 2πr = ${P(2 * r)}，再乘高 ${h}。` },
+            { when: { s: 'sr' }, kind: 'side_wrong', fb: `${P(R2 * h)} 是體積。側面積是底面周長 × 高。` },
+          ],
+          hints: ['把側面攤開，是一個長方形。', `長方形的長是底面周長 2π × ${r} = ${P(2 * r)}。`, `${P(2 * r)} × ${h} = ${P(Sd)}。`],
+        }, rng));
+        steps.push(buildStep({
+          key: 'total', goal: '表面積 = 兩個底面積 + 側面積',
+          line: [`表面積：${P(S2)} + ${P(Sd)} =`, { slot: 't' }],
+          cards: [{ key: 'tt', text: P(S2 + Sd) }, { key: 'tp', text: String(S2 + Sd), trap: 'drop_pi' }],
+          accept: [{ t: 'tt' }],
+          diagnose: [{ when: { t: 'tp' }, kind: 'drop_pi', fb: `${P(S2)} + ${P(Sd)} 像 ${S2}x + ${Sd}x 一樣，π 要留著。` }],
+          hints: ['兩個都有 π，可以合併。', `${S2} + ${Sd} = ${S2 + Sd}。`, `是 ${P(S2 + Sd)}。`],
+        }, rng));
+        return { stem: [], story: `一個圓柱，${size}、高 ${h} 公分。求它的表面積（用 π 表示）。`, params: { type, r, h, useD }, answer: { identity: true }, answerText: `${P(S2 + Sd)} 平方公分`, steps };
+      }
+
+      const cone = type === 'cone';
+      const h = cone ? (r % 3 === 0 ? rnd(rng, 2, 12) : 3 * rnd(rng, 1, 4)) : rnd(rng, 2, 12);
+      steps.push(buildStep({
+        key: 'base', goal: '底面是圓：底面積 = π × 半徑²',
+        line: [`底面積：π × ${r}² =`, { slot: 'b' }],
+        cards: [{ key: 'bb', text: P(R2) }, { key: 'bc', text: P(2 * r), trap: 'circ_area' }, (useD ? { key: 'bd', text: P(4 * R2), trap: 'use_diameter' } : false)],
+        accept: [{ b: 'bb' }],
+        diagnose: [
+          { when: { b: 'bc' }, kind: 'circ_area', fb: `2πr = ${P(2 * r)} 是圓周長。圓面積是 π × ${r}² = ${P(R2)}。` },
+          { when: { b: 'bd' }, kind: 'use_diameter', fb: `要用半徑 ${r}，不是直徑 ${2 * r}。` },
+        ],
+        hints: ['圓面積 = π × 半徑 × 半徑。', `${r}² = ${R2}。`, `底面積是 ${P(R2)}。`],
+      }, rng));
+      if (cone) steps.push(third(rng));
+      const V = cone ? (R2 * h) / 3 : R2 * h;
+      steps.push(buildStep({
+        key: 'vol', goal: cone ? '錐體體積 = 底面積 × 高 × 1/3' : '柱體體積 = 底面積 × 高',
+        line: [`體積：${P(R2)} × ${h}${cone ? ' × [frac:1|3]' : ''} =`, { slot: 'v' }],
+        cards: [
+          { key: 'vv', text: P(V) },
+          cone ? { key: 'vn', text: P(R2 * h), trap: 'no_third' } : { key: 'vp', text: String(V), trap: 'drop_pi' },
+          cone && { key: 'vp', text: String(V), trap: 'drop_pi' },
+        ],
+        accept: [{ v: 'vv' }],
+        diagnose: [
+          { when: { v: 'vn' }, kind: 'no_third', fb: `${P(R2 * h)} 是同底同高的圓柱體積，圓錐還要乘 1/3。` },
+          { when: { v: 'vp' }, kind: 'drop_pi', fb: '答案用 π 表示，π 要留著。' },
+        ],
+        hints: [`${R2} × ${h} = ${R2 * h}。`, cone ? '再乘 1/3（除以 3）。' : 'π 要留著。', `體積是 ${P(V)}。`],
+      }, rng));
+      return { stem: [], story: `一個${cone ? '圓錐' : '圓柱'}，${size}、高 ${h} 公分。求它的體積（用 π 表示）。`, params: { type, r, h, useD }, answer: { identity: true }, answerText: `${P(V)} 立方公分`, steps };
+    }),
+  };
+
+  function third(rng) {
+    return buildStep({
+      key: 'third', goal: '錐體的體積是同底同高柱體的幾分之幾？',
+      line: ['錐體體積 = 底面積 × 高 ×', { slot: 'k' }],
+      cards: [{ key: 'kk', text: '[frac:1|3]' }, { key: 'kh', text: '[frac:1|2]', trap: 'half_not_third' }, { key: 'k1', text: '1', trap: 'no_third' }],
+      accept: [{ k: 'kk' }],
+      diagnose: [
+        { when: { k: 'kh' }, kind: 'half_not_third', fb: '三角形面積才是 ÷ 2。錐體體積是同底同高柱體的 1/3。' },
+        { when: { k: 'k1' }, kind: 'no_third', fb: '那是柱體。錐體只有同底同高柱體的 1/3。' },
+      ],
+      hints: ['想想看：一個圓錐倒水，要倒幾次才能裝滿同底同高的圓柱？', '要倒 3 次。', '乘 1/3。'],
+    }, rng);
+  }
+
+  SB.register(pack);
+})();
+
 // 單元地圖：入口頁最上方「七上～九下全部單元」的資料。
 // 這是資料檔，老師或 Agent 可以改；改完執行 node scripts/build.mjs 重新產生 index.html。
 //
@@ -3105,12 +3884,12 @@ window.SB_UNITS = [
   { grade: '九上', chapters: [
     { title: '相似形', items: [
       { name: '連比與連比例式', fit: 'yes', id: 'cont-ratio' },
-      { name: '比例線段（求長度）', fit: 'partial' },
+      { name: '比例線段（平行線截比例線段）', fit: 'yes', id: 'prop-seg' },
       { name: '縮放與相似、相似三角形', fit: 'no', note: '要看圖' },
     ] },
     { title: '圓', items: [
-      { name: '點、直線與圓', fit: 'partial' },
-      { name: '圓心角與圓周角', fit: 'partial' },
+      { name: '弦心距與切線長', fit: 'yes', id: 'chord' },
+      { name: '圓心角與圓周角', fit: 'yes', id: 'circle-angle' },
     ] },
     { title: '幾何與證明', items: [
       { name: '證明與推理', fit: 'no', note: '沒有固定步驟' },
@@ -3123,11 +3902,11 @@ window.SB_UNITS = [
       { name: '二次函數的圖形', fit: 'no', note: '要畫圖' },
     ] },
     { title: '統計與機率', items: [
-      { name: '四分位數與盒狀圖', fit: 'partial' },
+      { name: '四分位數與四分位距', fit: 'yes', id: 'quartile', note: '盒狀圖要畫圖，不做' },
       { name: '機率', fit: 'no', note: '機率實驗' },
     ] },
     { title: '立體圖形', items: [
-      { name: '表面積與體積', fit: 'partial' },
+      { name: '表面積與體積', fit: 'yes', id: 'volume', note: '圓柱、圓錐、正四角錐體積與圓柱表面積' },
     ] },
   ] },
 ];
@@ -3312,6 +4091,7 @@ window.SB_UNITS = [
   }
   function stemHTML(p) {
     let h = '';
+    if (p.fig) h += `<div class="fig">${p.fig}</div>`; // 內容包提供的示意圖（SVG）
     if (p.story) h += `<div class="story">${M(p.story)}</div>`;
     if (p.stem.length === 1) h += `<div class="stem m">${esc(p.task || '解方程式')}：${M(p.stem[0])}</div>`;
     if (p.stem.length === 2) h += `<div class="sys m"><span class="brace" aria-hidden="true">{</span><div class="lines">${p.stem.map((l) => `<div>${M(l)}</div>`).join('')}</div></div>`;

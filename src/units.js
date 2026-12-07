@@ -103,12 +103,12 @@ window.SB_UNITS = [
   { grade: '九上', chapters: [
     { title: '相似形', items: [
       { name: '連比與連比例式', fit: 'yes', id: 'cont-ratio' },
-      { name: '比例線段（求長度）', fit: 'partial' },
+      { name: '比例線段（平行線截比例線段）', fit: 'yes', id: 'prop-seg' },
       { name: '縮放與相似、相似三角形', fit: 'no', note: '要看圖' },
     ] },
     { title: '圓', items: [
-      { name: '點、直線與圓', fit: 'partial' },
-      { name: '圓心角與圓周角', fit: 'partial' },
+      { name: '弦心距與切線長', fit: 'yes', id: 'chord' },
+      { name: '圓心角與圓周角', fit: 'yes', id: 'circle-angle' },
     ] },
     { title: '幾何與證明', items: [
       { name: '證明與推理', fit: 'no', note: '沒有固定步驟' },
@@ -121,11 +121,11 @@ window.SB_UNITS = [
       { name: '二次函數的圖形', fit: 'no', note: '要畫圖' },
     ] },
     { title: '統計與機率', items: [
-      { name: '四分位數與盒狀圖', fit: 'partial' },
+      { name: '四分位數與四分位距', fit: 'yes', id: 'quartile', note: '盒狀圖要畫圖，不做' },
       { name: '機率', fit: 'no', note: '機率實驗' },
     ] },
     { title: '立體圖形', items: [
-      { name: '表面積與體積', fit: 'partial' },
+      { name: '表面積與體積', fit: 'yes', id: 'volume', note: '圓柱、圓錐、正四角錐體積與圓柱表面積' },
     ] },
   ] },
 ];

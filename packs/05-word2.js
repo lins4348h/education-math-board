@@ -91,13 +91,13 @@
         accept: [{ k: 'k', r: 'r' }],
         diagnose: [
           { when: { k: 'kw' }, kind: 'wrong_multiplier', fb: `要消去 x：② 的 x 係數是 ${v1}，所以 ① 要乘 ${v1}。` },
-          { when: { r: 'rw' }, kind: 'rhs_not_scaled', fb: `① 乘 ${v1} 時右邊也要乘：${V} − ${v1} × ${N} = ${R}。` },
+          { when: { r: 'rw' }, kind: 'rhs_not_scaled', fb: `① 乘 ${v1} 時右邊也要乘：${V} − ${v1} × ${N} = ${num(R)}。` },
         ],
-        hints: [`② 的 x 係數是 ${v1}，① 的 x 係數是 1。`, `① × ${v1} 後再相減，x 就消去了。`, `${V} − ${v1} × ${N} = ${R}。`],
+        hints: [`② 的 x 係數是 ${v1}，① 的 x 係數是 1。`, `① × ${v1} 後再相減，x 就消去了。`, `${V} − ${v1} × ${N} = ${num(R)}。`],
       }, rng);
       const s5 = buildStep({
         key: 'solve', goal: '先求 y，再代回 ① 求 x',
-        scaffold: `${term(D, 'y')} = ${num(R)}，y = ${num(R)} ÷ ${D}；再由 x + y = ${N} 求 x`,
+        scaffold: `${term(D, 'y')} = ${num(R)}，y = ${num(R)} ÷ ${pn(D)}；再由 x + y = ${N} 求 x`,
         line: ['x =', { slot: 'x' }, '，y =', { slot: 'y' }],
         cards: [
           { key: 'cx', text: num(x0) }, { key: 'cy', text: num(y0) },
@@ -107,11 +107,11 @@
         accept: [{ x: 'cx', y: 'cy' }],
         diagnose: [
           { when: { x: 'cy', y: 'cx' }, kind: 'swap_answer', fb: `x 是${T.i1}、y 是${T.i2}，答案放反了。` },
-          { when: { y: 'nd' }, kind: 'not_divided', fb: `${term(D, 'y')} = ${num(R)}，還要除以 ${D}。` },
+          { when: { y: 'nd' }, kind: 'not_divided', fb: `${term(D, 'y')} = ${num(R)}，還要除以 ${num(D)}。` },
           { when: { x: 'nd' }, kind: 'not_divided', fb: `先由 ${term(D, 'y')} = ${num(R)} 求 y，再求 x。` },
           { when: { x: 'n' }, kind: 'back_sub', fb: `x = ${N} − y = ${N} − ${y0} = ${x0}。` },
         ],
-        hints: [`y = ${num(R)} ÷ ${D}。`, `y = ${y0}，代回 x + y = ${N}。`, `x = ${N} − ${y0} = ${x0}。`],
+        hints: [`y = ${num(R)} ÷ ${pn(D)}。`, `y = ${y0}，代回 x + y = ${N}。`, `x = ${N} − ${y0} = ${x0}。`],
       }, rng);
       return {
         story, stem: [], params: { t: T.t, v1, v2, N, V }, answer: { x: x0, y: y0 },

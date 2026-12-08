@@ -14,11 +14,11 @@ window.SB_UNITS = [
       { name: '正數與負數、數線、絕對值', fit: 'no', note: '重點在數線上的位置' },
       { name: '正負數的加減', fit: 'yes', id: 'int-add' },
       { name: '正負數的乘除與四則運算', fit: 'yes', id: 'int-mix' },
-      { name: '指數記法與科學記號', fit: 'partial' },
+      { name: '指數記法與科學記號', fit: 'yes', id: 'sci-notation' },
     ] },
     { title: '分數的運算', items: [
-      { name: '質因數分解', fit: 'partial' },
-      { name: '最大公因數與最小公倍數', fit: 'partial' },
+      { name: '質因數分解', fit: 'yes', id: 'prime-factor' },
+      { name: '最大公因數與最小公倍數', fit: 'yes', id: 'gcd-lcm' },
       { name: '分數的四則運算', fit: 'yes', id: 'frac-ops' },
       { name: '指數律', fit: 'yes', id: 'exp-law' },
     ] },
@@ -40,11 +40,11 @@ window.SB_UNITS = [
     ] },
     { title: '比例', items: [
       { name: '比例式', fit: 'yes', id: 'ratio' },
-      { name: '正比與反比', fit: 'partial' },
+      { name: '正比與反比', fit: 'yes', id: 'direct-inverse' },
     ] },
     { title: '一元一次不等式', items: [
       { name: '解一元一次不等式', fit: 'yes', id: 'ineq', note: '數線的部分不做' },
-      { name: '不等式應用題', fit: 'partial' },
+      { name: '不等式應用題', fit: 'yes', id: 'ineq-word' },
     ] },
     { title: '統計圖表與資料分析', items: [
       { name: '統計圖表、平均數・中位數・眾數', fit: 'no', note: '圖表判讀' },
@@ -58,12 +58,12 @@ window.SB_UNITS = [
       { name: '乘法公式', fit: 'yes', id: 'mult-formula' },
       { name: '多項式的加減', fit: 'yes', id: 'poly-add' },
       { name: '多項式的乘法', fit: 'yes', id: 'poly-mul' },
-      { name: '多項式的除法（長除法）', fit: 'partial', note: '長除法的直式不容易拆成一行一行' },
+      { name: '多項式的除法（長除法）', fit: 'yes', id: 'poly-div', note: '二次式除以一次式' },
     ] },
     { title: '平方根與畢氏定理', items: [
-      { name: '平方根與近似值', fit: 'partial' },
+      { name: '平方根與近似值', fit: 'yes', id: 'sqrt-approx' },
       { name: '根式的運算', fit: 'yes', id: 'radical' },
-      { name: '畢氏定理（求邊長）', fit: 'partial' },
+      { name: '畢氏定理（求邊長）', fit: 'yes', id: 'pythag' },
     ] },
     { title: '因式分解', items: [
       { name: '提公因式與乘法公式', fit: 'yes', id: 'factor-common' },
@@ -86,17 +86,17 @@ window.SB_UNITS = [
       { name: '等比數列', fit: 'yes', id: 'geo-seq' },
     ] },
     { title: '線型函數', items: [
-      { name: '求線型函數的式子', fit: 'partial' },
+      { name: '求線型函數的式子', fit: 'yes', id: 'linear-fn' },
       { name: '線型函數的圖形', fit: 'no', note: '要畫圖' },
     ] },
     { title: '三角形的基本性質', items: [
-      { name: '內角與外角（角度計算）', fit: 'partial' },
+      { name: '內角與外角（角度計算）', fit: 'yes', id: 'polygon-angle' },
       { name: '尺規作圖', fit: 'no', note: '作圖' },
       { name: '三角形的全等', fit: 'no', note: '要看圖' },
       { name: '中垂線、角平分線、邊角關係', fit: 'no', note: '要看圖' },
     ] },
     { title: '平行與四邊形', items: [
-      { name: '平行線的角度計算', fit: 'partial' },
+      { name: '平行線的角度計算', fit: 'yes', id: 'parallel-angle' },
       { name: '平行四邊形與特殊四邊形', fit: 'no', note: '性質判斷' },
     ] },
   ] },

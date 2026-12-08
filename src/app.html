@@ -310,7 +310,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
       .replace(/(^|[^A-Za-z])([xy])(?![A-Za-z])/g, '$1<i>$2</i>')
       .replace(/\[frac:([^|\]]+)\|([^|\]]+)\]/g, '<span class="frac"><span>$1</span><span>$2</span></span>')
       .replace(/√(\d+)/g, '√<span class="rad">$1</span>')
-      .replace(/\^(\d+)/g, '<sup>$1</sup>');
+      .replace(/\^(−?\d+)/g, '<sup>$1</sup>');
   }
   let timers = [];
   const clearTimers = () => { timers.forEach((t) => clearInterval(t)); timers = []; };

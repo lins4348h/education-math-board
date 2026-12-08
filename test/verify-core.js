@@ -1,10 +1,10 @@
 // 自動驗算（瀏覽器 test.html 與 node test/run.mjs 共用）
 // 原則：不用內容包自己的算法，而是把「正解卡放進算式行」後的整行文字，用獨立的求值器代回答案檢查。
 (function (root) {
-  // ---------- 獨立求值器：+ − × ÷ 括號、隱含乘法、x y（數列另有 d、n、r，連比另有 k）、圓周率 π、比例式 a : b = c : d、次方（^、²、³）、分數 (a)/(b)、根號 √ ----------
+  // ---------- 獨立求值器：+ − × ÷ 括號、隱含乘法、x y（數列另有 d、n、r，連比另有 k，線型函數另有 a、b）、圓周率 π、比例式 a : b = c : d、次方（^、²、³）、分數 (a)/(b)、根號 √ ----------
   function evaluate(src, env) {
     const s = src.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/').replace(/²/g, '^2').replace(/³/g, '^3').replace(/°/g, ''); // 度數符號只是單位
-    const toks = s.match(/\d+(?:\.\d+)?|[xydnrk]|[-+*/()^√π]/g) || [];
+    const toks = s.match(/\d+(?:\.\d+)?|[xydnrkab]|[-+*/()^√π]/g) || [];
     let i = 0;
     const peek = () => toks[i];
     const next = () => toks[i++];
@@ -18,7 +18,7 @@
       for (;;) {
         const t = peek();
         if (t === '*' || t === '/') { next(); const r = unary(); v = t === '*' ? v * r : v / r; }
-        else if (t !== undefined && (/^[\d.]+$|^[xydnrk]$/.test(t) || t === '(' || t === '√' || t === 'π')) v *= power();
+        else if (t !== undefined && (/^[\d.]+$|^[xydnrkab]$/.test(t) || t === '(' || t === '√' || t === 'π')) v *= power();
         else return v;
       }
     }
@@ -37,7 +37,7 @@
       if (t === '(') { const v = expr(); if (next() !== ')') throw new Error('括號不成對'); return v; }
       if (t === '√') { const v = atom(); if (v < 0) throw new Error('根號裡是負數'); return Math.sqrt(v); } // √12、√(a+b)；2√3 是隱含乘法
       if (t === 'π') return Math.PI;
-      if (/^[xydnrk]$/.test(t)) { if (env[t] === undefined) throw new Error(`${t} 沒有給值`); return env[t]; } // d、n、r：數列的公差、項數、公比
+      if (/^[xydnrkab]$/.test(t)) { if (env[t] === undefined) throw new Error(`${t} 沒有給值`); return env[t]; } // d、n、r：數列的公差、項數、公比
       if (t !== undefined && /^[\d.]+$/.test(t)) return +t;
       throw new Error(`看不懂的符號「${t}」`);
     }
@@ -61,7 +61,7 @@
 
   // 找出可以求值的等式（或不等式）片段（中文說明、編號會被略過）
   // 含 ± 的片段（x = 3 ± √5、x + 2 = ±3）只在「兩個解」的題目求值：+ 和 − 各自要對其中一個解成立，合起來要涵蓋每一個解
-  const MATH = /^[0-9xydnrkπ:°+\-−×÷()\s=./^²³<>≤≥√±]+$/;
+  const MATH = /^[0-9xydnrkabπ:°+\-−×÷()\s=./^²³<>≤≥√±]+$/;
   function segments(text) {
     const out = [];
     for (let seg of text.split(/[，　：；]|得|答|或/)) {
@@ -92,8 +92,10 @@
   }
   // 回傳 true／false（是否成立），或 null（沒有可求值的片段）
   // any = true：兩個解的方程式，每個片段只要對其中一個解成立（例如「x − 3 = 0 或 x + 5 = 0」）
+  // a、b 只在答案有給值時才當未知數（線型函數 y = ax + b）；其他時候「a = 2」這類片段略過
+  const abOK = (seg, envs) => !/[ab]/.test(seg) || envs.every((e) => e.a !== undefined && e.b !== undefined);
   function holds(text, envs, any) {
-    const segs = segments(text).filter((seg) => any || !seg.includes('±'));
+    const segs = segments(text).filter((seg) => (any || !seg.includes('±')) && abOK(seg, envs));
     if (!segs.length) return null;
     for (const seg of segs) {
       if (seg.includes('±')) {
@@ -110,7 +112,7 @@
   // 不等式：解是 x op b，每個片段在 b 附近的幾個點，成立與否都要和解一致（等於檢查兩個不等式等價）
   const SOL = { '<': (x, b) => x < b, '>': (x, b) => x > b, '≤': (x, b) => x <= b, '≥': (x, b) => x >= b };
   function holdsIneq(text, { op, x: b }) {
-    const segs = segments(text).filter((seg) => !seg.includes('±'));
+    const segs = segments(text).filter((seg) => !seg.includes('±') && !/[ab]/.test(seg));
     if (!segs.length) return null;
     const pts = [-100, -3, -1, -0.5, 0, 0.5, 1, 3, 100].map((d) => b + d);
     for (const seg of segs) for (const t of pts) if (rel(seg, { x: t, y: 0 }) !== SOL[op](t, b)) return false;
@@ -120,8 +122,8 @@
   function envsFor(p) {
     if (p.answer && p.answer.identity) return [{ x: 2, y: 3 }, { x: -3, y: 5 }, { x: 7, y: -2 }];
     if (p.answer && p.answer.roots) return p.answer.roots.map((x) => ({ x, y: 0 }));
-    if (p.answer && p.answer.vars) return [{ x: 0, y: 0, ...p.answer.vars }];
-    if (p.answer && p.answer.points) return p.answer.points.map(([x, y]) => ({ x, y })); // 函數：答案是圖形上的幾個點
+    if (p.answer && p.answer.vars && !p.answer.points) return [{ x: 0, y: 0, ...p.answer.vars }];
+    if (p.answer && p.answer.points) return p.answer.points.map(([x, y]) => ({ ...(p.answer.vars || {}), x, y })); // 函數：答案是圖形上的幾個點（可同時給 vars，例如 a、b）
     return [{ x: p.answer.x, y: p.answer.y ?? 0 }];
   }
 

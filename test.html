@@ -247,8 +247,8 @@
         ],
         accept: [{ m: 'mx', n: 'mn' }],
         diagnose: [
-          { when: { m: ['mn', 'pk'] }, kind: 'unlike_terms', fb: `左邊這格要放「含 x 的項」：是右邊的 ${term(c, 'x')} 要搬過來。` },
-          { when: { n: ['mx', 'px'] }, kind: 'unlike_terms', fb: `右邊這格要放常數：是左邊的 ${sg(ab)} 要搬過去。` },
+          { when: { m: ['mn', 'pk'] }, kind: 'unlike_terms', form: true, fb: `左邊這格要放「含 x 的項」：是右邊的 ${term(c, 'x')} 要搬過來。` },
+          { when: { n: ['mx', 'px'] }, kind: 'unlike_terms', form: true, fb: `右邊這格要放常數：是左邊的 ${sg(ab)} 要搬過去。` },
           { when: { m: 'px' }, kind: 'sign_not_flipped', fb: `右邊的 ${term(c, 'x')} 移到左邊要變號，變成 ${term(-c, 'x', true)}。` },
           { when: { n: 'pk' }, kind: 'sign_not_flipped', fb: `左邊的 ${sg(ab)} 移到右邊要變號，變成 ${sg(-ab)}。` },
         ],
@@ -506,7 +506,7 @@
         accept: [{ o: same ? 'os' : 'oa', r: 'ok' }],
         diagnose: [
           { when: { o: same ? 'oa' : 'os' }, kind: 'add_sub', fb: `${term(B1, 'y')} 和 ${term(B2, 'y')} ${same ? '同號，要相減' : '異號，要相加'}才會消去。` },
-          { when: { r: 'tw' }, kind: 'add_sub', fb: '這是用錯運算的結果，y 沒有消去。' },
+          { when: { r: 'tw' }, kind: 'add_sub', form: true, fb: '這是用錯運算的結果，y 沒有消去。' },
           { when: { r: 'tk' }, kind: 'sub_sign', fb: `等號右邊也要${same ? '相減' : '相加'}：${num(C1)} ${same ? op(-C2) : op(C2)} = ${num(K)}。` },
         ],
         hints: [`看 y 的係數：${term(B1, 'y')} 和 ${term(B2, 'y')}。`, same ? '同號相減會變成 0。' : '一正一負相加會變成 0。', `用 ${same ? '①′ − ②′' : '①′ + ②′'}。`],
@@ -2434,7 +2434,7 @@
           accept: [{ s: 'ss' }],
           diagnose: [
             { when: { s: 'sw' }, kind: 'not_sqrt_out', fb: `${D} = ${k * k} × ${p}，√${k * k} = ${k}：拿到外面的是 ${k}。` },
-            { when: { s: 'sf' }, kind: 'not_fully', fb: `√${4 * p} 裡面還有平方數 4：最大的平方數是 ${k * k}。` },
+            { when: { s: 'sf' }, kind: 'not_fully', form: true, fb: `√${4 * p} 裡面還有平方數 4：最大的平方數是 ${k * k}。` },
           ],
           hints: [`把 ${D} 拆成「平方數 × 另一個數」。`, `${D} = ${k * k} × ${p}。`, `√${D} = ${R(k, p)}。`],
         }, rng));
@@ -4192,6 +4192,7 @@
     make: makeWith('linear-fn', (rng) => {
       const a = nz(rng, -4, 4), b = rnd(rng, -9, 9), x1 = rnd(rng, -5, 5), x2 = rnd(rng, -5, 6);
       if (x1 === x2 || x1 === 0) return null; // 第一個點的 x 不是 0，代回求 b 才有意義
+      if (a === -1) return null; // a = −1 時把點的 x、y 對調後還在同一條線上，「x、y 代反了」的誘答就不算錯
       const y1 = a * x1 + b, y2 = a * x2 + b;
       if (Math.abs(y1) > 30 || Math.abs(y2) > 30 || x1 === y1 || x2 === y2) return null;
       const dx = x2 - x1, dy = y2 - y1;

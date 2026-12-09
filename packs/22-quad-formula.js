@@ -86,7 +86,7 @@
           accept: [{ s: 'ss' }],
           diagnose: [
             { when: { s: 'sw' }, kind: 'not_sqrt_out', fb: `${D} = ${k * k} × ${p}，√${k * k} = ${k}：拿到外面的是 ${k}。` },
-            { when: { s: 'sf' }, kind: 'not_fully', fb: `√${4 * p} 裡面還有平方數 4：最大的平方數是 ${k * k}。` },
+            { when: { s: 'sf' }, kind: 'not_fully', form: true, fb: `√${4 * p} 裡面還有平方數 4：最大的平方數是 ${k * k}。` },
           ],
           hints: [`把 ${D} 拆成「平方數 × 另一個數」。`, `${D} = ${k * k} × ${p}。`, `√${D} = ${R(k, p)}。`],
         }, rng));

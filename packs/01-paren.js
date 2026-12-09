@@ -52,8 +52,8 @@
         ],
         accept: [{ m: 'mx', n: 'mn' }],
         diagnose: [
-          { when: { m: ['mn', 'pk'] }, kind: 'unlike_terms', fb: `左邊這格要放「含 x 的項」：是右邊的 ${term(c, 'x')} 要搬過來。` },
-          { when: { n: ['mx', 'px'] }, kind: 'unlike_terms', fb: `右邊這格要放常數：是左邊的 ${sg(ab)} 要搬過去。` },
+          { when: { m: ['mn', 'pk'] }, kind: 'unlike_terms', form: true, fb: `左邊這格要放「含 x 的項」：是右邊的 ${term(c, 'x')} 要搬過來。` },
+          { when: { n: ['mx', 'px'] }, kind: 'unlike_terms', form: true, fb: `右邊這格要放常數：是左邊的 ${sg(ab)} 要搬過去。` },
           { when: { m: 'px' }, kind: 'sign_not_flipped', fb: `右邊的 ${term(c, 'x')} 移到左邊要變號，變成 ${term(-c, 'x', true)}。` },
           { when: { n: 'pk' }, kind: 'sign_not_flipped', fb: `左邊的 ${sg(ab)} 移到右邊要變號，變成 ${sg(-ab)}。` },
         ],

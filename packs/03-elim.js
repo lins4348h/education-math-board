@@ -75,7 +75,7 @@
         accept: [{ o: same ? 'os' : 'oa', r: 'ok' }],
         diagnose: [
           { when: { o: same ? 'oa' : 'os' }, kind: 'add_sub', fb: `${term(B1, 'y')} 和 ${term(B2, 'y')} ${same ? '同號，要相減' : '異號，要相加'}才會消去。` },
-          { when: { r: 'tw' }, kind: 'add_sub', fb: '這是用錯運算的結果，y 沒有消去。' },
+          { when: { r: 'tw' }, kind: 'add_sub', form: true, fb: '這是用錯運算的結果，y 沒有消去。' },
           { when: { r: 'tk' }, kind: 'sub_sign', fb: `等號右邊也要${same ? '相減' : '相加'}：${num(C1)} ${same ? op(-C2) : op(C2)} = ${num(K)}。` },
         ],
         hints: [`看 y 的係數：${term(B1, 'y')} 和 ${term(B2, 'y')}。`, same ? '同號相減會變成 0。' : '一正一負相加會變成 0。', `用 ${same ? '①′ − ②′' : '①′ + ②′'}。`],

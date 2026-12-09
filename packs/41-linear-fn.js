@@ -14,6 +14,7 @@
     make: makeWith('linear-fn', (rng) => {
       const a = nz(rng, -4, 4), b = rnd(rng, -9, 9), x1 = rnd(rng, -5, 5), x2 = rnd(rng, -5, 6);
       if (x1 === x2 || x1 === 0) return null; // 第一個點的 x 不是 0，代回求 b 才有意義
+      if (a === -1) return null; // a = −1 時把點的 x、y 對調後還在同一條線上，「x、y 代反了」的誘答就不算錯
       const y1 = a * x1 + b, y2 = a * x2 + b;
       if (Math.abs(y1) > 30 || Math.abs(y2) > 30 || x1 === y1 || x2 === y2) return null;
       const dx = x2 - x1, dy = y2 - y1;

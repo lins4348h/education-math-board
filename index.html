@@ -115,6 +115,20 @@ sup { font-size: .62em; line-height: 0; vertical-align: .75em; margin-left: 1px;
 .credit a { color: var(--blue); }
 
 /* ---------- 目錄（學生）＋全部單元進度（老師） ---------- */
+/* 高職數B：整個畫面換成青綠色，跟國中（藍色）一眼分得出來 */
+html[data-track="vb"] { --blue: #0b7a70; --blue-soft: #d5f1ec; }
+@media (prefers-color-scheme: dark) { html[data-track="vb"]:not([data-theme="light"]) { --blue: #4fd1c0; --blue-soft: #163d3a; } }
+html[data-track="vb"][data-theme="dark"] { --blue: #4fd1c0; --blue-soft: #163d3a; }
+.tracks { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 18px 0 0; }
+.track { display: grid; gap: 2px; text-align: left; padding: 12px 16px; min-height: 64px; border-radius: var(--radius); border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; }
+.track b { font-size: 19px; font-family: var(--font-display); }
+.track span { font-size: 14px; color: var(--muted); }
+.track:hover { border-color: var(--blue); }
+.track.on { border: 2px solid var(--blue); background: var(--blue-soft); cursor: default; }
+.track.on b { color: var(--blue); }
+.track.jh.on { --blue: #2449c9; --blue-soft: #e4eafd; }
+.track.vb { border-left: 6px solid #0b7a70; }
+.track.jh { border-left: 6px solid #2449c9; }
 .gnav { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 6px; }
 .gnav button { min-height: 48px; padding: 4px 18px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; font-weight: 500; font-size: 17px; display: inline-flex; align-items: baseline; gap: 6px; }
 .gnav button:hover:not(:disabled) { border-color: var(--blue); color: var(--blue); }
@@ -503,8 +517,8 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
         ],
         accept: [{ m: 'mx', n: 'mn' }],
         diagnose: [
-          { when: { m: ['mn', 'pk'] }, kind: 'unlike_terms', fb: `左邊這格要放「含 x 的項」：是右邊的 ${term(c, 'x')} 要搬過來。` },
-          { when: { n: ['mx', 'px'] }, kind: 'unlike_terms', fb: `右邊這格要放常數：是左邊的 ${sg(ab)} 要搬過去。` },
+          { when: { m: ['mn', 'pk'] }, kind: 'unlike_terms', form: true, fb: `左邊這格要放「含 x 的項」：是右邊的 ${term(c, 'x')} 要搬過來。` },
+          { when: { n: ['mx', 'px'] }, kind: 'unlike_terms', form: true, fb: `右邊這格要放常數：是左邊的 ${sg(ab)} 要搬過去。` },
           { when: { m: 'px' }, kind: 'sign_not_flipped', fb: `右邊的 ${term(c, 'x')} 移到左邊要變號，變成 ${term(-c, 'x', true)}。` },
           { when: { n: 'pk' }, kind: 'sign_not_flipped', fb: `左邊的 ${sg(ab)} 移到右邊要變號，變成 ${sg(-ab)}。` },
         ],
@@ -762,7 +776,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
         accept: [{ o: same ? 'os' : 'oa', r: 'ok' }],
         diagnose: [
           { when: { o: same ? 'oa' : 'os' }, kind: 'add_sub', fb: `${term(B1, 'y')} 和 ${term(B2, 'y')} ${same ? '同號，要相減' : '異號，要相加'}才會消去。` },
-          { when: { r: 'tw' }, kind: 'add_sub', fb: '這是用錯運算的結果，y 沒有消去。' },
+          { when: { r: 'tw' }, kind: 'add_sub', form: true, fb: '這是用錯運算的結果，y 沒有消去。' },
           { when: { r: 'tk' }, kind: 'sub_sign', fb: `等號右邊也要${same ? '相減' : '相加'}：${num(C1)} ${same ? op(-C2) : op(C2)} = ${num(K)}。` },
         ],
         hints: [`看 y 的係數：${term(B1, 'y')} 和 ${term(B2, 'y')}。`, same ? '同號相減會變成 0。' : '一正一負相加會變成 0。', `用 ${same ? '①′ − ②′' : '①′ + ②′'}。`],
@@ -2690,7 +2704,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
           accept: [{ s: 'ss' }],
           diagnose: [
             { when: { s: 'sw' }, kind: 'not_sqrt_out', fb: `${D} = ${k * k} × ${p}，√${k * k} = ${k}：拿到外面的是 ${k}。` },
-            { when: { s: 'sf' }, kind: 'not_fully', fb: `√${4 * p} 裡面還有平方數 4：最大的平方數是 ${k * k}。` },
+            { when: { s: 'sf' }, kind: 'not_fully', form: true, fb: `√${4 * p} 裡面還有平方數 4：最大的平方數是 ${k * k}。` },
           ],
           hints: [`把 ${D} 拆成「平方數 × 另一個數」。`, `${D} = ${k * k} × ${p}。`, `√${D} = ${R(k, p)}。`],
         }, rng));
@@ -4448,6 +4462,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
     make: makeWith('linear-fn', (rng) => {
       const a = nz(rng, -4, 4), b = rnd(rng, -9, 9), x1 = rnd(rng, -5, 5), x2 = rnd(rng, -5, 6);
       if (x1 === x2 || x1 === 0) return null; // 第一個點的 x 不是 0，代回求 b 才有意義
+      if (a === -1) return null; // a = −1 時把點的 x、y 對調後還在同一條線上，「x、y 代反了」的誘答就不算錯
       const y1 = a * x1 + b, y2 = a * x2 + b;
       if (Math.abs(y1) > 30 || Math.abs(y2) > 30 || x1 === y1 || x2 === y2) return null;
       const dx = x2 - x1, dy = y2 - y1;
@@ -4813,6 +4828,152 @@ window.SB_UNITS = [
   ] },
 ];
 
+// 高職數學B 的單元地圖：入口頁「高職數B」那一邊的資料（龍騰數B 第1～4冊，小節依課本順序）。
+// 格式跟 src/units.js 一樣；改完執行 node scripts/build.mjs 重新產生 index.html。
+//   name：小主題　fit：'yes'／'partial'／'no'　id：內容包代號（多半直接沿用國中的內容包）　note：補充（選填）
+// 同一套內容包也接到題路（lins4348h/tilu-learning）的數B步驟題，對應表在那邊的 工作檔/數B/steps/map.mjs。
+window.SB_UNITS_B = [
+  { grade: '數B 第1冊', chapters: [
+    { title: '1-1 數線與絕對值', items: [
+      { name: '數線上兩點距離', fit: 'yes' },
+      { name: '絕對值方程式與不等式', fit: 'yes' },
+    ] },
+    { title: '1-2 平面坐標系與線型函數', items: [
+      { name: '距離、中點、分點、重心公式', fit: 'yes' },
+      { name: '求線型函數', fit: 'yes', id: 'linear-fn' },
+    ] },
+    { title: '1-3 二次函數', items: [
+      { name: '配方法、頂點與最大最小值', fit: 'yes', id: 'quad-vertex' },
+    ] },
+    { title: '1-4 一元二次不等式', items: [
+      { name: '十字交乘法', fit: 'yes', id: 'factor-cross' },
+      { name: '解一元二次不等式', fit: 'yes' },
+    ] },
+    { title: '2-1 斜率', items: [
+      { name: '兩點求斜率、平行與垂直', fit: 'yes' },
+    ] },
+    { title: '2-2 直線方程式', items: [
+      { name: '點斜式、兩點式、斜截式', fit: 'yes' },
+    ] },
+    { title: '2-3 直線的一般式與點到直線的距離', items: [
+      { name: '點到直線的距離、兩平行線的距離', fit: 'yes' },
+    ] },
+    { title: '3-1 多項式的基本概念與四則運算', items: [
+      { name: '多項式的加減', fit: 'yes', id: 'poly-add' },
+      { name: '多項式的乘法', fit: 'yes', id: 'poly-mul' },
+      { name: '長除法', fit: 'yes', id: 'poly-div' },
+      { name: '綜合除法', fit: 'partial', note: '要排成表格' },
+    ] },
+    { title: '3-2 除法原理與餘式定理', items: [
+      { name: '餘式定理與因式定理', fit: 'yes' },
+    ] },
+    { title: '3-3 因式分解與分式', items: [
+      { name: '提公因式與乘法公式', fit: 'yes', id: 'factor-common' },
+      { name: '十字交乘法的應用', fit: 'yes', id: 'factor-cross' },
+      { name: '分式的運算', fit: 'yes' },
+    ] },
+  ] },
+  { grade: '數B 第2冊', chapters: [
+    { title: '1-1 角度的基本性質', items: [
+      { name: '度與弧度、扇形弧長與面積、同界角', fit: 'yes' },
+    ] },
+    { title: '1-2 銳角三角函數', items: [
+      { name: '特別角、已知一個求其他', fit: 'partial' },
+    ] },
+    { title: '1-3 任意角的三角函數', items: [
+      { name: '化成同界角、參考角求值', fit: 'partial' },
+    ] },
+    { title: '1-4 正弦、餘弦函數的圖形', items: [
+      { name: '函數圖形', fit: 'no', note: '要看圖' },
+    ] },
+    { title: '2-1 正弦定理與餘弦定理', items: [
+      { name: '正弦定理、餘弦定理、三角形面積', fit: 'yes' },
+    ] },
+    { title: '2-2 三角測量', items: [
+      { name: '直角三角形的測量', fit: 'partial' },
+    ] },
+    { title: '3-1 向量的作圖', items: [
+      { name: '向量的作圖', fit: 'no', note: '要作圖' },
+    ] },
+    { title: '3-2 向量的坐標表示', items: [
+      { name: '向量的坐標運算、平行、單位向量', fit: 'yes' },
+    ] },
+    { title: '3-3 向量的內積', items: [
+      { name: '內積、夾角、垂直', fit: 'yes' },
+    ] },
+    { title: '4-1 圓方程式', items: [
+      { name: '配方求圓心與半徑', fit: 'yes' },
+    ] },
+    { title: '4-2 圓與直線的關係', items: [
+      { name: '比較 d 與 r、弦長、切線段長', fit: 'yes' },
+    ] },
+  ] },
+  { grade: '數B 第3冊', chapters: [
+    { title: '1-1 等差數列與等差級數', items: [
+      { name: '等差數列的一般項', fit: 'yes', id: 'arith-seq' },
+      { name: '等差級數求和', fit: 'yes', id: 'arith-sum' },
+    ] },
+    { title: '1-2 等比數列與等比級數', items: [
+      { name: '等比數列的一般項', fit: 'yes', id: 'geo-seq' },
+      { name: '等比級數求和', fit: 'yes' },
+    ] },
+    { title: '2-1 一元一次方程式與一元一次不等式', items: [
+      { name: '含括號的方程式', fit: 'yes', id: 'paren' },
+      { name: '方程式的應用問題', fit: 'yes', id: 'word1' },
+      { name: '解一元一次不等式', fit: 'yes', id: 'ineq' },
+      { name: '不等式的應用問題', fit: 'yes', id: 'ineq-word' },
+    ] },
+    { title: '2-2 一元二次方程式', items: [
+      { name: '因式分解法', fit: 'yes', id: 'quad-factor' },
+      { name: '公式解', fit: 'yes', id: 'quad-formula' },
+      { name: '判別式、根與係數的關係', fit: 'yes' },
+    ] },
+    { title: '3-1 二元一次聯立方程組', items: [
+      { name: '代入消去法', fit: 'yes', id: 'subst' },
+      { name: '加減消去法', fit: 'yes', id: 'elim' },
+      { name: '聯立方程組的應用問題', fit: 'yes', id: 'word2' },
+    ] },
+    { title: '3-2 二元一次不等式', items: [
+      { name: '判斷數對、兩點在同側或異側', fit: 'partial', note: '圖形的部分不做' },
+    ] },
+    { title: '4-1 指數', items: [
+      { name: '指數律的化簡與求值', fit: 'yes' },
+    ] },
+    { title: '4-2 指數函數及其圖形', items: [
+      { name: '指數方程式', fit: 'partial', note: '圖形的部分不做' },
+    ] },
+    { title: '4-3 對數', items: [
+      { name: '對數的運算', fit: 'yes' },
+    ] },
+    { title: '4-4 對數函數及其圖形', items: [
+      { name: '對數方程式', fit: 'partial', note: '圖形的部分不做' },
+    ] },
+  ] },
+  { grade: '數B 第4冊', chapters: [
+    { title: '1-1 加法原理與乘法原理', items: [
+      { name: '正因數的個數、階乘', fit: 'partial' },
+    ] },
+    { title: '1-2～1-4 排列與組合', items: [
+      { name: '直線排列、重複排列、組合的計算', fit: 'partial', note: '只做列式計算' },
+    ] },
+    { title: '2-1 樣本空間與事件', items: [
+      { name: '取捨原理', fit: 'partial' },
+    ] },
+    { title: '2-2 機率的運算', items: [
+      { name: '古典機率、餘事件', fit: 'partial' },
+    ] },
+    { title: '2-3 數學期望值', items: [
+      { name: '用機率表求期望值', fit: 'yes' },
+    ] },
+    { title: '3-1～3-2 統計的基本概念與資料整理', items: [
+      { name: '抽樣方法、次數分配表與圖', fit: 'no', note: '觀念與圖表判讀' },
+    ] },
+    { title: '3-3 統計量分析', items: [
+      { name: '平均數、中位數、四分位距、標準差', fit: 'yes' },
+    ] },
+  ] },
+];
+
 </script>
 <script>
 (function () {
@@ -5051,7 +5212,7 @@ window.SB_UNITS = [
         <div class="clock" id="clock" aria-label="剩餘時間">4:00</div></div>` : ''}
       <div class="work">
         <section class="panel">
-          <div class="ptitle">${esc(S.pack.grade)}・${esc(S.pack.unit)}　第 ${S.problemNo} 題</div>
+          <div class="ptitle">${esc(labelOf(S.pack).grade)}・${esc(TRACK === 'vb' ? labelOf(S.pack).chapter : S.pack.unit)}　第 ${S.problemNo} 題</div>
           ${stemHTML(p)}
           <div class="board">${doneLines}${!finished ? `<div class="bline cur"><span class="no">${S.stepIdx + 1}. ${esc(S.pack.stepLabels[step().key])}</span>${lineHTML(step(), S.pl, true)}</div>` : ''}</div>
         </section>
@@ -5092,7 +5253,7 @@ window.SB_UNITS = [
       <section class="shot" aria-label="紀錄卡">
         <div class="shot-head">
           <div><span>班級-座號</span><b id="shot-player">${esc(player || '（未填）')}</b></div>
-          <div><span>內容</span><b>${esc(S.pack.grade)} ${esc(S.pack.title)}・${b ? '魔王對戰' : '練習'}</b></div>
+          <div><span>內容</span><b>${esc(labelOf(S.pack).grade)} ${esc(labelOf(S.pack).name)}・${b ? '魔王對戰' : '練習'}</b></div>
           <div><span>時間</span><b>${when}</b></div>
         </div>
         <h2 class="shot-title">${esc(head)}</h2>
@@ -5133,7 +5294,29 @@ window.SB_UNITS = [
 3. ＿＿＿＿
 請先整理步驟與誤解給我確認，再寫內容包、跑測試、重新建置。`;
 
-  // ---------- 目錄資料：單元清單在 src/units.js ----------
+  // ---------- 目錄資料：國中在 src/units.js，高職數B在 src/units-b.js ----------
+  // 兩邊共用同一批內容包（數B多半直接沿用國中的包），只是目錄、冊別與小節名稱不同。
+  // TRACK：'jh' 國中、'vb' 高職數B。記在 sessionStorage，進出單元、重新整理都留在同一邊。
+  const TRACK_KEY = 'education-math-board:track';
+  let TRACK = 'jh';
+  try { TRACK = sessionStorage.getItem(TRACK_KEY) === 'vb' ? 'vb' : 'jh'; } catch (e) { /* 無法使用瀏覽器儲存 */ }
+  function setTrack(t) {
+    TRACK = t === 'vb' ? 'vb' : 'jh';
+    document.documentElement.dataset.track = TRACK;
+    try { sessionStorage.setItem(TRACK_KEY, TRACK); } catch (e) { /* 無法使用瀏覽器儲存 */ }
+  }
+  setTrack(TRACK);
+  const UNITS_B = window.SB_UNITS_B || [];
+  const flatUnits = (units) => units.flatMap((g) => g.chapters.flatMap((c) => c.items.map((u) => ({ ...u, grade: g.grade, chapter: c.title }))));
+  const ALL_UNITS_B = flatUnits(UNITS_B);
+  const unitOfB = (id) => ALL_UNITS_B.find((u) => u.id === id);
+  // 畫面上「年級・單元」的字：在數B那一邊時用數B的冊別與小節
+  function labelOf(pk) {
+    const b = TRACK === 'vb' && unitOfB(pk.id);
+    if (b) return { grade: b.grade, chapter: b.chapter, name: b.name };
+    const u = unitOf(pk.id);
+    return { grade: pk.grade, chapter: u ? u.chapter : pk.unit, name: pk.title };
+  }
   const UNITS = window.SB_UNITS || [];
   const FIT = {
     done: { ic: '✓', st: '已完成' },
@@ -5141,7 +5324,7 @@ window.SB_UNITS = [
     partial: { ic: '△', st: '部分可做・待評估' },
     no: { ic: '✕', st: '不適合' },
   };
-  const ALL_UNITS = UNITS.flatMap((g) => g.chapters.flatMap((c) => c.items.map((u) => ({ ...u, grade: g.grade, chapter: c.title }))));
+  const ALL_UNITS = flatUnits(UNITS);
   const unitOf = (id) => ALL_UNITS.find((u) => u.id === id);
   const unitState = (u) => (u.id && PACKS.some((p) => p.id === u.id) ? 'done' : u.fit);
   // 年級順序：單元清單的順序，再接上清單裡沒有的年級
@@ -5151,9 +5334,10 @@ window.SB_UNITS = [
   const playable = (g) => PACKS.filter((p) => p.grade === g).sort((a, b) => orderOf(a) - orderOf(b));
 
   // 給老師：全部單元進度
-  function unitMap() {
-    if (!UNITS.length) return '<p class="muted">還沒有單元清單（src/units.js）。</p>';
-    const count = (k) => ALL_UNITS.filter((u) => unitState(u) === k).length;
+  function unitMap(units = UNITS) {
+    if (!units.length) return '<p class="muted">還沒有單元清單（src/units.js）。</p>';
+    const all = flatUnits(units);
+    const count = (k) => all.filter((u) => unitState(u) === k).length;
     const row = (u) => {
       const k = unitState(u);
       const right = k === 'done' ? `<button class="link" data-intro="${esc(u.id)}">開始</button>` : `<span class="st">${FIT[k].st}</span>`;
@@ -5161,16 +5345,27 @@ window.SB_UNITS = [
     };
     return `
       <p class="map-legend">${['done', 'yes', 'partial', 'no'].map((k) => `<span><b class="${k}">${FIT[k].ic}</b> ${k === 'partial' ? '部分可做' : FIT[k].st} ${count(k)}</span>`).join('')}</p>
-      <div class="map">${UNITS.map((g) => `
+      <div class="map">${units.map((g) => `
         <section class="map-grade">
           <h3>${esc(g.grade)}</h3>
           ${g.chapters.map((c) => `<div class="map-ch"><h4>${esc(c.title)}</h4><ul>${c.items.map(row).join('')}</ul></div>`).join('')}
         </section>`).join('')}
       </div>
-      <p class="map-note">○ 適合做成解題板，還沒做；△ 只有部分題型能做；✕ 重點在看圖、作圖、證明或機率，卡片拖不出來，可以改用三師爸 <a href="https://github.com/mathruffian-dot/math-game-templates" target="_blank" rel="noopener">math-game-templates</a> 的其他模板。章節依 108 課綱，參考康軒、翰林版順序。新增內容包時用 <code>src/units.js</code> 預留的代號，建置後這裡就會自動打勾。</p>`;
+      <p class="map-note">${units === UNITS_B
+        ? '○ 適合做成解題板，還沒做；△ 只有部分題型能做；✕ 重點在看圖、作圖或觀念，卡片拖不出來。小節依龍騰數B 第1～4冊。數B的單元多半直接沿用國中的內容包；單元清單在 <code>src/units-b.js</code>。同一批內容包也放進題路的數B「🧩 步驟練習」。'
+        : '○ 適合做成解題板，還沒做；△ 只有部分題型能做；✕ 重點在看圖、作圖、證明或機率，卡片拖不出來，可以改用三師爸 <a href="https://github.com/mathruffian-dot/math-game-templates" target="_blank" rel="noopener">math-game-templates</a> 的其他模板。章節依 108 課綱，參考康軒、翰林版順序。新增內容包時用 <code>src/units.js</code> 預留的代號，建置後這裡就會自動打勾。'}</p>`;
   }
 
-  function showHub() {
+  // 國中／高職數B 的切換卡
+  const trackSwitch = () => `
+      <nav class="tracks" aria-label="選國中或高職">
+        <button class="track jh${TRACK === 'jh' ? ' on' : ''}" data-track="jh"${TRACK === 'jh' ? ' aria-current="page"' : ''}><b>國中數學</b><span>七上～九下・${new Set(ALL_UNITS.filter((u) => u.id && PACKS.some((p) => p.id === u.id)).map((u) => u.id)).size} 個單元</span></button>
+        <button class="track vb${TRACK === 'vb' ? ' on' : ''}" data-track="vb"${TRACK === 'vb' ? ' aria-current="page"' : ''}><b>高職數學B</b><span>第1～4冊・${ALL_UNITS_B.filter((u) => u.id && PACKS.some((p) => p.id === u.id)).length} 個單元</span></button>
+      </nav>`;
+
+  function showHub(track) {
+    if (track) setTrack(track);
+    if (TRACK === 'vb') return showHubB();
     clearTimers(); S = null; setHash('');
     const total = ALL_UNITS.length;
     app.innerHTML = `
@@ -5179,6 +5374,7 @@ window.SB_UNITS = [
         <h1>拖移<mark>解題館</mark></h1>
         <p class="lead">把卡片拖進算式的空格，一行一行組出解題過程。選錯卡片，系統會告訴你錯在哪裡。</p>
       </header>
+      ${trackSwitch()}
       <nav class="gnav" aria-label="選年級">${GRADES.map((g) => {
         const n = playable(g).length;
         return `<button data-jump="g-${esc(g)}"${n ? '' : ' disabled'}>${esc(g)}<small>${n ? `${n} 個單元` : '準備中'}</small></button>`;
@@ -5234,18 +5430,48 @@ window.SB_UNITS = [
     window.scrollTo(0, 0);
   }
 
+  // ---------- 高職數B 的目錄：依冊、小節列出已經做好的單元 ----------
+  function showHubB() {
+    clearTimers(); S = null; setHash('vb');
+    const has = (u) => u.id && PACKS.some((p) => p.id === u.id);
+    const done = ALL_UNITS_B.filter(has);
+    app.innerHTML = `
+      <header class="hero">
+        <span class="eyebrow">高職數學B・拖移解題板</span>
+        <h1>拖移<mark>解題館</mark></h1>
+        <p class="lead">數B 第1～4冊。把卡片拖進算式的空格，一行一行組出解題過程；選錯卡片，系統會告訴你錯在哪裡。</p>
+      </header>
+      ${trackSwitch()}
+      <nav class="gnav" aria-label="選冊別">${UNITS_B.map((g) => {
+        const n = flatUnits([g]).filter(has).length;
+        return `<button data-jump="b-${esc(g.grade)}"${n ? '' : ' disabled'}>${esc(g.grade.replace('數B ', ''))}<small>${n ? `${n} 個單元` : '準備中'}</small></button>`;
+      }).join('')}</nav>
+      <div class="toc">${UNITS_B.filter((g) => flatUnits([g]).some(has)).map((g) => `
+        <section class="toc-g" id="b-${esc(g.grade)}">
+          <h2>${esc(g.grade)}</h2>
+          <ul>${flatUnits([g]).filter(has).map((u) => `<li><button class="toc-row" data-intro="${esc(u.id)}"><span class="ic">✓</span><span class="nm">${esc(u.name)}<small>${esc(u.chapter)}</small></span><span class="go">開始 →</span></button></li>`).join('')}</ul>
+        </section>`).join('')}
+      </div>
+      <details class="teacher">
+        <summary>給老師：數B 全部單元進度（${done.length} / ${ALL_UNITS_B.length} 已完成）</summary>
+        <div class="teacher-body">${unitMap(UNITS_B)}</div>
+      </details>
+      <p class="credit">遊戲機制與設計規範參考三師爸的開源專案 <a href="https://github.com/mathruffian-dot/math-game-templates" target="_blank" rel="noopener">mathruffian-dot/math-game-templates</a>（MIT 授權）的 T3 拖拉解題板。</p>`;
+    window.scrollTo(0, 0);
+  }
+
   // ---------- 開始畫面：看例題、會考哪些錯誤、填座號、選玩法 ----------
   function showIntro(id) {
     const pk = PACKS.find((p) => p.id === id); if (!pk) return showHub();
     clearTimers(); S = null; setHash('');
     const p = pk.make(mulberry32(11));
     const sample = p.story ? M(p.story) : p.stem.length >= 2 ? M(p.stem.join('，')) : M(p.stem[0] || '');
-    const u = unitOf(pk.id);
+    const L = labelOf(pk);
     app.innerHTML = `
-      <div class="gbar"><button class="btn" data-go="hub" style="min-height:44px">← 目錄</button></div>
+      <div class="gbar"><button class="btn" data-go="hub" style="min-height:44px">← ${TRACK === 'vb' ? '數B 目錄' : '目錄'}</button></div>
       <section class="intro">
-        <span class="eyebrow">${esc(pk.grade)}・${esc(u ? u.chapter : pk.unit)}</span>
-        <h1>${esc(pk.title)}</h1>
+        <span class="eyebrow">${esc(L.grade)}・${esc(L.chapter)}</span>
+        <h1>${esc(L.name)}</h1>
         <p class="lead">${esc(pk.pitch)}</p>
         <div class="intro-box">
           <h3>例題</h3>
@@ -5284,6 +5510,7 @@ window.SB_UNITS = [
     if (!b) return;
     if (b.dataset.card) return; // 卡片由 pointer 事件處理（含點選）
     if (b.dataset.go === 'hub') return showHub();
+    if (b.dataset.track) { if (b.dataset.track !== TRACK) showHub(b.dataset.track); return; }
     if (b.dataset.go === 'unit') {
       // 遊戲進行中（已經作答過）離開前先提醒；紀錄卡畫面不用
       if (!b.dataset.done && S && S.events.length && !confirm('確定要離開嗎？這一輪的紀錄不會保存。')) return;
@@ -5318,13 +5545,15 @@ window.SB_UNITS = [
 
   app.addEventListener('input', (e) => { if (e.target.id === 'player') setPlayer(e.target.value); });
 
-  // 網址 #代號 直接進練習、#代號-boss 直接進魔王對戰
+  // 網址 #代號 直接進練習、#代號-boss 直接進魔王對戰；#vb 高職數B 目錄、#jh 國中目錄
   function route() {
     const h = decodeURIComponent(location.hash.slice(1));
     const direct = PACKS.find((p) => p.id === h);
     const boss = !direct && h.endsWith('-boss') && PACKS.find((p) => p.id === h.slice(0, -5));
     if (direct) start(direct.id, 'practice');
     else if (boss) start(boss.id, 'boss');
+    else if (h === 'vb') showHub('vb');   // #vb：直接進高職數B的目錄（給高職學生的連結）
+    else if (h === 'jh') showHub('jh');
     else showHub();
   }
   window.addEventListener('hashchange', route);

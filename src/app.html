@@ -114,6 +114,20 @@ sup { font-size: .62em; line-height: 0; vertical-align: .75em; margin-left: 1px;
 .credit a { color: var(--blue); }
 
 /* ---------- 目錄（學生）＋全部單元進度（老師） ---------- */
+/* 高職數B：整個畫面換成青綠色，跟國中（藍色）一眼分得出來 */
+html[data-track="vb"] { --blue: #0b7a70; --blue-soft: #d5f1ec; }
+@media (prefers-color-scheme: dark) { html[data-track="vb"]:not([data-theme="light"]) { --blue: #4fd1c0; --blue-soft: #163d3a; } }
+html[data-track="vb"][data-theme="dark"] { --blue: #4fd1c0; --blue-soft: #163d3a; }
+.tracks { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 18px 0 0; }
+.track { display: grid; gap: 2px; text-align: left; padding: 12px 16px; min-height: 64px; border-radius: var(--radius); border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; }
+.track b { font-size: 19px; font-family: var(--font-display); }
+.track span { font-size: 14px; color: var(--muted); }
+.track:hover { border-color: var(--blue); }
+.track.on { border: 2px solid var(--blue); background: var(--blue-soft); cursor: default; }
+.track.on b { color: var(--blue); }
+.track.jh.on { --blue: #2449c9; --blue-soft: #e4eafd; }
+.track.vb { border-left: 6px solid #0b7a70; }
+.track.jh { border-left: 6px solid #2449c9; }
 .gnav { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 6px; }
 .gnav button { min-height: 48px; padding: 4px 18px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; font-weight: 500; font-size: 17px; display: inline-flex; align-items: baseline; gap: 6px; }
 .gnav button:hover:not(:disabled) { border-color: var(--blue); color: var(--blue); }
@@ -285,6 +299,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
 /*ENGINE*/
 /*PACKS*/
 /*UNITS*/
+/*UNITS_B*/
 </script>
 <script>
 (function () {
@@ -523,7 +538,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
         <div class="clock" id="clock" aria-label="剩餘時間">4:00</div></div>` : ''}
       <div class="work">
         <section class="panel">
-          <div class="ptitle">${esc(S.pack.grade)}・${esc(S.pack.unit)}　第 ${S.problemNo} 題</div>
+          <div class="ptitle">${esc(labelOf(S.pack).grade)}・${esc(TRACK === 'vb' ? labelOf(S.pack).chapter : S.pack.unit)}　第 ${S.problemNo} 題</div>
           ${stemHTML(p)}
           <div class="board">${doneLines}${!finished ? `<div class="bline cur"><span class="no">${S.stepIdx + 1}. ${esc(S.pack.stepLabels[step().key])}</span>${lineHTML(step(), S.pl, true)}</div>` : ''}</div>
         </section>
@@ -564,7 +579,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
       <section class="shot" aria-label="紀錄卡">
         <div class="shot-head">
           <div><span>班級-座號</span><b id="shot-player">${esc(player || '（未填）')}</b></div>
-          <div><span>內容</span><b>${esc(S.pack.grade)} ${esc(S.pack.title)}・${b ? '魔王對戰' : '練習'}</b></div>
+          <div><span>內容</span><b>${esc(labelOf(S.pack).grade)} ${esc(labelOf(S.pack).name)}・${b ? '魔王對戰' : '練習'}</b></div>
           <div><span>時間</span><b>${when}</b></div>
         </div>
         <h2 class="shot-title">${esc(head)}</h2>
@@ -605,7 +620,29 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
 3. ＿＿＿＿
 請先整理步驟與誤解給我確認，再寫內容包、跑測試、重新建置。`;
 
-  // ---------- 目錄資料：單元清單在 src/units.js ----------
+  // ---------- 目錄資料：國中在 src/units.js，高職數B在 src/units-b.js ----------
+  // 兩邊共用同一批內容包（數B多半直接沿用國中的包），只是目錄、冊別與小節名稱不同。
+  // TRACK：'jh' 國中、'vb' 高職數B。記在 sessionStorage，進出單元、重新整理都留在同一邊。
+  const TRACK_KEY = 'education-math-board:track';
+  let TRACK = 'jh';
+  try { TRACK = sessionStorage.getItem(TRACK_KEY) === 'vb' ? 'vb' : 'jh'; } catch (e) { /* 無法使用瀏覽器儲存 */ }
+  function setTrack(t) {
+    TRACK = t === 'vb' ? 'vb' : 'jh';
+    document.documentElement.dataset.track = TRACK;
+    try { sessionStorage.setItem(TRACK_KEY, TRACK); } catch (e) { /* 無法使用瀏覽器儲存 */ }
+  }
+  setTrack(TRACK);
+  const UNITS_B = window.SB_UNITS_B || [];
+  const flatUnits = (units) => units.flatMap((g) => g.chapters.flatMap((c) => c.items.map((u) => ({ ...u, grade: g.grade, chapter: c.title }))));
+  const ALL_UNITS_B = flatUnits(UNITS_B);
+  const unitOfB = (id) => ALL_UNITS_B.find((u) => u.id === id);
+  // 畫面上「年級・單元」的字：在數B那一邊時用數B的冊別與小節
+  function labelOf(pk) {
+    const b = TRACK === 'vb' && unitOfB(pk.id);
+    if (b) return { grade: b.grade, chapter: b.chapter, name: b.name };
+    const u = unitOf(pk.id);
+    return { grade: pk.grade, chapter: u ? u.chapter : pk.unit, name: pk.title };
+  }
   const UNITS = window.SB_UNITS || [];
   const FIT = {
     done: { ic: '✓', st: '已完成' },
@@ -613,7 +650,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
     partial: { ic: '△', st: '部分可做・待評估' },
     no: { ic: '✕', st: '不適合' },
   };
-  const ALL_UNITS = UNITS.flatMap((g) => g.chapters.flatMap((c) => c.items.map((u) => ({ ...u, grade: g.grade, chapter: c.title }))));
+  const ALL_UNITS = flatUnits(UNITS);
   const unitOf = (id) => ALL_UNITS.find((u) => u.id === id);
   const unitState = (u) => (u.id && PACKS.some((p) => p.id === u.id) ? 'done' : u.fit);
   // 年級順序：單元清單的順序，再接上清單裡沒有的年級
@@ -623,9 +660,10 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
   const playable = (g) => PACKS.filter((p) => p.grade === g).sort((a, b) => orderOf(a) - orderOf(b));
 
   // 給老師：全部單元進度
-  function unitMap() {
-    if (!UNITS.length) return '<p class="muted">還沒有單元清單（src/units.js）。</p>';
-    const count = (k) => ALL_UNITS.filter((u) => unitState(u) === k).length;
+  function unitMap(units = UNITS) {
+    if (!units.length) return '<p class="muted">還沒有單元清單（src/units.js）。</p>';
+    const all = flatUnits(units);
+    const count = (k) => all.filter((u) => unitState(u) === k).length;
     const row = (u) => {
       const k = unitState(u);
       const right = k === 'done' ? `<button class="link" data-intro="${esc(u.id)}">開始</button>` : `<span class="st">${FIT[k].st}</span>`;
@@ -633,16 +671,27 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
     };
     return `
       <p class="map-legend">${['done', 'yes', 'partial', 'no'].map((k) => `<span><b class="${k}">${FIT[k].ic}</b> ${k === 'partial' ? '部分可做' : FIT[k].st} ${count(k)}</span>`).join('')}</p>
-      <div class="map">${UNITS.map((g) => `
+      <div class="map">${units.map((g) => `
         <section class="map-grade">
           <h3>${esc(g.grade)}</h3>
           ${g.chapters.map((c) => `<div class="map-ch"><h4>${esc(c.title)}</h4><ul>${c.items.map(row).join('')}</ul></div>`).join('')}
         </section>`).join('')}
       </div>
-      <p class="map-note">○ 適合做成解題板，還沒做；△ 只有部分題型能做；✕ 重點在看圖、作圖、證明或機率，卡片拖不出來，可以改用三師爸 <a href="https://github.com/mathruffian-dot/math-game-templates" target="_blank" rel="noopener">math-game-templates</a> 的其他模板。章節依 108 課綱，參考康軒、翰林版順序。新增內容包時用 <code>src/units.js</code> 預留的代號，建置後這裡就會自動打勾。</p>`;
+      <p class="map-note">${units === UNITS_B
+        ? '○ 適合做成解題板，還沒做；△ 只有部分題型能做；✕ 重點在看圖、作圖或觀念，卡片拖不出來。小節依龍騰數B 第1～4冊。數B的單元多半直接沿用國中的內容包；單元清單在 <code>src/units-b.js</code>。同一批內容包也放進題路的數B「🧩 步驟練習」。'
+        : '○ 適合做成解題板，還沒做；△ 只有部分題型能做；✕ 重點在看圖、作圖、證明或機率，卡片拖不出來，可以改用三師爸 <a href="https://github.com/mathruffian-dot/math-game-templates" target="_blank" rel="noopener">math-game-templates</a> 的其他模板。章節依 108 課綱，參考康軒、翰林版順序。新增內容包時用 <code>src/units.js</code> 預留的代號，建置後這裡就會自動打勾。'}</p>`;
   }
 
-  function showHub() {
+  // 國中／高職數B 的切換卡
+  const trackSwitch = () => `
+      <nav class="tracks" aria-label="選國中或高職">
+        <button class="track jh${TRACK === 'jh' ? ' on' : ''}" data-track="jh"${TRACK === 'jh' ? ' aria-current="page"' : ''}><b>國中數學</b><span>七上～九下・${new Set(ALL_UNITS.filter((u) => u.id && PACKS.some((p) => p.id === u.id)).map((u) => u.id)).size} 個單元</span></button>
+        <button class="track vb${TRACK === 'vb' ? ' on' : ''}" data-track="vb"${TRACK === 'vb' ? ' aria-current="page"' : ''}><b>高職數學B</b><span>第1～4冊・${ALL_UNITS_B.filter((u) => u.id && PACKS.some((p) => p.id === u.id)).length} 個單元</span></button>
+      </nav>`;
+
+  function showHub(track) {
+    if (track) setTrack(track);
+    if (TRACK === 'vb') return showHubB();
     clearTimers(); S = null; setHash('');
     const total = ALL_UNITS.length;
     app.innerHTML = `
@@ -651,6 +700,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
         <h1>拖移<mark>解題館</mark></h1>
         <p class="lead">把卡片拖進算式的空格，一行一行組出解題過程。選錯卡片，系統會告訴你錯在哪裡。</p>
       </header>
+      ${trackSwitch()}
       <nav class="gnav" aria-label="選年級">${GRADES.map((g) => {
         const n = playable(g).length;
         return `<button data-jump="g-${esc(g)}"${n ? '' : ' disabled'}>${esc(g)}<small>${n ? `${n} 個單元` : '準備中'}</small></button>`;
@@ -706,18 +756,48 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
     window.scrollTo(0, 0);
   }
 
+  // ---------- 高職數B 的目錄：依冊、小節列出已經做好的單元 ----------
+  function showHubB() {
+    clearTimers(); S = null; setHash('vb');
+    const has = (u) => u.id && PACKS.some((p) => p.id === u.id);
+    const done = ALL_UNITS_B.filter(has);
+    app.innerHTML = `
+      <header class="hero">
+        <span class="eyebrow">高職數學B・拖移解題板</span>
+        <h1>拖移<mark>解題館</mark></h1>
+        <p class="lead">數B 第1～4冊。把卡片拖進算式的空格，一行一行組出解題過程；選錯卡片，系統會告訴你錯在哪裡。</p>
+      </header>
+      ${trackSwitch()}
+      <nav class="gnav" aria-label="選冊別">${UNITS_B.map((g) => {
+        const n = flatUnits([g]).filter(has).length;
+        return `<button data-jump="b-${esc(g.grade)}"${n ? '' : ' disabled'}>${esc(g.grade.replace('數B ', ''))}<small>${n ? `${n} 個單元` : '準備中'}</small></button>`;
+      }).join('')}</nav>
+      <div class="toc">${UNITS_B.filter((g) => flatUnits([g]).some(has)).map((g) => `
+        <section class="toc-g" id="b-${esc(g.grade)}">
+          <h2>${esc(g.grade)}</h2>
+          <ul>${flatUnits([g]).filter(has).map((u) => `<li><button class="toc-row" data-intro="${esc(u.id)}"><span class="ic">✓</span><span class="nm">${esc(u.name)}<small>${esc(u.chapter)}</small></span><span class="go">開始 →</span></button></li>`).join('')}</ul>
+        </section>`).join('')}
+      </div>
+      <details class="teacher">
+        <summary>給老師：數B 全部單元進度（${done.length} / ${ALL_UNITS_B.length} 已完成）</summary>
+        <div class="teacher-body">${unitMap(UNITS_B)}</div>
+      </details>
+      <p class="credit">遊戲機制與設計規範參考三師爸的開源專案 <a href="https://github.com/mathruffian-dot/math-game-templates" target="_blank" rel="noopener">mathruffian-dot/math-game-templates</a>（MIT 授權）的 T3 拖拉解題板。</p>`;
+    window.scrollTo(0, 0);
+  }
+
   // ---------- 開始畫面：看例題、會考哪些錯誤、填座號、選玩法 ----------
   function showIntro(id) {
     const pk = PACKS.find((p) => p.id === id); if (!pk) return showHub();
     clearTimers(); S = null; setHash('');
     const p = pk.make(mulberry32(11));
     const sample = p.story ? M(p.story) : p.stem.length >= 2 ? M(p.stem.join('，')) : M(p.stem[0] || '');
-    const u = unitOf(pk.id);
+    const L = labelOf(pk);
     app.innerHTML = `
-      <div class="gbar"><button class="btn" data-go="hub" style="min-height:44px">← 目錄</button></div>
+      <div class="gbar"><button class="btn" data-go="hub" style="min-height:44px">← ${TRACK === 'vb' ? '數B 目錄' : '目錄'}</button></div>
       <section class="intro">
-        <span class="eyebrow">${esc(pk.grade)}・${esc(u ? u.chapter : pk.unit)}</span>
-        <h1>${esc(pk.title)}</h1>
+        <span class="eyebrow">${esc(L.grade)}・${esc(L.chapter)}</span>
+        <h1>${esc(L.name)}</h1>
         <p class="lead">${esc(pk.pitch)}</p>
         <div class="intro-box">
           <h3>例題</h3>
@@ -756,6 +836,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
     if (!b) return;
     if (b.dataset.card) return; // 卡片由 pointer 事件處理（含點選）
     if (b.dataset.go === 'hub') return showHub();
+    if (b.dataset.track) { if (b.dataset.track !== TRACK) showHub(b.dataset.track); return; }
     if (b.dataset.go === 'unit') {
       // 遊戲進行中（已經作答過）離開前先提醒；紀錄卡畫面不用
       if (!b.dataset.done && S && S.events.length && !confirm('確定要離開嗎？這一輪的紀錄不會保存。')) return;
@@ -790,13 +871,15 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
 
   app.addEventListener('input', (e) => { if (e.target.id === 'player') setPlayer(e.target.value); });
 
-  // 網址 #代號 直接進練習、#代號-boss 直接進魔王對戰
+  // 網址 #代號 直接進練習、#代號-boss 直接進魔王對戰；#vb 高職數B 目錄、#jh 國中目錄
   function route() {
     const h = decodeURIComponent(location.hash.slice(1));
     const direct = PACKS.find((p) => p.id === h);
     const boss = !direct && h.endsWith('-boss') && PACKS.find((p) => p.id === h.slice(0, -5));
     if (direct) start(direct.id, 'practice');
     else if (boss) start(boss.id, 'boss');
+    else if (h === 'vb') showHub('vb');   // #vb：直接進高職數B的目錄（給高職學生的連結）
+    else if (h === 'jh') showHub('jh');
     else showHub();
   }
   window.addEventListener('hashchange', route);

@@ -3,7 +3,7 @@
 // 題型二：a : b : c = 2 : 3 : 5、a + b + c = 40，求 a、b、c（設 a = 2k……）。
 // 誘答卡來自「直接把兩個比接起來」「前項、後項用加的擴大」「最小公倍數用加的」「k 用減的求」「平均分成三份」。
 (function () {
-  const { buildStep, makeWith, rnd, pick, gcd } = SB.tools;
+  const { buildStep, makeWith, rnd, pick, gcd, term } = SB.tools;
   const lcm = (a, b) => (a * b) / gcd(a, b);
 
   const pack = {
@@ -85,8 +85,8 @@
       if (new Set([p, q, r]).size < 3 || gcd(gcd(p, q), r) !== 1) return null;
       const P = p + q + r, T = P * k;
       const s1 = buildStep({
-        key: 'setk', goal: `設 a = ${p}k、b = ${q}k、c = ${r}k，代入 a + b + c = ${T}`,
-        line: [`${p}k + ${q}k + ${r}k =`, { slot: 's' }, `k = ${T}`],
+        key: 'setk', goal: `設 a = ${term(p, 'k')}、b = ${term(q, 'k')}、c = ${term(r, 'k')}，代入 a + b + c = ${T}`,
+        line: [`${term(p, 'k')} + ${term(q, 'k')} + ${term(r, 'k')} =`, { slot: 's' }, `k = ${T}`],
         cards: [{ key: 'ss', text: String(P) }, { key: 'sm', text: String(p * q * r), trap: 'coef_mul' }],
         accept: [{ s: 'ss' }],
         diagnose: [{ when: { s: 'sm' }, kind: 'coef_mul', fb: `同類項相加：${p} + ${q} + ${r} = ${P}，所以是 ${P}k。` }],
@@ -102,8 +102,8 @@
       }, rng);
       const eq = T % 3 === 0 ? T / 3 : null;
       const s3 = buildStep({
-        key: 'value', goal: `a = ${p}k、b = ${q}k、c = ${r}k，代入 k = ${k}`,
-        line: [`${p} × ${k} =`, { slot: 'a' }, `，${q} × ${k} =`, { slot: 'b' }, `，${r} × ${k} =`, { slot: 'c' }],
+        key: 'value', goal: `a = ${term(p, 'k')}、b = ${term(q, 'k')}、c = ${term(r, 'k')}，代入 k = ${k}`,
+        line: [`a = ${p} × ${k} =`, { slot: 'a' }, `，b = ${q} × ${k} =`, { slot: 'b' }, `，c = ${r} × ${k} =`, { slot: 'c' }],
         cards: [
           { key: 'aa', text: String(p * k) }, { key: 'bb', text: String(q * k) }, { key: 'cc', text: String(r * k) },
           eq && { key: 'ee', text: String(eq), trap: 'equal_split' },
@@ -111,14 +111,14 @@
         ],
         accept: [{ a: 'aa', b: 'bb', c: 'cc' }],
         diagnose: [
-          { when: { a: 'ee' }, kind: 'equal_split', fb: `不是平均分：要照 ${p} : ${q} : ${r} 分，a = ${p}k。` },
-          { when: { b: 'ee' }, kind: 'equal_split', fb: `不是平均分：要照 ${p} : ${q} : ${r} 分，b = ${q}k。` },
-          { when: { c: 'ee' }, kind: 'equal_split', fb: `不是平均分：要照 ${p} : ${q} : ${r} 分，c = ${r}k。` },
-          { when: { a: 'ad' }, kind: 'k_add', fb: `${p}k 是 ${p} × k，不是 ${p} + k。` },
+          { when: { a: 'ee' }, kind: 'equal_split', fb: `不是平均分：要照 ${p} : ${q} : ${r} 分，a = ${term(p, 'k')}。` },
+          { when: { b: 'ee' }, kind: 'equal_split', fb: `不是平均分：要照 ${p} : ${q} : ${r} 分，b = ${term(q, 'k')}。` },
+          { when: { c: 'ee' }, kind: 'equal_split', fb: `不是平均分：要照 ${p} : ${q} : ${r} 分，c = ${term(r, 'k')}。` },
+          { when: { a: 'ad' }, kind: 'k_add', fb: `a = ${term(p, 'k')} 是 ${p} × k，不是 ${p} + k。` },
         ],
-        hints: [`a = ${p}k，k = ${k}。`, '每個數都乘 k。', `a = ${p * k}。`],
+        hints: [`a = ${term(p, 'k')}，k = ${k}。`, '每個數都乘 k。', `a = ${p * k}。`],
       }, rng);
-      return { stem: [], story: `已知 a : b : c = ${p} : ${q} : ${r}，且 a + b + c = ${T}，求 a、b、c。`, params: { p, q, r, k }, answer: { vars: { k } }, answerText: `a = ${p * k}，b = ${q * k}，c = ${r * k}`, steps: [s1, s2, s3] };
+      return { stem: [], story: `已知 a : b : c = ${p} : ${q} : ${r}，且 a + b + c = ${T}，求 a、b、c。`, params: { p, q, r, k }, answer: { vars: { k, a: p * k, b: q * k }, names: { c: r * k } }, answerText: `a = ${p * k}，b = ${q * k}，c = ${r * k}`, steps: [s1, s2, s3] };
     }),
   };
 

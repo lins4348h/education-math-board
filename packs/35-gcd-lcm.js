@@ -27,7 +27,7 @@
       if (form(gMax) === form(gE) || form(lMin) === form(lE)) return null;
       const s1 = buildStep({
         key: 'gcd', goal: '最大公因數：兩個數都有的質因數，次方取小的',
-        line: [`(${A}, ${B})：`, { slot: 'f' }, '=', { slot: 'v' }],
+        line: [`(${A}, ${B}) =`, { slot: 'f' }, '=', { slot: 'v' }],
         cards: [
           { key: 'ff', text: form(gE) }, { key: 'vv', text: String(G) },
           { key: 'fm', text: form(gMax), trap: 'gcd_max_exp' }, { key: 'fl', text: form(lE), trap: 'swap_gcd_lcm' },
@@ -41,7 +41,7 @@
       }, rng);
       const s2 = buildStep({
         key: 'lcm', goal: '最小公倍數：所有出現過的質因數，次方取大的',
-        line: [`[${A}, ${B}]：`, { slot: 'f' }, '=', { slot: 'v' }],
+        line: [`[${A}, ${B}] =`, { slot: 'f' }, '=', { slot: 'v' }],
         cards: [
           { key: 'ff', text: form(lE) }, { key: 'vv', text: String(L) },
           { key: 'fm', text: form(lMin), trap: 'lcm_min_exp' }, { key: 'fp', text: `${A} × ${B}`, trap: 'lcm_product' },

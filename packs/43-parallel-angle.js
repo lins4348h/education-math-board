@@ -52,19 +52,19 @@
       }, rng);
       const s2 = buildStep({
         key: 'value', goal: eq ? `${rel}相等` : '同側內角互補：相加是 180°',
-        line: [`∠${j}：`, { slot: 'e' }, '=', { slot: 'v' }],
+        line: [`∠${j} =`, { slot: 'e' }, '=', { slot: 'v' }],
         cards: [
-          { key: 'ee', text: String(vi), trap: eq ? undefined : 'eq_supp_mix' }, { key: 'es', text: `180 − ${vi}`, trap: eq ? 'eq_supp_mix' : undefined },
+          { key: 'ee', text: `∠${i}`, trap: eq ? undefined : 'eq_supp_mix' }, { key: 'es', text: `180° − ∠${i}`, trap: eq ? 'eq_supp_mix' : undefined },
           { key: 'vv', text: `${vj}°` }, { key: 'vw', text: `${180 - vj}°`, trap: 'eq_supp_mix' },
         ],
         accept: [{ e: eq ? 'ee' : 'es', v: 'vv' }],
         diagnose: [
           { when: { e: eq ? 'es' : 'ee' }, kind: 'eq_supp_mix', fb: eq ? `${rel}相等，不是互補。` : '同側內角是互補（相加 180°），不是相等。' },
-          { when: { v: 'vw' }, kind: 'eq_supp_mix', fb: eq ? `∠${j} = ∠${i} = ${vi}°。` : `∠${j} = 180 − ${vi} = ${vj}°。` },
+          { when: { v: 'vw' }, kind: 'eq_supp_mix', fb: eq ? `∠${j} = ∠${i} = ${vi}°。` : `∠${j} = 180° − ${vi}° = ${vj}°。` },
         ],
         hints: [eq ? `${rel}相等。` : '同側內角互補。', eq ? `∠${j} = ∠${i}。` : `∠${j} = 180° − ∠${i}。`, `∠${j} = ${vj}°。`],
       }, rng);
-      return { stem: [], fig: fig(th), story: `如圖，L₁ // L₂，∠${i} = ${vi}°。求 ∠${j}。`, params: { th, i, j }, answer: { identity: true }, answerText: `∠${j} = ${vj}°（${rel}${eq ? '相等' : '互補'}）`, steps: [s1, s2] };
+      return { stem: [], fig: fig(th), story: `如圖，L₁ // L₂，∠${i} = ${vi}°。求 ∠${j}。`, params: { th, i, j }, answer: { identity: true, names: { [`∠${i}`]: vi, [`∠${j}`]: vj } }, answerText: `∠${j} = ${vj}°（${rel}${eq ? '相等' : '互補'}）`, steps: [s1, s2] };
     }),
   };
 

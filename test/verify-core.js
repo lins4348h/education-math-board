@@ -66,6 +66,9 @@
     const out = [];
     for (let seg of text.split(/[，　：；]|得|答|或/)) {
       seg = seg.replace(/^[\s①②③④′]+/, '').replace(/^設.*/, '').trim();
+      // 等號左邊第一段是名稱（AM² = 25² − 7² = 576、∠ABC = 180° − 90° − 21° = 69°、第 9 項 = …）：去掉名稱，驗算後面的等式鏈
+      const named = seg.match(/^([^=<>≤≥]+)=\s*(.+[=<>≤≥].*)$/);
+      if (named && !MATH.test(named[1])) seg = named[2].trim();
       if (/[=<>≤≥]/.test(seg) && MATH.test(seg)) out.push(seg);
     }
     return out;
@@ -95,6 +98,7 @@
   // a、b 只在答案有給值時才當未知數（線型函數 y = ax + b）；其他時候「a = 2」這類片段略過
   const abOK = (seg, envs) => !/[ab]/.test(seg) || envs.every((e) => e.a !== undefined && e.b !== undefined);
   function holds(text, envs, any) {
+    text = withNames(text, envs);
     const segs = segments(text).filter((seg) => (any || !seg.includes('±')) && abOK(seg, envs));
     if (!segs.length) return null;
     for (const seg of segs) {
@@ -119,7 +123,20 @@
     return true;
   }
   // 方程式：代入答案；恆等式（answer.identity）：代入幾組不同的數；兩個解（answer.roots）：每個解都代
+  // answer.names：題目裡有名稱的量（例如 { '∠1': 115, '∠5': 115 }），驗算時把名稱換成數值，「∠1 = ∠5 = 115°」才驗得到
   function envsFor(p) {
+    const base = envsBase(p);
+    return p.answer && p.answer.names ? base.map((e) => ({ ...e, names: p.answer.names })) : base;
+  }
+  function withNames(text, envs) {
+    const nm = envs && envs[0] && envs[0].names;
+    if (!nm) return text;
+    for (const k of Object.keys(nm).sort((a, b) => b.length - a.length)) {
+      text = text.replace(new RegExp(k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![0-9A-Za-z])', 'g'), `(${nm[k]})`);
+    }
+    return text;
+  }
+  function envsBase(p) {
     if (p.answer && p.answer.identity) return [{ x: 2, y: 3 }, { x: -3, y: 5 }, { x: 7, y: -2 }];
     if (p.answer && p.answer.roots) return p.answer.roots.map((x) => ({ x, y: 0 }));
     if (p.answer && p.answer.vars && !p.answer.points) return [{ x: 0, y: 0, ...p.answer.vars }];
@@ -146,6 +163,7 @@
       // 負號要用「−」（U+2212），不要用半形「-」
       const texts = [...p.stem, p.story || '', p.answerText, ...p.steps.flatMap((s) => [s.goal, ...s.hints, ...s.cards.map((c) => c.text), ...s.diagnose.map((r) => r.fb), ...s.line.flatMap((t) => (typeof t === 'string' ? [t] : t && t.frac ? [...t.frac[0], ...t.frac[1]].filter((u) => typeof u === 'string') : []))])];
       for (const t of texts) if (/-\d/.test(t)) { err(`${where}：負號用了半形「-」→ ${t}`); break; }
+      for (const t of texts) if (/[+−×÷]\s*−\s*[\dxyabnrk(√π]/.test(t)) { err(`${where}：運算符號後面的負數要加括號（3 × (−2)，不是 3 × −2）→ ${t}`); break; }
       try {
         for (const st of p.stem) if ((ineq ? holdsIneq(st, ineq) : holds(st, envs)) === false) err(`${where}：題目 ${st} 代入答案不成立`);
       } catch (e) { err(`${where}：題目無法求值（${e.message}）`); }
@@ -164,6 +182,10 @@
         for (const a of s.accept) {
           if (!SB.checkStep(s, a).ok) err(`${at}：accept 本身不成立`);
           for (const id of Object.values(a)) if ((s.cards.find((c) => c.id === id) || {}).trap) err(`${at}：誘答卡出現在 accept`);
+          // 記法：算式行要是完整的等式鏈（名稱 = 算式 = 結果），係數 1 不寫
+          const shown = s.line.map((t) => (typeof t === 'string' ? t : t.slot ? (s.cards.find((c) => c.id === a[t.slot]) || {}).text || '' : t.frac ? '[分數]' : ' ')).join(' ');
+          if (/(^|[^答\s])\s*：[^：]*[=<>≤≥]/.test(shown.replace(/答\s*：/g, ''))) err(`${at}：算式寫成「名稱：算式」，要寫成「名稱 = 算式 = 結果」→ ${shown}`);
+          if (/(^|[^\d.\w²³)\]])\s*−?1\s?[xyabnrk](?![\w²³])/.test(shown)) err(`${at}：係數 1 不寫（x，不是 1x）→ ${shown}`);
           try {
             const h = check(lineText(s, a));
             if (h === false) err(`${at}：正解代入答案不成立 → ${lineText(s, a)}`);

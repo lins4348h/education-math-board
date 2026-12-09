@@ -34,17 +34,17 @@
       }, rng);
       const s2 = buildStep({
         key: 'a', goal: '兩式相減，b 就消掉了（兩邊都用「第二式 − 第一式」）',
-        line: [`${pn(y2)} − ${pn(y1)} = (${num(x2)} − ${pn(x1)})a，a =`, { slot: 'a' }],
+        line: [`${num(y2)} − ${pn(y1)} = (${num(x2)} − ${pn(x1)})a，a =`, { slot: 'a' }],
         cards: [
           { key: 'aa', text: num(a) }, { key: 'as', text: num(-a), trap: 'sub_order' },
           Math.abs(a) !== 1 && { key: 'ai', text: FT(dx, dy), trap: 'a_inverted' },
         ],
         accept: [{ a: 'aa' }],
         diagnose: [
-          { when: { a: 'as' }, kind: 'sub_order', fb: `兩邊都要用同一個順序相減：${num(dy)} = ${num(dx)}a。` },
-          { when: { a: 'ai' }, kind: 'a_inverted', fb: `${num(dy)} = ${num(dx)}a，a = ${num(dy)} ÷ ${pn(dx)}，不是倒過來。` },
+          { when: { a: 'as' }, kind: 'sub_order', fb: `兩邊都要用同一個順序相減：${num(dy)} = ${term(dx, 'a')}。` },
+          { when: { a: 'ai' }, kind: 'a_inverted', fb: `${num(dy)} = ${term(dx, 'a')}，a = ${num(dy)} ÷ ${pn(dx)}，不是倒過來。` },
         ],
-        hints: [`左邊：${pn(y2)} − ${pn(y1)} = ${num(dy)}。`, `右邊：(${num(x2)} − ${pn(x1)})a = ${term(dx, 'a')}。`, `a = ${num(dy)} ÷ ${pn(dx)} = ${num(a)}。`],
+        hints: [`左邊：${num(y2)} − ${pn(y1)} = ${num(dy)}。`, `右邊：(${num(x2)} − ${pn(x1)})a = ${term(dx, 'a')}。`, `a = ${num(dy)} ÷ ${pn(dx)} = ${num(a)}。`],
       }, rng);
       const s3 = buildStep({
         key: 'b', goal: `把 a = ${num(a)} 代回第一式，求 b`,

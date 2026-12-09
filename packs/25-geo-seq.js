@@ -23,7 +23,7 @@
         const a2 = a1 * r, terms = [0, 1, 2, 3].map((i) => num(a1 * r ** i)).join(', ') + ', …';
         const s1 = buildStep({
           key: 'ratio', goal: '公比 = 後一項 ÷ 前一項',
-          line: [`公比：${num(a2)} ÷ ${pn(a1)} =`, { slot: 'r' }],
+          line: [`公比 = ${num(a2)} ÷ ${pn(a1)} =`, { slot: 'r' }],
           cards: [
             { key: 'rr', text: num(r) },
             { key: 'rd', text: num(a2 - a1), trap: 'used_diff' },
@@ -39,7 +39,7 @@
         const pf = (a1 * r) ** k, mm = a1 * r * k;
         const s2 = buildStep({
           key: 'value', goal: `第 ${n} 項 = 首項 × 公比^(${n} − 1)：先算次方再乘`,
-          line: [`第 ${n} 項：${num(a1)} ×`, { slot: 'p' }, '=', { slot: 'v' }],
+          line: [`第 ${n} 項 = ${num(a1)} ×`, { slot: 'p' }, '=', { slot: 'v' }],
           cards: [
             { key: 'pp', text: `${pn(r)}^${k}` }, { key: 'pn', text: `${pn(r)}^${n}`, trap: 'n_not_minus1' },
             { key: 'vv', text: num(v) },

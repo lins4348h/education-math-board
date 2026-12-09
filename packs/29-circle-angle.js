@@ -27,7 +27,7 @@
         const s1 = reverse
           ? buildStep({
             key: 'arc', goal: '同一段弧 AB：圓心角是圓周角的兩倍',
-            line: [`∠AOB：${al} × 2 =`, { slot: 'v' }],
+            line: [`∠AOB = ${al}° × 2 =`, { slot: 'v' }],
             cards: [
               { key: 'vv', text: `${2 * al}°` }, { key: 've', text: `${al}°`, trap: 'equal_central' },
               al % 2 === 0 && { key: 'vh', text: `${al / 2}°`, trap: 'half_double_mix' },
@@ -41,7 +41,7 @@
           }, rng)
           : buildStep({
             key: 'arc', goal: '同一段弧 AB：圓周角是圓心角的一半',
-            line: [`∠ACB：${2 * al} ÷ 2 =`, { slot: 'v' }],
+            line: [`∠ACB = ${2 * al}° ÷ 2 =`, { slot: 'v' }],
             cards: [
               { key: 'vv', text: `${al}°` }, { key: 've', text: `${2 * al}°`, trap: 'equal_central' },
               4 * al < 360 && { key: 'vd', text: `${4 * al}°`, trap: 'half_double_mix' },
@@ -55,9 +55,9 @@
           }, rng);
         const s2 = buildStep({
           key: 'opposite', goal: 'ACBD 是圓內接四邊形：對角互補（相加是 180°）',
-          line: ['∠ADB：', { slot: 's' }, `− ${al} =`, { slot: 'v' }],
+          line: ['∠ADB =', { slot: 's' }, `− ${al}° =`, { slot: 'v' }],
           cards: [
-            { key: 'ss', text: '180' }, { key: 's3', text: '360', trap: 'sum_360' },
+            { key: 'ss', text: '180°' }, { key: 's3', text: '360°', trap: 'sum_360' },
             { key: 'vv', text: `${180 - al}°` }, { key: 'va', text: `${al}°`, trap: 'same_arc_wrong' },
           ],
           accept: [{ s: 'ss', v: 'vv' }],
@@ -65,7 +65,7 @@
             { when: { s: 's3' }, kind: 'sum_360', fb: '四個角加起來是 360°，但「一組對角」加起來是 180°。' },
             { when: { v: 'va' }, kind: 'same_arc_wrong', fb: 'D 和 C 在弦 AB 的兩側，∠ADB 和 ∠ACB 不一樣大，是互補。' },
           ],
-          hints: ['∠ACB 和 ∠ADB 是四邊形 ACBD 的一組對角。', '圓內接四邊形對角相加是 180°。', `180 − ${al} = ${180 - al}。`],
+          hints: ['∠ACB 和 ∠ADB 是四邊形 ACBD 的一組對角。', '圓內接四邊形對角相加是 180°。', `180° − ${al}° = ${180 - al}°。`],
         }, rng);
         const story = reverse
           ? `如圖，A、B、C、D 在圓 O 上，∠ACB = ${al}°。求 ∠AOB 和 ∠ADB。`
@@ -90,14 +90,14 @@
       }, rng);
       const s2 = buildStep({
         key: 'third', goal: '△ABC 的內角和是 180°',
-        line: [`∠ABC：180 − 90 − ${be} =`, { slot: 'v' }],
+        line: [`∠ABC = 180° − 90° − ${be}° =`, { slot: 'v' }],
         cards: [{ key: 'vv', text: `${90 - be}°` }, { key: 'vf', text: `${180 - be}°`, trap: 'forgot_right' }, { key: 'vs', text: `${90 + be}°`, trap: 'forgot_right' }],
         accept: [{ v: 'vv' }],
         diagnose: [
-          { when: { v: 'vf' }, kind: 'forgot_right', fb: `還要減掉直角 ∠ACB = 90°：180 − 90 − ${be}。` },
-          { when: { v: 'vs' }, kind: 'forgot_right', fb: `兩個角都要減：180 − 90 − ${be} = ${90 - be}。` },
+          { when: { v: 'vf' }, kind: 'forgot_right', fb: `還要減掉直角 ∠ACB = 90°：180° − 90° − ${be}°。` },
+          { when: { v: 'vs' }, kind: 'forgot_right', fb: `兩個角都要減：180° − 90° − ${be}° = ${90 - be}°。` },
         ],
-        hints: ['三個內角相加是 180°。', `∠ACB = 90°，∠CAB = ${be}°。`, `180 − 90 − ${be} = ${90 - be}。`],
+        hints: ['三個內角相加是 180°。', `∠ACB = 90°，∠CAB = ${be}°。`, `180° − 90° − ${be}° = ${90 - be}°。`],
       }, rng);
       return { stem: [], fig, story: `如圖，AB 是圓 O 的直徑，C 在圓上，∠CAB = ${be}°。求 ∠ACB 和 ∠ABC。`, params: { be }, answer: { identity: true }, answerText: `∠ACB = 90°，∠ABC = ${90 - be}°`, steps: [s1, s2] };
     }),

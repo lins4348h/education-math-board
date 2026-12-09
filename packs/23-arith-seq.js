@@ -21,7 +21,7 @@
         const n = rnd(rng, 10, 40), v = a1 + (n - 1) * d;
         const s1 = buildStep({
           key: 'diff', goal: '公差 = 後一項 − 前一項',
-          line: [`公差：${num(a1 + d)} − ${pn(a1)} =`, { slot: 'd' }],
+          line: [`公差 = ${num(a1 + d)} − ${pn(a1)} =`, { slot: 'd' }],
           cards: [{ key: 'dd', text: num(d) }, { key: 'dw', text: num(-d), trap: 'diff_order' }],
           accept: [{ d: 'dd' }],
           diagnose: [{ when: { d: 'dw' }, kind: 'diff_order', fb: `公差是「後一項 − 前一項」：${num(a1 + d)} − ${pn(a1)} = ${num(d)}。數列${d > 0 ? '越來越大，公差是正的' : '越來越小，公差是負的'}。` }],
@@ -37,7 +37,7 @@
         }, rng);
         const s3 = buildStep({
           key: 'value', goal: '第 n 項 = 首項 + (n − 1) × 公差：先乘再加',
-          line: [`第 ${n} 項：${num(a1)} + ${n - 1} × ${pn(d)} =`, { slot: 'v' }],
+          line: [`第 ${n} 項 = ${num(a1)} + ${n - 1} × ${pn(d)} =`, { slot: 'v' }],
           cards: [
             { key: 'vv', text: num(v) },
             { key: 'vn', text: num(a1 + n * d), trap: 'n_not_minus1' },

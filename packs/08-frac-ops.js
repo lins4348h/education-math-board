@@ -35,7 +35,7 @@
 
       const A = fracText(a1, a2), B = fracText(b1, b2), C = fracText(c1, c2);
       const R = fracText(b2, b1), P = fracText(p1, p2);
-      const Bp = b1 < 0 ? `(${B})` : B;
+      const Bp = b1 < 0 ? `(${B})` : B, Rp = b1 < 0 ? `(${R})` : R; // 負數才加括號
       const stem = `${A} ÷ ${Bp} + ${C}`;
 
       const s1 = buildStep({
@@ -57,7 +57,7 @@
       const [w1, w2] = red(a1 * b1, a2 * b2); // 沒取倒數直接乘
       const s2 = buildStep({
         key: 'times', goal: '分子乘分子、分母乘分母，再約分到最簡',
-        line: [`${A} × (${R}) + ${C} =`, { slot: 'm' }, `+ ${C}`],
+        line: [`${A} × ${Rp} + ${C} =`, { slot: 'm' }, `+ ${C}`],
         cards: [
           { key: 'mm', text: P },
           { key: 'ms', text: fracText(-p1, p2), trap: 'mul_sign' },
@@ -65,10 +65,10 @@
         ],
         accept: [{ m: 'mm' }],
         diagnose: [
-          { when: { m: 'ms' }, kind: 'mul_sign', fb: `一正一負相乘得${p1 < 0 ? '負' : '正'}：${A} × (${R}) = ${P}。` },
-          { when: { m: 'mn' }, kind: 'no_reciprocal', fb: `要乘的是倒數 ${R}，不是原本的 ${B}：${A} × (${R}) = ${P}。` },
+          { when: { m: 'ms' }, kind: 'mul_sign', fb: `一正一負相乘得${p1 < 0 ? '負' : '正'}：${A} × ${Rp} = ${P}。` },
+          { when: { m: 'mn' }, kind: 'no_reciprocal', fb: `要乘的是倒數 ${R}，不是原本的 ${B}：${A} × ${Rp} = ${P}。` },
         ],
-        hints: ['分子乘分子、分母乘分母，可以先約分再乘。', `${A} × (${R})：先決定正負號，這題答案是${p1 < 0 ? '負' : '正'}的。`, `約分到最簡是 ${P}。`],
+        hints: ['分子乘分子、分母乘分母，可以先約分再乘。', `${A} × ${Rp}：先決定正負號，這題答案是${p1 < 0 ? '負' : '正'}的。`, `約分到最簡是 ${P}。`],
       }, rng);
 
       const s3 = buildStep({

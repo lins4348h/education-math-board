@@ -2,7 +2,7 @@
 // （提出 a）→ 配方寫成 y = a(x − h)² + k → 頂點 (h, k) → 看 a 的正負判斷開口與最大／最小值。
 // 誘答卡來自「提出 a 時 x 項沒有除以 a」「提出 a 的正負號錯」「完全平方的正負號錯」「減掉的平方數沒有乘 a」「加的數沒有減回來」「頂點的正負號錯」「開口方向判斷錯」「最大、最小值搞反」。
 (function () {
-  const { buildStep, makeWith, rnd, pick, nz, num, lin } = SB.tools;
+  const { buildStep, makeWith, rnd, pick, nz, num, pn, lin, term } = SB.tools;
   const sgn = (v) => `${v < 0 ? '−' : '+'} ${Math.abs(v)}`; // 「− 3」「+ 5」
   const tx = (v) => `${v < 0 ? '−' : '+'} ${Math.abs(v) === 1 ? '' : Math.abs(v)}x`; // 「− 6x」
 
@@ -25,7 +25,7 @@
       if (a !== 1) {
         steps.push(buildStep({
           key: 'pull', goal: `先把 x² 和 x 兩項提出 ${num(a)}（x 項要除以 ${num(a)}）`,
-          line: [`y = ${A}(x²`, { slot: 'p' }, `) ${sgn(c)}`],
+          line: [`y = ${A}(x²`, { slot: 'p' }, c ? `) ${sgn(c)}` : ')'], // 常數項是 0 就不寫「+ 0」
           cards: [
             { key: 'pp', text: tx(b / a) },
             { key: 'pw', text: tx(-b / a), trap: 'pull_sign' },
@@ -36,7 +36,7 @@
             { when: { p: 'pw' }, kind: 'pull_sign', fb: `${num(b)}x ÷ (${num(a)}) = ${num(b / a)}x：${a < 0 ? '提出負數，括號裡要變號' : '正負號不變'}。` },
             { when: { p: 'pn' }, kind: 'not_divided', fb: `x 項也要除以 ${num(a)}：${num(b)}x ÷ (${num(a)}) = ${num(b / a)}x。` },
           ],
-          hints: [`${num(a)}x² 提出 ${num(a)} 剩 x²。`, `${num(b)}x ÷ ${num(a)} = ?`, `括號裡是 x² ${tx(b / a)}。`],
+          hints: [`${num(a)}x² 提出 ${num(a)} 剩 x²。`, `${term(b, 'x')} ÷ ${pn(a)} = ?`, `括號裡是 x² ${tx(b / a)}。`],
         }, rng));
       }
       steps.push(buildStep({
@@ -51,10 +51,10 @@
         accept: [{ p: 'pp', q: 'qq' }],
         diagnose: [
           { when: { p: 'pw' }, kind: 'square_sign', fb: `(x ${sgn(-h)})² 展開是 x² ${tx(-2 * h)} + ${h * h}，和括號裡的 x 項一樣。` },
-          { when: { q: 'qa' }, kind: 'not_times_a', fb: `減掉的 ${h * h} 在括號裡，拿出來要乘 ${num(a)}：${num(c)} − (${num(a)}) × ${h * h} = ${num(k)}。` },
-          { when: { q: 'qs' }, kind: 'add_not_sub', fb: `加上 ${h * h} 是為了配方，所以要再減掉：${num(c)} − (${num(a)}) × ${h * h} = ${num(k)}。` },
+          { when: { q: 'qa' }, kind: 'not_times_a', fb: `減掉的 ${h * h} 在括號裡，拿出來要乘 ${num(a)}：${num(c)} − ${pn(a)} × ${h * h} = ${num(k)}。` },
+          { when: { q: 'qs' }, kind: 'add_not_sub', fb: `加上 ${h * h} 是為了配方，所以要再減掉：${num(c)} − ${pn(a)} × ${h * h} = ${num(k)}。` },
         ],
-        hints: [`x 的係數 ${num(-2 * h)} 取一半是 ${num(-h)}。`, `(x ${sgn(-h)})² = x² ${tx(-2 * h)} + ${h * h}，多加的 ${h * h} 要減回來${a === 1 ? '' : `（乘 ${num(a)}）`}。`, `常數項：${num(c)} − (${num(a)}) × ${h * h} = ${num(k)}。`],
+        hints: [`x 的係數 ${num(-2 * h)} 取一半是 ${num(-h)}。`, `(x ${sgn(-h)})² = x² ${tx(-2 * h)} + ${h * h}，多加的 ${h * h} 要減回來${a === 1 ? '' : `（乘 ${num(a)}）`}。`, `常數項：${num(c)} − ${pn(a)} × ${h * h} = ${num(k)}。`],
       }, rng));
       steps.push(buildStep({
         key: 'vertex', goal: 'y = a(x − h)² + k 的頂點是 (h, k)',

@@ -24,7 +24,7 @@
           const i = m / 2 - 1, A = arr[i], B = arr[i + 1], Q = (A + B) / 2, nb = arr[i - 1];
           return { Q, step: buildStep({
             key: label, goal: `${word}的中位數：${m} 筆是偶數，取中間兩筆（第 ${i + 1}、${i + 2} 筆）的平均`,
-            line: [`${label === 'q2' ? 'Q₂' : label === 'q1' ? 'Q₁' : 'Q₃'}：(`, { slot: 'a' }, '+', { slot: 'b' }, ') ÷ 2 =', { slot: 'v' }],
+            line: [`${label === 'q2' ? 'Q₂' : label === 'q1' ? 'Q₁' : 'Q₃'} = (`, { slot: 'a' }, '+', { slot: 'b' }, ') ÷ 2 =', { slot: 'v' }],
             cards: [
               { key: 'aa', text: fmt(A) }, { key: 'bb', text: fmt(B) }, { key: 'vv', text: fmt(Q) },
               { key: 'nb', text: fmt(nb), trap: 'position_wrong' },
@@ -62,7 +62,7 @@
       const iqr = r3.Q - r1.Q, range = v[n - 1] - v[0];
       const s4 = buildStep({
         key: 'iqr', goal: '四分位距 = Q₃ − Q₁',
-        line: [`四分位距：${r3.Q} − ${r1.Q} =`, { slot: 'v' }],
+        line: [`四分位距 = ${r3.Q} − ${r1.Q} =`, { slot: 'v' }],
         cards: [{ key: 'vv', text: fmt(iqr) }, { key: 'vr', text: fmt(range), trap: 'range_confused' }],
         accept: [{ v: 'vv' }],
         diagnose: [{ when: { v: 'vr' }, kind: 'range_confused', fb: `${range} 是全距（最大值 − 最小值）。四分位距是 Q₃ − Q₁。` }],

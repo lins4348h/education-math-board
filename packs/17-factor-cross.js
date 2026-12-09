@@ -2,7 +2,7 @@
 // 拆常數項（找兩個數）→ 寫成兩個因式相乘。
 // 誘答卡來自「兩個數的正負號錯」「相乘對了但加起來不對」「交叉的位置放反」。
 (function () {
-  const { buildStep, makeWith, rnd, pick, num, sg, pn, lin } = SB.tools;
+  const { buildStep, makeWith, rnd, pick, num, sg, pn, lin, term } = SB.tools;
 
   const pack = {
     id: 'factor-cross', grade: '八上', title: '十字交乘法', unit: '因式分解（十字交乘法）',
@@ -65,7 +65,7 @@
         diagnose: [
           { when: { r: ['mw', 'nw'] }, kind: 'pair_sign', fb: '正負號要和上一步拆出來的數一樣。' },
           { when: { s: ['mw', 'nw'] }, kind: 'pair_sign', fb: '正負號要和上一步拆出來的數一樣。' },
-          a > 1 && { when: { r: 'nn', s: 'mm' }, kind: 'cross_swap', fb: `放反了：(${a}x ${op2(n)})(x ${op2(m)}) 展開的中間項是 ${num(a * m + n)}x，不是 ${num(b)}x。` },
+          a > 1 && { when: { r: 'nn', s: 'mm' }, kind: 'cross_swap', fb: `放反了：(${a}x ${op2(n)})(x ${op2(m)}) 展開的中間項是 ${a * m + n ? term(a * m + n, 'x') : '0（沒有 x 項）'}，不是 ${term(b, 'x')}。` },
         ],
         hints: [a === 1 ? '把上一步的兩個數放進括號。' : `${a}x 那個括號裡的數，交叉後會乘 x；x 那個括號裡的數，交叉後會乘 ${a}。`, a === 1 ? `(x ${op2(m)})(x ${op2(n)})。` : `${a} × ${pn(n)} + ${pn(m)} = ${num(b)}。`, `第一格是 ${sg(m)}。`],
       }, rng);

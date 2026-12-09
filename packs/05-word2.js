@@ -81,7 +81,7 @@
       const D = v2 - v1, R = V - v1 * N;
       const s4 = buildStep({
         key: 'eliminate', goal: '加減消去：② 減去 ① 的幾倍，可以消去 x？',
-        line: ['② − ① ×', { slot: 'k' }, '：', { slot: 'r' }],
+        line: ['② − ① ×', { slot: 'k' }, '，得', { slot: 'r' }],
         cards: [
           { key: 'k', text: num(v1) },
           { key: 'kw', text: num(v2), trap: 'wrong_multiplier' },
@@ -98,7 +98,7 @@
       const s5 = buildStep({
         key: 'solve', goal: '先求 y，再代回 ① 求 x',
         scaffold: `${term(D, 'y')} = ${num(R)}，y = ${num(R)} ÷ ${pn(D)}；再由 x + y = ${N} 求 x`,
-        line: ['x =', { slot: 'x' }, '，y =', { slot: 'y' }],
+        line: ['y =', { slot: 'y' }, `，x = ${N} − y =`, { slot: 'x' }],
         cards: [
           { key: 'cx', text: num(x0) }, { key: 'cy', text: num(y0) },
           D !== 1 && R !== y0 && R !== x0 && R !== N && { key: 'nd', text: num(R), trap: 'not_divided' },

@@ -50,7 +50,7 @@
       if (findHyp) {
         steps.push(buildStep({
           key: 'pyth', goal: '求斜邊：兩股的平方相加',
-          line: [`AB²：${a}² + ${b}² =`, { slot: 's' }],
+          line: [`AB² = ${a}² + ${b}² =`, { slot: 's' }],
           cards: [
             { key: 'ss', text: String(S) }, { key: 'sq', text: String((a + b) ** 2), trap: 'sum_square' },
             { key: 'sd', text: String(Math.abs(a * a - b * b)), trap: 'pyth_sub' },
@@ -66,7 +66,7 @@
         const C = Math.round(c);
         steps.push(buildStep({
           key: 'pyth', goal: '求股：斜邊的平方減掉另一股的平方',
-          line: [`AC²：${C}² − ${a}² =`, { slot: 's' }],
+          line: [`AC² = ${C}² − ${a}² =`, { slot: 's' }],
           cards: [
             { key: 'ss', text: String(S) }, { key: 'sa', text: String(C * C + a * a), trap: 'pyth_add' },
             { key: 'sq', text: String((C - a) ** 2), trap: 'sub_square' },
@@ -82,7 +82,7 @@
       const X = findHyp ? 'AB' : 'AC';
       steps.push(buildStep({
         key: 'root', goal: perfect ? `開根號：哪一個正數的平方是 ${S}？` : `開根號：${S} 不是平方數，化成最簡根式`,
-        line: [`${X}：√${S} =`, { slot: 'r' }],
+        line: [`${X} = √${S} =`, { slot: 'r' }],
         cards: [
           { key: 'rr', text: ansText }, { key: 'rs', text: String(S), trap: 'no_sqrt' },
           S % 2 === 0 && (perfect ? S / 2 !== ansN : true) && { key: 'rh', text: String(S / 2), trap: 'half_not_root' },

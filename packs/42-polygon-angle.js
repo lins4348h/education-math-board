@@ -26,7 +26,7 @@
         const n = pick(rng, [5, 6, 8, 9, 10, 12]), S = (n - 2) * 180;
         const s1 = buildStep({
           key: 'sum', goal: `${n} 邊形可以切成 ${n} − 2 個三角形`,
-          line: ['內角和：(', { slot: 'k' }, ') × 180 =', { slot: 's' }],
+          line: ['內角和 = (', { slot: 'k' }, ') × 180° =', { slot: 's' }],
           cards: [
             { key: 'kk', text: `${n} − 2` }, { key: 'kn', text: String(n), trap: 'n_not_minus2' },
             { key: 'ss', text: `${S}°` }, { key: 'sn', text: `${n * 180}°`, trap: 'n_not_minus2' },
@@ -34,17 +34,17 @@
           accept: [{ k: 'kk', s: 'ss' }],
           diagnose: [
             { when: { k: 'kn' }, kind: 'n_not_minus2', fb: `從一個頂點畫對角線，${n} 邊形只能切成 ${n - 2} 個三角形。` },
-            { when: { s: 'sn' }, kind: 'n_not_minus2', fb: `內角和是 (${n} − 2) × 180 = ${S}°。` },
+            { when: { s: 'sn' }, kind: 'n_not_minus2', fb: `內角和是 (${n} − 2) × 180° = ${S}°。` },
           ],
-          hints: ['n 邊形可以切成幾個三角形？', `${n} − 2 = ${n - 2} 個。`, `${n - 2} × 180 = ${S}°。`],
+          hints: ['n 邊形可以切成幾個三角形？', `${n} − 2 = ${n - 2} 個。`, `${n - 2} × 180° = ${S}°。`],
         }, rng);
         const s2 = buildStep({
           key: 'each', goal: `正 ${n} 邊形的 ${n} 個內角都一樣大`,
-          line: [`每個內角：${S} ÷ ${n} =`, { slot: 'v' }],
+          line: [`每個內角 = ${S}° ÷ ${n} =`, { slot: 'v' }],
           cards: [{ key: 'vv', text: `${S / n}°` }, { key: 've', text: `${360 / n}°`, trap: 'ext_confuse' }],
           accept: [{ v: 'vv' }],
-          diagnose: [{ when: { v: 've' }, kind: 'ext_confuse', fb: `${360 / n}° 是每個外角（360 ÷ ${n}）。內角是 ${S} ÷ ${n}。` }],
-          hints: [`${n} 個內角一樣大。`, `內角和 ÷ ${n}。`, `${S} ÷ ${n} = ${S / n}°。`],
+          diagnose: [{ when: { v: 've' }, kind: 'ext_confuse', fb: `${360 / n}° 是每個外角（360° ÷ ${n}）。內角是 ${S}° ÷ ${n}。` }],
+          hints: [`${n} 個內角一樣大。`, `內角和 ÷ ${n}。`, `${S}° ÷ ${n} = ${S / n}°。`],
         }, rng);
         return { stem: [], story: `正 ${n} 邊形的每一個內角是幾度？`, params: { type, n }, answer: { identity: true }, answerText: `每個內角 ${S / n}°`, steps: [s1, s2] };
       }
@@ -52,22 +52,22 @@
         const n = pick(rng, [6, 8, 10, 12]), Ex = 360 / n, I = 180 - Ex;
         const s1 = buildStep({
           key: 'ext', goal: '內角和外角相鄰，加起來是 180°',
-          line: [`每個外角：180 − ${I} =`, { slot: 'v' }],
+          line: [`每個外角 = 180° − ${I}° =`, { slot: 'v' }],
           cards: [{ key: 'vv', text: `${Ex}°` }, { key: 'vw', text: `${360 - I}°`, trap: 'ext_sum' }],
           accept: [{ v: 'vv' }],
           diagnose: [{ when: { v: 'vw' }, kind: 'ext_sum', fb: '一個內角和它的外角合起來是平角 180°，不是 360°。' }],
-          hints: ['內角 + 外角 = 180°。', `180 − ${I}。`, `每個外角 ${Ex}°。`],
+          hints: ['內角 + 外角 = 180°。', `180° − ${I}°。`, `每個外角 ${Ex}°。`],
         }, rng);
         const s2 = buildStep({
           key: 'n', goal: '正多邊形的外角都一樣大，外角和是 360°',
-          line: [`邊數：360 ÷ ${Ex} =`, { slot: 'v' }],
+          line: [`邊數 = 360° ÷ ${Ex}° =`, { slot: 'v' }],
           cards: [{ key: 'vv', text: String(n) }, { key: 'vh', text: String(n / 2), trap: 'ext_sum' }, { key: 'vi', text: String(n + 2), trap: 'n_not_minus2' }],
           accept: [{ v: 'vv' }],
           diagnose: [
             { when: { v: 'vh' }, kind: 'ext_sum', fb: '任何多邊形的外角和都是 360°，不是 180°。' },
             { when: { v: 'vi' }, kind: 'n_not_minus2', fb: '用外角算比較簡單：外角和 360° ÷ 每個外角，就是邊數，不用再加減。' },
           ],
-          hints: ['外角和是 360°。', `360 ÷ ${Ex}。`, `是 ${n} 邊形。`],
+          hints: ['外角和是 360°。', `360° ÷ ${Ex}°。`, `是 ${n} 邊形。`],
         }, rng);
         return { stem: [], story: `一個正多邊形的每一個內角是 ${I}°，它是正幾邊形？`, params: { type, n }, answer: { identity: true }, answerText: `正 ${n} 邊形`, steps: [s1, s2] };
       }
@@ -75,9 +75,9 @@
       if (C <= 20 || C === B || C === A + B) return null;
       const s = buildStep({
         key: 'tri', goal: '三角形的外角 = 和它不相鄰的兩個內角的和',
-        line: [`∠ACD：${A} +`, { slot: 'k' }, '=', { slot: 'v' }],
+        line: ['∠ACD = ∠A +', { slot: 'k' }, '=', { slot: 'v' }],
         cards: [
-          { key: 'kk', text: String(B) }, { key: 'kc', text: String(C), trap: 'ext_adjacent' },
+          { key: 'kk', text: '∠B' }, { key: 'kc', text: '∠ACB', trap: 'ext_adjacent' },
           { key: 'vv', text: `${A + B}°` }, { key: 'vc', text: `${C}°`, trap: 'ext_vs_int' },
         ],
         accept: [{ k: 'kk', v: 'vv' }],
@@ -85,9 +85,9 @@
           { when: { k: 'kc' }, kind: 'ext_adjacent', fb: `∠ACB = ${C}° 和 ∠ACD 相鄰（合起來是 180°），要加的是不相鄰的 ∠B。` },
           { when: { v: 'vc' }, kind: 'ext_vs_int', fb: `${C}° 是內角 ∠ACB。外角 ∠ACD = ∠A + ∠B。` },
         ],
-        hints: ['∠ACD 是 ∠C 的外角。', '外角 = 不相鄰的兩個內角相加：∠A + ∠B。', `${A} + ${B} = ${A + B}°。`],
+        hints: ['∠ACD 是 ∠C 的外角。', '外角 = 不相鄰的兩個內角相加：∠A + ∠B。', `${A}° + ${B}° = ${A + B}°。`],
       }, rng);
-      return { stem: [], fig: triFig(), story: `如圖，△ABC 中，BC 延長到 D，∠A = ${A}°、∠B = ${B}°。求外角 ∠ACD。`, params: { type, A, B }, answer: { identity: true }, answerText: `∠ACD = ${A + B}°`, steps: [s] };
+      return { stem: [], fig: triFig(), story: `如圖，△ABC 中，BC 延長到 D，∠A = ${A}°、∠B = ${B}°。求外角 ∠ACD。`, params: { type, A, B }, answer: { identity: true, names: { '∠A': A, '∠B': B, '∠ACB': C, '∠ACD': A + B } }, answerText: `∠ACD = ${A + B}°`, steps: [s] };
     }),
   };
 

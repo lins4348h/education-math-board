@@ -23,7 +23,7 @@
       if (x1 === x2 || y1 === x1) return null;
       const s1 = buildStep({
         key: 'form', goal: direct ? '成正比：y 是 x 的固定倍數' : '成反比：x 和 y 的乘積固定',
-        line: [`y 和 x 成${direct ? '正比' : '反比'}：y =`, { slot: 'f' }],
+        line: [`y 和 x 成${direct ? '正比' : '反比'}，所以 y =`, { slot: 'f' }],
         cards: [
           { key: 'kx', text: 'kx', trap: direct ? undefined : 'type_confuse' },
           { key: 'kf', text: '[frac:k|x]', trap: direct ? 'type_confuse' : undefined },

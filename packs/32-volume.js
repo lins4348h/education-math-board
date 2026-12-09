@@ -20,7 +20,7 @@
         const a = rnd(rng, 2, 9), h = 3 * rnd(rng, 1, 5), B = a * a, V = (B * h) / 3;
         steps.push(buildStep({
           key: 'base', goal: '底面是正方形：底面積 = 邊長 × 邊長',
-          line: [`底面積：${a} × ${a} =`, { slot: 'b' }],
+          line: [`底面積 = ${a} × ${a} =`, { slot: 'b' }],
           cards: [{ key: 'bb', text: String(B) }, 4 * a !== B && { key: 'bp', text: String(4 * a), trap: 'perimeter_area' }, { key: 'b2', text: String(2 * a), trap: 'perimeter_area' }],
           accept: [{ b: 'bb' }],
           diagnose: [
@@ -32,7 +32,7 @@
         steps.push(third(rng));
         steps.push(buildStep({
           key: 'vol', goal: '錐體體積 = 底面積 × 高 × 1/3',
-          line: [`體積：${B} × ${h} × [frac:1|3] =`, { slot: 'v' }],
+          line: [`體積 = ${B} × ${h} × [frac:1|3] =`, { slot: 'v' }],
           cards: [{ key: 'vv', text: String(V) }, { key: 'vn', text: String(B * h), trap: 'no_third' }],
           accept: [{ v: 'vv' }],
           diagnose: [{ when: { v: 'vn' }, kind: 'no_third', fb: `${B * h} 是同底同高的柱體體積，錐體還要乘 1/3。` }],
@@ -46,7 +46,7 @@
       if (useD) {
         steps.push(buildStep({
           key: 'radius', goal: '公式裡用的是半徑：半徑 = 直徑 ÷ 2',
-          line: [`半徑：${2 * r} ÷ 2 =`, { slot: 'r' }],
+          line: [`半徑 = ${2 * r} ÷ 2 =`, { slot: 'r' }],
           cards: [{ key: 'rr', text: String(r) }, { key: 'rd', text: String(2 * r), trap: 'use_diameter' }],
           accept: [{ r: 'rr' }],
           diagnose: [{ when: { r: 'rd' }, kind: 'use_diameter', fb: `題目給的是直徑，半徑是它的一半：${2 * r} ÷ 2 = ${r}。` }],
@@ -58,7 +58,7 @@
         const h = rnd(rng, 2, 12), S2 = 2 * R2, Sd = 2 * r * h;
         steps.push(buildStep({
           key: 'base2', goal: '圓柱有上、下兩個底面',
-          line: [`兩個底面積：π × ${r}² × 2 =`, { slot: 'b' }],
+          line: [`兩個底面積 = π × ${r}² × 2 =`, { slot: 'b' }],
           cards: [{ key: 'bb', text: P(S2) }, { key: 'b1', text: P(R2), trap: 'one_base' }, (useD ? { key: 'bd', text: P(2 * 4 * R2), trap: 'use_diameter' } : false)],
           accept: [{ b: 'bb' }],
           diagnose: [
@@ -69,7 +69,7 @@
         }, rng));
         steps.push(buildStep({
           key: 'side', goal: '側面展開是長方形：長 = 底面周長 2πr，寬 = 高',
-          line: [`側面積：2π × ${r} × ${h} =`, { slot: 's' }],
+          line: [`側面積 = 2π × ${r} × ${h} =`, { slot: 's' }],
           cards: [{ key: 'ss', text: P(Sd) }, { key: 'sw', text: P(r * h), trap: 'side_wrong' }, R2 * h !== Sd && { key: 'sr', text: P(R2 * h), trap: 'side_wrong' }],
           accept: [{ s: 'ss' }],
           diagnose: [
@@ -80,7 +80,7 @@
         }, rng));
         steps.push(buildStep({
           key: 'total', goal: '表面積 = 兩個底面積 + 側面積',
-          line: [`表面積：${P(S2)} + ${P(Sd)} =`, { slot: 't' }],
+          line: [`表面積 = ${P(S2)} + ${P(Sd)} =`, { slot: 't' }],
           cards: [{ key: 'tt', text: P(S2 + Sd) }, { key: 'tp', text: String(S2 + Sd), trap: 'drop_pi' }],
           accept: [{ t: 'tt' }],
           diagnose: [{ when: { t: 'tp' }, kind: 'drop_pi', fb: `${P(S2)} + ${P(Sd)} 像 ${S2}x + ${Sd}x 一樣，π 要留著。` }],
@@ -93,7 +93,7 @@
       const h = cone ? (r % 3 === 0 ? rnd(rng, 2, 12) : 3 * rnd(rng, 1, 4)) : rnd(rng, 2, 12);
       steps.push(buildStep({
         key: 'base', goal: '底面是圓：底面積 = π × 半徑²',
-        line: [`底面積：π × ${r}² =`, { slot: 'b' }],
+        line: [`底面積 = π × ${r}² =`, { slot: 'b' }],
         cards: [{ key: 'bb', text: P(R2) }, { key: 'bc', text: P(2 * r), trap: 'circ_area' }, (useD ? { key: 'bd', text: P(4 * R2), trap: 'use_diameter' } : false)],
         accept: [{ b: 'bb' }],
         diagnose: [
@@ -106,7 +106,7 @@
       const V = cone ? (R2 * h) / 3 : R2 * h;
       steps.push(buildStep({
         key: 'vol', goal: cone ? '錐體體積 = 底面積 × 高 × 1/3' : '柱體體積 = 底面積 × 高',
-        line: [`體積：${P(R2)} × ${h}${cone ? ' × [frac:1|3]' : ''} =`, { slot: 'v' }],
+        line: [`體積 = ${P(R2)} × ${h}${cone ? ' × [frac:1|3]' : ''} =`, { slot: 'v' }],
         cards: [
           { key: 'vv', text: P(V) },
           cone ? { key: 'vn', text: P(R2 * h), trap: 'no_third' } : { key: 'vp', text: String(V), trap: 'drop_pi' },

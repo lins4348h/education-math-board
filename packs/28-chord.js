@@ -41,7 +41,7 @@
       const type = pick(rng, ['dist', 'len', 'tan']);
       const pyth = (label, H, L) => buildStep({
         key: 'pyth', goal: '畢氏定理：股² = 斜邊² − 另一股²',
-        line: [`${label}：${H}² − ${L}² =`, { slot: 's' }],
+        line: [`${label} = ${H}² − ${L}² =`, { slot: 's' }],
         cards: [
           { key: 'ss', text: String(H * H - L * L) }, { key: 'sa', text: String(H * H + L * L), trap: 'pyth_add' },
           (H - L) ** 2 !== H * H - L * L && { key: 'sq', text: String((H - L) ** 2), trap: 'sub_square' },
@@ -55,7 +55,7 @@
       }, rng);
       const root = (label, S, ans) => buildStep({
         key: 'root', goal: `哪一個正數的平方是 ${S}？`,
-        line: [`${label}：√${S} =`, { slot: 'r' }],
+        line: [`${label} = √${S} =`, { slot: 'r' }],
         cards: [
           { key: 'rr', text: String(ans) }, { key: 'rs', text: String(S), trap: 'no_sqrt' },
           S % 2 === 0 && S / 2 !== ans && { key: 'rh', text: String(S / 2), trap: 'half_not_root' },
@@ -81,7 +81,7 @@
           hyp(['OA（半徑）', 'OM（弦心距）', 'AM（弦長的一半）'], 0, '直角在 M，斜邊是直角對面的 OA，也就是半徑。', 'OM 垂直 AB'),
           buildStep({
             key: 'half', goal: '弦心距垂直平分弦：AM 是弦長的一半',
-            line: [`AM：${2 * a} ÷ 2 =`, { slot: 'h' }],
+            line: [`AM = ${2 * a} ÷ 2 =`, { slot: 'h' }],
             cards: [{ key: 'hh', text: String(a) }, { key: 'hw', text: String(2 * a), trap: 'no_half' }],
             accept: [{ h: 'hh' }],
             diagnose: [{ when: { h: 'hw' }, kind: 'no_half', fb: `M 是 AB 的中點，AM 只有弦長的一半：${2 * a} ÷ 2 = ${a}。` }],
@@ -96,7 +96,7 @@
           pyth('AM²', c, a), root('AM', b * b, b),
           buildStep({
             key: 'double', goal: 'M 是 AB 的中點，AB = AM × 2',
-            line: [`AB：${b} × 2 =`, { slot: 'l' }],
+            line: [`AB = ${b} × 2 =`, { slot: 'l' }],
             cards: [{ key: 'll', text: String(2 * b) }, { key: 'lw', text: String(b), trap: 'no_double' }],
             accept: [{ l: 'll' }],
             diagnose: [{ when: { l: 'lw' }, kind: 'no_double', fb: `算出來的 ${b} 是 AM，只有半條弦：AB = ${b} × 2。` }],

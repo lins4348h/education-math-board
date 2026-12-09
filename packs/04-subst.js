@@ -20,6 +20,9 @@
       if (!A || Math.abs(c) > 50) return null;
       const yexp = lin([[p, 'x'], [q, '']]);
       const bp = b * p, bq = b * q, K = c - bq;
+      // 代回 y = px + q：係數 ±1 不寫「1 ×」（y = −3 − 8，不是 −1 × 3 − 8）
+      const pxv = p === 1 ? num(x0) : p === -1 ? `−${pn(x0)}` : `${num(p)} × ${pn(x0)}`;
+      const px = p < 0 ? `(${term(p, 'x')})` : term(p, 'x'); // 負的項前面是乘號時要加括號：(−2) × (−x)
       const s1 = buildStep({
         key: 'sub', goal: '把 ① 的 y 代入 ②（y 是一整個式子）',
         line: [`${term(a, 'x')} + ${pn(b)} ×`, { slot: 's' }, `= ${num(c)}`],
@@ -48,9 +51,9 @@
         diagnose: [
           { when: { v: 't1' }, kind: 'dist_first_only', fb: `${pn(b)} 要乘進括號裡的每一項：${pn(b)} × ${pn(q)} = ${num(bq)}。` },
           { when: { v: 't2' }, kind: 'dist_sign', fb: `${pn(b)} × ${pn(q)} 要連同正負號算，等於 ${num(bq)}。` },
-          { when: { u: 't3' }, kind: 'dist_sign', fb: `${pn(b)} × ${term(p, 'x')} = ${term(bp, 'x')}。` },
+          { when: { u: 't3' }, kind: 'dist_sign', fb: `${pn(b)} × ${px} = ${term(bp, 'x')}。` },
         ],
-        hints: [`${pn(b)} 要乘括號裡的每一項。`, `${pn(b)} × ${term(p, 'x')}，以及 ${pn(b)} × ${pn(q)}。`, `x 項是 ${term(bp, 'x', true)}。`],
+        hints: [`${pn(b)} 要乘括號裡的每一項。`, `${pn(b)} × ${px}，以及 ${pn(b)} × ${pn(q)}。`, `x 項是 ${term(bp, 'x', true)}。`],
       }, rng);
       const s3 = buildStep({
         key: 'combine', goal: '合併 x 項，常數移到右邊',
@@ -84,7 +87,7 @@
       }, rng);
       const s5 = buildStep({
         key: 'solvey', goal: '把 x 代回 ①，求出 y',
-        line: [`y = ${num(p)} × ${pn(x0)} ${op(q)} =`, { slot: 'y' }],
+        line: [`y = ${pxv} ${op(q)} =`, { slot: 'y' }],
         cards: [
           { key: 'y', text: num(y0) },
           { key: 'fc', text: num(p * x0), trap: 'forgot_const' },
@@ -92,10 +95,10 @@
         ],
         accept: [{ y: 'y' }],
         diagnose: [
-          { when: { y: 'fc' }, kind: 'forgot_const', fb: `${num(p)} × ${pn(x0)} = ${num(p * x0)}，還要 ${op(q)}。` },
+          { when: { y: 'fc' }, kind: 'forgot_const', fb: Math.abs(p) === 1 ? `還要 ${op(q)}：${pxv} ${op(q)} = ${num(y0)}。` : `${pxv} = ${num(p * x0)}，還要 ${op(q)}。` },
           { when: { y: 'yn' }, kind: 'sign_error', fb: `${num(p * x0)} ${op(q)} 是${y0 > 0 ? '正' : '負'}數。` },
         ],
-        hints: ['先乘再加。', `${num(p)} × ${pn(x0)} = ${num(p * x0)}。`, `${num(p * x0)} ${op(q)} = ${num(y0)}。`],
+        hints: [Math.abs(p) === 1 ? '把 x 的值代進去。' : '先乘再加。', Math.abs(p) === 1 ? `${pxv} 就是 ${num(p * x0)}。` : `${pxv} = ${num(p * x0)}。`, `${num(p * x0)} ${op(q)} = ${num(y0)}。`],
       }, rng);
       return {
         stem: [`① y = ${yexp}`, `② ${eqXY(a, b, c)}`], params: { p, q, a, b, c },

@@ -20,7 +20,7 @@
         stem = [`${a1} + ${a1 + d} + ${a1 + 2 * d} + … + ${an0}`];
         steps.push(buildStep({
           key: 'count', goal: '項數 =（末項 − 首項）÷ 公差 + 1',
-          line: [`項數：(${an0} − ${a1}) ÷ ${pn(d)} + 1 =`, { slot: 'n' }],
+          line: [`項數 = (${an0} − ${a1}) ÷ ${pn(d)} + 1 =`, { slot: 'n' }],
           cards: [{ key: 'nn', text: String(n) }, { key: 'nw', text: String(n - 1), trap: 'count_plus1' }],
           accept: [{ n: 'nn' }],
           diagnose: [{ when: { n: 'nw' }, kind: 'count_plus1', fb: `(${an0} − ${a1}) ÷ ${pn(d)} = ${n - 1} 是「間隔」的個數，項數要再 + 1。` }],
@@ -32,7 +32,7 @@
         const an0 = a1 + (n - 1) * d;
         steps.push(buildStep({
           key: 'last', goal: `先算末項（第 ${n} 項）= 首項 + (${n} − 1) × 公差`,
-          line: [`第 ${n} 項：${num(a1)} + ${n - 1} × ${pn(d)} =`, { slot: 'v' }],
+          line: [`第 ${n} 項 = ${num(a1)} + ${n - 1} × ${pn(d)} =`, { slot: 'v' }],
           cards: [{ key: 'vv', text: num(an0) }, { key: 'vn', text: num(a1 + n * d), trap: 'n_not_minus1' }],
           accept: [{ v: 'vv' }],
           diagnose: [{ when: { v: 'vn' }, kind: 'n_not_minus1', fb: `第 ${n} 項是首項加 ${n - 1} 次公差，不是 ${n} 次。` }],
@@ -42,7 +42,7 @@
       const an = a1 + (n - 1) * d, S = (a1 + an) * n / 2;
       steps.push(buildStep({
         key: 'sum', goal: '和 =（首項 + 末項）× 項數 ÷ 2',
-        line: ['和：', { frac: [[`(${num(a1)} + ${pn(an)}) ×`, { slot: 'n' }], ['2']] }, '=', { slot: 's' }],
+        line: ['和 =', { frac: [[`(${num(a1)} + ${pn(an)}) ×`, { slot: 'n' }], ['2']] }, '=', { slot: 's' }],
         cards: [
           { key: 'nn', text: String(n) }, { key: 'nw', text: String(n - 1), trap: 'count_plus1' },
           { key: 'ss', text: num(S) }, { key: 'sw', text: num(2 * S), trap: 'no_half' },

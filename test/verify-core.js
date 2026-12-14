@@ -2,9 +2,12 @@
 // 原則：不用內容包自己的算法，而是把「正解卡放進算式行」後的整行文字，用獨立的求值器代回答案檢查。
 (function (root) {
   // ---------- 獨立求值器：+ − × ÷ 括號、隱含乘法、x y（數列另有 d、n、r，連比另有 k，線型函數另有 a、b）、圓周率 π、比例式 a : b = c : d、次方（^、²、³）、分數 (a)/(b)、根號 √ ----------
+  // 數B 第2批（2026-12-14）加上：絕對值 |x − 3|、對數 log₂8／log 100（底數寫成下標，沒寫是 10）、坐標 (3, −2)（見 rel）
+  const SUBS = '₀₁₂₃₄₅₆₇₈₉';
   function evaluate(src, env) {
     const s = src.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/').replace(/²/g, '^2').replace(/³/g, '^3').replace(/°/g, ''); // 度數符號只是單位
-    const toks = s.match(/\d+(?:\.\d+)?|[xydnrkab]|[-+*/()^√π]/g) || [];
+    const toks = s.match(/log[₀-₉]*|\d+(?:\.\d+)?|[xydnrkab]|[-+*/()^√π|]/g) || [];
+    if (toks.join('').replace(/log[₀-₉]*/g, '').length !== s.replace(/log[₀-₉]*/g, '').replace(/\s/g, '').length) throw new Error('有看不懂的字');
     let i = 0;
     const peek = () => toks[i];
     const next = () => toks[i++];
@@ -18,7 +21,7 @@
       for (;;) {
         const t = peek();
         if (t === '*' || t === '/') { next(); const r = unary(); v = t === '*' ? v * r : v / r; }
-        else if (t !== undefined && (/^[\d.]+$|^[xydnrkab]$/.test(t) || t === '(' || t === '√' || t === 'π')) v *= power();
+        else if (t !== undefined && (/^[\d.]+$|^[xydnrkab]$|^log/.test(t) || t === '(' || t === '√' || t === 'π')) v *= power();
         else return v;
       }
     }
@@ -37,6 +40,13 @@
       if (t === '(') { const v = expr(); if (next() !== ')') throw new Error('括號不成對'); return v; }
       if (t === '√') { const v = atom(); if (v < 0) throw new Error('根號裡是負數'); return Math.sqrt(v); } // √12、√(a+b)；2√3 是隱含乘法
       if (t === 'π') return Math.PI;
+      if (t === '|') { const v = expr(); if (next() !== '|') throw new Error('絕對值的直線不成對'); return Math.abs(v); }
+      if (t !== undefined && t.startsWith('log')) {
+        const base = t.length > 3 ? +[...t.slice(3)].map((c) => SUBS.indexOf(c)).join('') : 10;
+        const v = power();
+        if (!(v > 0) || !(base > 0) || base === 1) throw new Error('對數的真數或底數不合');
+        return Math.log(v) / Math.log(base);
+      }
       if (/^[xydnrkab]$/.test(t)) { if (env[t] === undefined) throw new Error(`${t} 沒有給值`); return env[t]; } // d、n、r：數列的公差、項數、公比
       if (t !== undefined && /^[\d.]+$/.test(t)) return +t;
       throw new Error(`看不懂的符號「${t}」`);
@@ -61,17 +71,24 @@
 
   // 找出可以求值的等式（或不等式）片段（中文說明、編號會被略過）
   // 含 ± 的片段（x = 3 ± √5、x + 2 = ±3）只在「兩個解」的題目求值：+ 和 − 各自要對其中一個解成立，合起來要涵蓋每一個解
-  const MATH = /^[0-9xydnrkabπ:°+\-−×÷()\s=./^²³<>≤≥√±]+$/;
-  function segments(text) {
-    const out = [];
-    for (let seg of text.split(/[，　：；]|得|答|或/)) {
-      seg = seg.replace(/^[\s①②③④′]+/, '').replace(/^設.*/, '').trim();
-      // 等號左邊第一段是名稱（AM² = 25² − 7² = 576、∠ABC = 180° − 90° − 21° = 69°、第 9 項 = …）：去掉名稱，驗算後面的等式鏈
-      const named = seg.match(/^([^=<>≤≥]+)=\s*(.+[=<>≤≥].*)$/);
-      if (named && !MATH.test(named[1])) seg = named[2].trim();
-      if (/[=<>≤≥]/.test(seg) && MATH.test(seg)) out.push(seg);
+  const MATH = /^(?:[0-9xydnrkabπ:°+\-−×÷()\s=./^²³<>≤≥√±|,₀-₉]|log)+$/;
+  // 一個片段的前處理：去掉編號、「設…」、開頭的名稱；回傳可求值的片段，或 null
+  function cleanSeg(seg) {
+    seg = seg.replace(/^[\s①②③④′]+/, '').replace(/^設.*/, '').trim();
+    // 等號左邊第一段是名稱（AM² = 25² − 7² = 576、∠ABC = 180° − 90° − 21° = 69°、第 9 項 = …）：去掉名稱，驗算後面的等式鏈
+    const named = seg.match(/^([^=<>≤≥]+)=\s*(.+[=<>≤≥].*)$/);
+    if (named && !MATH.test(named[1])) seg = named[2].trim();
+    if (!/[=<>≤≥]/.test(seg) || !MATH.test(seg)) return null;
+    // 有逗號時，每一邊都要是坐標；一邊是坐標、一邊是數（最大公因數 (12, 18) = 6）不驗
+    if (seg.includes(',')) {
+      const sides = seg.split(/≤|≥|<|>|=/);
+      if (!sides.every((u) => tupleParts(u))) return null;
     }
-    return out;
+    return seg;
+  }
+  const CLAUSE = /[，　：；]|得|答/;
+  function segments(text) {
+    return text.split(CLAUSE).flatMap((c) => c.split('或')).map(cleanSeg).filter(Boolean);
   }
   // 一個片段（a = b = c、a > b ……）代入 env 是否成立；有根號時用相對誤差
   const near = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
@@ -86,12 +103,39 @@
     const bits = seg.split(/(≤|≥|<|>|=)/);
     const vals = [];
     for (let i = 0; i < bits.length; i += 2) {
-      const v = evaluate(bits[i], env);
-      if (!Number.isFinite(v)) return false;
+      const v = side(bits[i], env);
+      if (v === null) return false;
       vals.push(v);
     }
-    for (let i = 1; i < bits.length; i += 2) if (!CMP[bits[i]](vals[(i - 1) / 2], vals[(i + 1) / 2])) return false;
+    for (let i = 1; i < bits.length; i += 2) {
+      const a = vals[(i - 1) / 2], b = vals[(i + 1) / 2];
+      if (Array.isArray(a) || Array.isArray(b)) { // 坐標只能比相等：每個分量都要相等
+        if (bits[i] !== '=' || !Array.isArray(a) || !Array.isArray(b) || a.length !== b.length || !a.every((u, j) => near(u, b[j]))) return false;
+      } else if (!CMP[bits[i]](a, b)) return false;
+    }
     return true;
+  }
+  // 等式的一邊：一般算式，或坐標 (3, −2)、((1 + 5)/(2), (2 + 4)/(2))（最外層括號裡有逗號）
+  function tupleParts(src) {
+    const t = src.trim();
+    if (!t.startsWith('(') || !t.endsWith(')')) return null;
+    const parts = [];
+    let depth = 0, from = 1;
+    for (let i = 0; i < t.length; i++) {
+      const c = t[i];
+      if (c === '(') depth++;
+      else if (c === ')') { depth--; if (depth === 0 && i < t.length - 1) return null; }
+      else if (c === ',' && depth === 1) { parts.push(t.slice(from, i)); from = i + 1; }
+    }
+    if (!parts.length) return null;
+    parts.push(t.slice(from, -1));
+    return parts;
+  }
+  function side(src, env) {
+    const parts = tupleParts(src);
+    if (parts) { const v = parts.map((u) => evaluate(u, env)); return v.every(Number.isFinite) ? v : null; }
+    const v = evaluate(src, env);
+    return Number.isFinite(v) ? v : null;
   }
   // 回傳 true／false（是否成立），或 null（沒有可求值的片段）
   // any = true：兩個解的方程式，每個片段只要對其中一個解成立（例如「x − 3 = 0 或 x + 5 = 0」）
@@ -113,13 +157,32 @@
     }
     return true;
   }
-  // 不等式：解是 x op b，每個片段在 b 附近的幾個點，成立與否都要和解一致（等於檢查兩個不等式等價）
+  // 不等式：每一句在解的端點附近取好幾個點，成立與否都要和解一致（等於檢查兩個不等式等價）
+  //   解是 x op b：answer.ineq = { op: '<', x: −2 }
+  //   解是區間或區間的聯集：answer.ineq = { iv: [[−3, 2, false, false]] }（−3 < x < 2）、
+  //     { iv: [[-Infinity, −3, false, false], [2, Infinity, false, false]] }（x < −3 或 x > 2）；第 3、4 個值是端點有沒有包含
+  //   一句裡用「或」分開的（x < −3 或 x > 2）合起來算：其中一段成立就成立
   const SOL = { '<': (x, b) => x < b, '>': (x, b) => x > b, '≤': (x, b) => x <= b, '≥': (x, b) => x >= b };
-  function holdsIneq(text, { op, x: b }) {
-    const segs = segments(text).filter((seg) => !seg.includes('±') && !/[ab]/.test(seg));
-    if (!segs.length) return null;
-    const pts = [-100, -3, -1, -0.5, 0, 0.5, 1, 3, 100].map((d) => b + d);
-    for (const seg of segs) for (const t of pts) if (rel(seg, { x: t, y: 0 }) !== SOL[op](t, b)) return false;
+  function ineqSol(ineq) {
+    if (!ineq.iv) return { ends: [ineq.x], ok: (t) => SOL[ineq.op](t, ineq.x) };
+    return {
+      ends: ineq.iv.flat().filter((v) => typeof v === 'number' && Number.isFinite(v)),
+      ok: (t) => ineq.iv.some(([lo, hi, li, hi2]) => (t > lo || (li && t === lo)) && (t < hi || (hi2 && t === hi))),
+    };
+  }
+  function holdsIneq(text, ineq) {
+    const { ends, ok } = ineqSol(ineq);
+    const clauses = [];
+    for (const c of text.split(CLAUSE)) {
+      const raw = c.split('或');
+      const segs = raw.map(cleanSeg);
+      if (segs.some((g) => !g)) continue; // 有一段不能求值：整句略過
+      if (segs.some((g) => g.includes('±') || /[ab]/.test(g))) continue;
+      clauses.push(segs);
+    }
+    if (!clauses.length) return null;
+    const pts = [...new Set(ends.flatMap((b) => [-100, -3, -1, -0.5, -0.05, 0, 0.05, 0.5, 1, 3, 100].map((d) => b + d)))];
+    for (const segs of clauses) for (const t of pts) if (segs.some((g) => rel(g, { x: t, y: 0 })) !== ok(t)) return false;
     return true;
   }
   // 方程式：代入答案；恆等式（answer.identity）：代入幾組不同的數；兩個解（answer.roots）：每個解都代

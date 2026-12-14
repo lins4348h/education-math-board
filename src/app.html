@@ -323,6 +323,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
   function M(s) {
     return esc(s)
       .replace(/(^|[^A-Za-z])([xy])(?![A-Za-z])/g, '$1<i>$2</i>')
+      .replace(/\^\[frac:([^|\]]+)\|([^|\]]+)\]/g, '<sup>$1/$2</sup>')
       .replace(/\[frac:([^|\]]+)\|([^|\]]+)\]/g, '<span class="frac"><span>$1</span><span>$2</span></span>')
       .replace(/√(\d+)/g, '√<span class="rad">$1</span>')
       .replace(/\^(−?\d+)/g, '<sup>$1</sup>');
@@ -654,7 +655,9 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
   const unitOf = (id) => ALL_UNITS.find((u) => u.id === id);
   const unitState = (u) => (u.id && PACKS.some((p) => p.id === u.id) ? 'done' : u.fit);
   // 年級順序：單元清單的順序，再接上清單裡沒有的年級
-  const GRADES = [...new Set([...UNITS.map((g) => g.grade), ...PACKS.map((p) => p.grade)])];
+  // 數B 專用的內容包（grade 是「數B 第N冊」）只出現在高職數B那一邊
+  const PACKS_JH = PACKS.filter((p) => !/^數B/.test(p.grade));
+  const GRADES = [...new Set([...UNITS.map((g) => g.grade), ...PACKS_JH.map((p) => p.grade)])];
   // 可以玩的內容包，依單元清單的順序排；清單裡沒有的排在該年級最後
   const orderOf = (pk) => { const i = ALL_UNITS.findIndex((u) => u.id === pk.id); return i < 0 ? 1e6 : i; };
   const playable = (g) => PACKS.filter((p) => p.grade === g).sort((a, b) => orderOf(a) - orderOf(b));
@@ -715,7 +718,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
         </section>`).join('')}
       </div>
       <details class="teacher">
-        <summary>給老師：全部單元進度（${PACKS.length} / ${total || PACKS.length} 已完成）</summary>
+        <summary>給老師：全部單元進度（${PACKS_JH.length} / ${total || PACKS_JH.length} 已完成）</summary>
         <div class="teacher-body">${unitMap()}</div>
       </details>
       <details class="teacher">

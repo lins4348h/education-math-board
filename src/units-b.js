@@ -5,11 +5,11 @@
 window.SB_UNITS_B = [
   { grade: '數B 第1冊', chapters: [
     { title: '1-1 數線與絕對值', items: [
-      { name: '數線上兩點距離', fit: 'yes' },
-      { name: '絕對值方程式與不等式', fit: 'yes' },
+      { name: '數線上兩點距離', fit: 'yes', id: 'numline' },
+      { name: '絕對值方程式與不等式', fit: 'yes', id: 'abs-eq' },
     ] },
     { title: '1-2 平面坐標系與線型函數', items: [
-      { name: '距離、中點、分點、重心公式', fit: 'yes' },
+      { name: '距離、中點、分點、重心公式', fit: 'yes', id: 'plane-pt' },
       { name: '求線型函數', fit: 'yes', id: 'linear-fn' },
     ] },
     { title: '1-3 二次函數', items: [
@@ -17,16 +17,16 @@ window.SB_UNITS_B = [
     ] },
     { title: '1-4 一元二次不等式', items: [
       { name: '十字交乘法', fit: 'yes', id: 'factor-cross' },
-      { name: '解一元二次不等式', fit: 'yes' },
+      { name: '解一元二次不等式', fit: 'yes', id: 'quad-ineq' },
     ] },
     { title: '2-1 斜率', items: [
-      { name: '兩點求斜率、平行與垂直', fit: 'yes' },
+      { name: '兩點求斜率、平行與垂直', fit: 'yes', id: 'slope' },
     ] },
     { title: '2-2 直線方程式', items: [
-      { name: '點斜式、兩點式、斜截式', fit: 'yes' },
+      { name: '點斜式、兩點式、斜截式', fit: 'yes', id: 'line-eq' },
     ] },
     { title: '2-3 直線的一般式與點到直線的距離', items: [
-      { name: '點到直線的距離、兩平行線的距離', fit: 'yes' },
+      { name: '點到直線的距離、兩平行線的距離', fit: 'yes', id: 'pt-line' },
     ] },
     { title: '3-1 多項式的基本概念與四則運算', items: [
       { name: '多項式的加減', fit: 'yes', id: 'poly-add' },
@@ -35,12 +35,12 @@ window.SB_UNITS_B = [
       { name: '綜合除法', fit: 'partial', note: '要排成表格' },
     ] },
     { title: '3-2 除法原理與餘式定理', items: [
-      { name: '餘式定理與因式定理', fit: 'yes' },
+      { name: '餘式定理與因式定理', fit: 'yes', id: 'remainder' },
     ] },
     { title: '3-3 因式分解與分式', items: [
       { name: '提公因式與乘法公式', fit: 'yes', id: 'factor-common' },
       { name: '十字交乘法的應用', fit: 'yes', id: 'factor-cross' },
-      { name: '分式的運算', fit: 'yes' },
+      { name: '分式的運算', fit: 'yes', id: 'frac-alg' },
     ] },
   ] },
   { grade: '數B 第2冊', chapters: [
@@ -85,7 +85,7 @@ window.SB_UNITS_B = [
     ] },
     { title: '1-2 等比數列與等比級數', items: [
       { name: '等比數列的一般項', fit: 'yes', id: 'geo-seq' },
-      { name: '等比級數求和', fit: 'yes' },
+      { name: '等比級數求和', fit: 'yes', id: 'geo-sum' },
     ] },
     { title: '2-1 一元一次方程式與一元一次不等式', items: [
       { name: '含括號的方程式', fit: 'yes', id: 'paren' },
@@ -96,7 +96,7 @@ window.SB_UNITS_B = [
     { title: '2-2 一元二次方程式', items: [
       { name: '因式分解法', fit: 'yes', id: 'quad-factor' },
       { name: '公式解', fit: 'yes', id: 'quad-formula' },
-      { name: '判別式、根與係數的關係', fit: 'yes' },
+      { name: '判別式、根與係數的關係', fit: 'yes', id: 'disc-vieta' },
     ] },
     { title: '3-1 二元一次聯立方程組', items: [
       { name: '代入消去法', fit: 'yes', id: 'subst' },
@@ -107,13 +107,13 @@ window.SB_UNITS_B = [
       { name: '判斷數對、兩點在同側或異側', fit: 'partial', note: '圖形的部分不做' },
     ] },
     { title: '4-1 指數', items: [
-      { name: '指數律的化簡與求值', fit: 'yes' },
+      { name: '指數律的化簡與求值', fit: 'yes', id: 'exp-b' },
     ] },
     { title: '4-2 指數函數及其圖形', items: [
       { name: '指數方程式', fit: 'partial', note: '圖形的部分不做' },
     ] },
     { title: '4-3 對數', items: [
-      { name: '對數的運算', fit: 'yes' },
+      { name: '對數的運算', fit: 'yes', id: 'log-ops' },
     ] },
     { title: '4-4 對數函數及其圖形', items: [
       { name: '對數方程式', fit: 'partial', note: '圖形的部分不做' },

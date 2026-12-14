@@ -5627,6 +5627,7 @@
         a = m * p; c = m * q; lhsE = lin([[a, 'x'], [c, '']]); j = jj;
         stem = `${B}^${P(E)} = ${N}`;
         const wrongAdd = lin([[p, 'x'], [q + m, '']]);
+        if (m > 1 && p * (j - c) / a + q + m === j) return null; // 誘答（指數用加的）剛好也對答案成立，換一題
         steps.push(buildStep({
           key: 'base', goal: m === 1 ? `${N} 寫成 ${t} 的次方` : `${B} = ${t}^${m}、${N} 寫成 ${t} 的次方；次方的次方，指數相乘`,
           line: [{ slot: 'L' }, '=', { slot: 'R' }],

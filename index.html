@@ -5790,7 +5790,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
       if (type === 'def') {
         const b = pick(rng, [2, 3, 5]), k = pick(rng, [2, 3, 4, 5, -1, -2, -3]);
         if (b ** Math.abs(k) > 243) return null;
-        const N = k > 0 ? String(b ** k) : `[frac:1|${b ** -k}]`;
+        const N = k > 0 ? String(b ** k) : `([frac:1|${b ** -k}])`; // 分數的真數加括號：log₃([frac:1|27])，不然 log₃1 會被看成分子
         const s1 = buildStep({
           key: 'def', goal: `${N} 是 ${b} 的幾次方？`,
           line: [`${LOG(b)}${N} = ${LOG(b)}`, { slot: 'u' }, '=', { slot: 'v' }],

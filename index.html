@@ -5867,6 +5867,857 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
   SB.register(pack);
 })();
 
+// ---- packs/57-exp-eq.js ----
+// 內容包：指數方程式（數B 第3冊 4-2）
+// 兩邊化成同一個底數，指數就相等：2^(x + 1) = 32 → 2^(x + 1) = 2^5 → x + 1 = 5。底數是倒數時：([frac:1|2])^E = 2^(−E)。
+// 誘答卡來自「把 N 除以底數當成次方」「次方的次方用加的」「指數直接等於 N」「倒數沒變號」「移項沒變號」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, nz, num, gcd, fracText, lin, term } = SB.tools;
+  const Q = (n, d) => { const g = gcd(n, d) || 1; n /= g; d /= g; if (d < 0) { n = -n; d = -d; } return d === 1 ? num(n) : fracText(n, d); };
+  const P = (e) => (/^[\dx]+$/.test(e) ? e : `(${e})`); // 次方是算式時加括號
+
+  const pack = {
+    id: 'exp-eq', grade: '數B 第3冊', title: '指數方程式', unit: '4-2 指數函數及其圖形',
+    pitch: '兩邊化成同一個底數，指數就相等；底數是倒數時，倒數等於負一次方。',
+    kinds: {
+      div: '把 N 除以底數當成次方', add_exp: '次方的次方用加的', eq_N: '指數直接等於右邊的數',
+      recip_sign: '倒數沒變號', move_sign: '移項沒變號',
+    },
+    stepLabels: { base: '化成同底數', expo: '指數相等', solve: '解出 x' },
+    make: makeWith('exp-eq', (rng) => {
+      const type = pick(rng, ['same', 'same', 'recip']);
+      const t = pick(rng, [2, 3, 5]), p = pick(rng, [1, 1, 2, 3]), q = nz(rng, -4, 4);
+      const E = lin([[p, 'x'], [q, '']]);
+      const steps = [];
+      let stem, lhsE, j, a, c; // 化成 t^(ax + c) = t^j
+      if (type === 'same') {
+        const m = t === 2 ? pick(rng, [1, 2, 3]) : pick(rng, [1, 2]), jj = rnd(rng, 1, 7);
+        const B = t ** m, N = t ** jj;
+        if (N > 3125 || B === N || m === jj) return null;
+        a = m * p; c = m * q; lhsE = lin([[a, 'x'], [c, '']]); j = jj;
+        stem = `${B}^${P(E)} = ${N}`;
+        const wrongAdd = lin([[p, 'x'], [q + m, '']]);
+        steps.push(buildStep({
+          key: 'base', goal: m === 1 ? `${N} 寫成 ${t} 的次方` : `${B} = ${t}^${m}、${N} 寫成 ${t} 的次方；次方的次方，指數相乘`,
+          line: [{ slot: 'L' }, '=', { slot: 'R' }],
+          cards: [
+            { key: 'LL', text: `${t}^${P(lhsE)}` }, m > 1 && { key: 'La', text: `${t}^${P(wrongAdd)}`, trap: 'add_exp' },
+            { key: 'RR', text: `${t}^${j}` },
+            Number.isInteger(N / t) && N / t !== j && N / t > 1 && { key: 'Rd', text: `${t}^${N / t}`, trap: 'div' },
+          ],
+          accept: [{ L: 'LL', R: 'RR' }],
+          diagnose: [
+            { when: { L: 'La' }, kind: 'add_exp', fb: `(${t}^${m})^${P(E)}：次方的次方是指數「相乘」，${m} × ${P(E)}。` },
+            { when: { R: 'Rd' }, kind: 'div', fb: `${N} 是 ${t} 的幾次方？${t}^${N / t} 太大了，是 ${t} 自乘幾次會得到 ${N}。` },
+          ],
+          hints: [`都寫成 ${t} 的次方。`, `${N} = ${t}^${j}${m > 1 ? `，${B} = ${t}^${m}` : ''}。`, `${t}^${P(lhsE)} = ${t}^${j}。`],
+        }, rng));
+        if (steps[0] && steps[0].cards.length < 3) return null;
+      } else {
+        const jj = rnd(rng, 1, 6), N = t ** jj;
+        if (N > 625) return null;
+        a = -p; c = -q; lhsE = lin([[a, 'x'], [c, '']]); j = jj;
+        stem = `([frac:1|${t}])^${P(E)} = ${N}`;
+        steps.push(buildStep({
+          key: 'base', goal: `[frac:1|${t}] = ${t}^−1：底數換成 ${t}，指數要乘上 −1`,
+          line: [{ slot: 'L' }, `= ${t}^${j}`],
+          cards: [{ key: 'LL', text: `${t}^${P(lhsE)}` }, { key: 'Ls', text: `${t}^${P(E)}`, trap: 'recip_sign' }],
+          accept: [{ L: 'LL' }],
+          diagnose: [{ when: { L: 'Ls' }, kind: 'recip_sign', fb: `[frac:1|${t}] 是 ${t}^−1，指數要乘上 −1，每一項都變號。` }],
+          hints: [`[frac:1|${t}] = ${t}^−1。`, `指數變成 −1 × ${P(E)}。`, `${t}^${P(lhsE)}。`],
+        }, rng));
+      }
+      const x = (j - c) / a;
+      steps.push(buildStep({
+        key: 'expo', goal: '底數相同，指數相等',
+        line: [{ slot: 'u' }, '=', { slot: 'v' }],
+        cards: [
+          { key: 'uu', text: lhsE }, { key: 'vv', text: String(j) },
+          { key: 'vN', text: stem.split('= ')[1], trap: 'eq_N' },
+        ],
+        accept: [{ u: 'uu', v: 'vv' }, { u: 'vv', v: 'uu' }],
+        diagnose: [
+          { when: { v: 'vN' }, kind: 'eq_N', fb: `要先把 ${stem.split('= ')[1]} 寫成 ${t}^${j}，比的是指數。` },
+          { when: { u: 'vN' }, kind: 'eq_N', fb: `要先把 ${stem.split('= ')[1]} 寫成 ${t}^${j}，比的是指數。` },
+        ],
+        hints: ['底數一樣，指數就要一樣。', `左邊的指數是 ${lhsE}。`, `${lhsE} = ${j}。`],
+      }, rng));
+      const wrong = (j + c) / a;
+      steps.push(buildStep({
+        key: 'solve', goal: '解一元一次方程式',
+        line: ['x =', { slot: 'x' }],
+        cards: [{ key: 'xx', text: Q(j - c, a) }, wrong !== x && { key: 'xw', text: Q(j + c, a), trap: 'move_sign' }],
+        accept: [{ x: 'xx' }],
+        diagnose: [{ when: { x: 'xw' }, kind: 'move_sign', fb: `${num(c)} 移到右邊要變號：${term(a, 'x')} = ${j} ${c > 0 ? '−' : '+'} ${Math.abs(c)}。` }],
+        hints: ['常數移到右邊（變號），再除以 x 的係數。', `${term(a, 'x')} = ${num(j - c)}。`, `x = ${Q(j - c, a)}。`],
+      }, rng));
+      if (!c || steps.some((s) => !s) || steps[2].cards.length < 2) return null;
+      return { stem: [stem], params: { type }, answer: { x }, answerText: `x = ${Q(j - c, a)}`, steps };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/58-log-eq.js ----
+// 內容包：對數方程式（數B 第3冊 4-4）
+// 由定義：log_b E = k → E = bᵏ；兩個對數相加：先合併成 log_b(真數相乘)，解完要檢查真數都大於 0。
+// 誘答卡來自「底數和次方對調」「log 相加變成真數相加」「根的正負號錯」「沒有檢查真數」「移項沒變號」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, nz, num, gcd, fracText, lin, term } = SB.tools;
+  const Q = (n, d) => { const g = gcd(n, d) || 1; n /= g; d /= g; if (d < 0) { n = -n; d = -d; } return d === 1 ? num(n) : fracText(n, d); };
+  const SUB = (n) => String(n).replace(/\d/g, (d) => '₀₁₂₃₄₅₆₇₈₉'[d]);
+  const LOG = (b) => (b === 10 ? 'log' : `log${SUB(b)}`);
+  const X = (c) => lin([[1, 'x'], [c, '']]);
+
+  const pack = {
+    id: 'log-eq', grade: '數B 第3冊', title: '對數方程式', unit: '4-4 對數函數及其圖形',
+    pitch: 'log_b E = k 就是 E = bᵏ；兩個 log 相加先合併成真數相乘，解完一定要檢查真數大於 0。',
+    kinds: { def_swap: '底數和次方對調', log_add: 'log 相加變成真數相加', root_sign: '根的正負號錯', no_check: '沒有檢查真數要大於 0', move_sign: '移項沒變號' },
+    stepLabels: { def: '用定義改寫', merge: '合併成一個 log', roots: '解二次方程式', check: '檢查真數', solve: '解出 x' },
+    make: makeWith('log-eq', (rng) => {
+      const type = pick(rng, ['def', 'merge']);
+      if (type === 'def') {
+        const b = pick(rng, [2, 3, 5, 10]), k = b === 10 ? 2 : rnd(rng, 1, b === 5 ? 3 : 4), T = b ** k;
+        const p = pick(rng, [1, 1, 2, 3]), q = nz(rng, -6, 6), E = lin([[p, 'x'], [q, '']]);
+        if (k ** b === T) return null;
+        const x = (T - q) / p, wrong = (T + q) / p;
+        const s1 = buildStep({
+          key: 'def', goal: `${LOG(b)} E = ${k} 就是 E = ${b}^${k}`,
+          line: [`${E} =`, { slot: 'u' }, '=', { slot: 'v' }],
+          cards: [
+            { key: 'uu', text: `${b}^${k}` }, k ** b < 1e6 && { key: 'us', text: `${k}^${b}`, trap: 'def_swap' },
+            { key: 'vv', text: String(T) }, k ** b < 1e6 && { key: 'vs', text: String(k ** b), trap: 'def_swap' },
+          ],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [
+            { when: { u: 'us' }, kind: 'def_swap', fb: `${LOG(b)} 的底數是 ${b}：真數 = ${b} 的 ${k} 次方。` },
+            { when: { v: 'vs' }, kind: 'def_swap', fb: `是 ${b}^${k}，不是 ${k}^${b}。` },
+          ],
+          hints: [`log 問的是「${b} 的幾次方」。`, `${LOG(b)}(${E}) = ${k} → ${E} = ${b}^${k}。`, `${b}^${k} = ${T}。`],
+        }, rng);
+        const s2 = buildStep({
+          key: 'solve', goal: '解一元一次方程式',
+          line: ['x =', { slot: 'x' }],
+          cards: [{ key: 'xx', text: Q(T - q, p) }, { key: 'xw', text: Q(T + q, p), trap: 'move_sign' }],
+          accept: [{ x: 'xx' }],
+          diagnose: [{ when: { x: 'xw' }, kind: 'move_sign', fb: `${num(q)} 移到右邊要變號：${term(p, 'x')} = ${T} ${q > 0 ? '−' : '+'} ${Math.abs(q)}。` }],
+          hints: ['常數移到右邊（變號）。', `${term(p, 'x')} = ${num(T - q)}。`, `x = ${Q(T - q, p)}。`],
+        }, rng);
+        if (!s1 || s1.cards.length < 3) return null;
+        return { stem: [`${LOG(b)}(${E}) = ${k}`], params: { type }, answer: { x }, answerText: `x = ${Q(T - q, p)}`, steps: [s1, s2] };
+      }
+
+      // merge：log_b x + log_b(x + c) = k
+      const b = pick(rng, [2, 2, 3, 10]), k = b === 10 ? 1 : b === 3 ? pick(rng, [1, 2, 3]) : rnd(rng, 2, 5), T = b ** k;
+      const divs = []; for (let d = 1; d <= T; d++) if (T % d === 0 && d * d !== T) divs.push(d);
+      const r = pick(rng, divs), r2 = -T / r, c = T / r - r;
+      if (!c || r === -r2 || -r === r2 || k ** b === T || k ** b > 1e5) return null;
+      const lhs = `${LOG(b)}x + ${LOG(b)}(${X(c)})`;
+      const s1 = buildStep({
+        key: 'merge', goal: 'log 相加 → 真數相乘',
+        line: [`${lhs} = ${LOG(b)}`, { slot: 'm' }, `= ${k}`],
+        cards: [{ key: 'mm', text: `(x(${X(c)}))` }, { key: 'ma', text: `(${lin([[2, 'x'], [c, '']])})`, trap: 'log_add' }],
+        accept: [{ m: 'mm' }],
+        diagnose: [{ when: { m: 'ma' }, kind: 'log_add', fb: 'log 相加，真數是「相乘」，不是相加。' }],
+        hints: ['log M + log N = log(M × N)。', `真數是 x 乘 (${X(c)})。`, `${LOG(b)}(x(${X(c)}))。`],
+      }, rng);
+      const s2 = buildStep({
+        key: 'def', goal: `用定義：真數 = ${b}^${k}`,
+        line: [`x(${X(c)}) =`, { slot: 'u' }],
+        cards: [{ key: 'uu', text: `${b}^${k}` }, { key: 'us', text: `${k}^${b}`, trap: 'def_swap' }],
+        accept: [{ u: 'uu' }],
+        diagnose: [{ when: { u: 'us' }, kind: 'def_swap', fb: `底數是 ${b}：真數 = ${b} 的 ${k} 次方。` }],
+        hints: [`log 問的是「${b} 的幾次方」。`, `真數 = ${b}^${k}。`, `x(${X(c)}) = ${b}^${k} = ${T}。`],
+      }, rng);
+      const s3 = buildStep({
+        key: 'roots', goal: '移項成 = 0，因式分解',
+        line: [`${lin([[1, 'x²'], [c, 'x'], [-T, '']])} = 0，兩根是`, { slot: 'a' }, '和', { slot: 'b' }],
+        cards: [{ key: 'aa', text: num(r) }, { key: 'bb', text: num(r2) }, -r !== r2 && { key: 'as', text: num(-r), trap: 'root_sign' }],
+        accept: [{ a: 'aa', b: 'bb' }, { a: 'bb', b: 'aa' }],
+        diagnose: [
+          { when: { a: 'as' }, kind: 'root_sign', fb: `(x ${r > 0 ? '−' : '+'} ${Math.abs(r)}) = 0 → x = ${num(r)}。` },
+          { when: { b: 'as' }, kind: 'root_sign', fb: `(x ${r > 0 ? '−' : '+'} ${Math.abs(r)}) = 0 → x = ${num(r)}。` },
+        ],
+        hints: [`找兩個數，相乘 ${num(-T)}、相加 ${num(c)}。`, `(x ${op2(r)})(x ${op2(r2)}) = 0。`, `x = ${num(r)} 或 ${num(r2)}。`],
+      }, rng);
+      const s4 = buildStep({
+        key: 'check', goal: '真數 x 和 x ' + (c > 0 ? '+ ' : '− ') + Math.abs(c) + ' 都要大於 0',
+        line: ['真數都要大於 0，所以 x =', { slot: 'x' }],
+        cards: [{ key: 'xx', text: num(r) }, { key: 'xn', text: num(r2), trap: 'no_check' }],
+        accept: [{ x: 'xx' }],
+        diagnose: [{ when: { x: 'xn' }, kind: 'no_check', fb: `x = ${num(r2)} 時 log x 的真數是負的，不合。` }],
+        hints: ['log 的真數一定要大於 0。', `x = ${num(r2)} 時，x 是負的。`, `只剩 x = ${num(r)}。`],
+      }, rng);
+      return { stem: [`${lhs} = ${k}`], params: { type }, answer: { x: r }, answerText: `x = ${num(r)}`, steps: [s1, s2, s3, s4] };
+    }),
+  };
+  function op2(r) { return r > 0 ? `− ${r}` : `+ ${-r}`; }
+
+  SB.register(pack);
+})();
+
+// ---- packs/59-lin-ineq2.js ----
+// 內容包：二元一次不等式——判斷數對、兩點在直線的同側或異側（數B 第3冊 3-2）
+// 把點代進 ax + by + c：判斷數對就看代入後成不成立；f(A) × f(B) > 0 同側、< 0 異側。
+// 誘答卡來自「x、y 代反」「代入算錯正負號」「判斷錯」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, nz, num, pn, op, lin } = SB.tools;
+  const pt = (x, y) => `(${num(x)}, ${num(y)})`;
+  const NEG = { '>': '≤', '<': '≥', '≥': '<', '≤': '>' };
+  const sub = (a, b, c, x, y) => `${num(a)} × ${pn(x)} ${b < 0 ? '−' : '+'} ${Math.abs(b)} × ${pn(y)} ${op(c)}`;
+
+  const pack = {
+    id: 'lin-ineq2', grade: '數B 第3冊', title: '判斷數對、同側與異側', unit: '3-2 二元一次不等式',
+    pitch: '把點代進 ax + by + c 看正負：判斷數對看成不成立；兩點代入的值相乘，正的同側、負的異側。',
+    kinds: { swap_xy: 'x、y 代反', calc: '代入計算的正負號錯', judge: '判斷錯' },
+    stepLabels: { sub: '代入', judge: '判斷', subA: '代入 A', subB: '代入 B' },
+    make: makeWith('lin-ineq2', (rng) => {
+      const type = pick(rng, ['pair', 'side']);
+      const a = nz(rng, -5, 5), b = nz(rng, -5, 5), c = rnd(rng, -9, 9);
+      const f = (x, y) => a * x + b * y + c;
+      const subStep = (key, name, x, y) => {
+        const v = f(x, y);
+        if (x === y || !v || f(y, x) === v) return null;
+        return buildStep({
+          key, goal: `把 ${name}${pt(x, y)} 代進 ${lin([[a, 'x'], [b, 'y'], [c, '']])}：x 代 ${num(x)}、y 代 ${num(y)}`,
+          line: [`f(${name}) =`, { slot: 'e' }, '=', { slot: 'v' }],
+          cards: [
+            { key: 'ee', text: sub(a, b, c, x, y) }, { key: 'es', text: sub(a, b, c, y, x), trap: 'swap_xy' },
+            { key: 'vv', text: num(v) }, { key: 'vn', text: num(-v), trap: 'calc' },
+          ],
+          accept: [{ e: 'ee', v: 'vv' }],
+          diagnose: [
+            { when: { e: 'es' }, kind: 'swap_xy', fb: `坐標是 (x, y)：x 代 ${num(x)}、y 代 ${num(y)}。` },
+            { when: { v: 'vn' }, kind: 'calc', fb: '正負號算錯了，負數相乘要小心。' },
+          ],
+          hints: ['坐標是 (x, y)。', `${sub(a, b, c, x, y)}。`, `= ${num(v)}。`],
+        }, rng);
+      };
+      const L = lin([[a, 'x'], [b, 'y'], [c, '']]);
+      if (type === 'pair') {
+        const opr = pick(rng, ['>', '<', '≥', '≤']), x = rnd(rng, -5, 5), y = rnd(rng, -5, 5), v = f(x, y);
+        const holds = { '>': v > 0, '<': v < 0, '≥': v >= 0, '≤': v <= 0 }[opr];
+        const s1 = subStep('sub', 'P', x, y);
+        if (!s1) return null;
+        const yes = `${num(v)} ${opr} 0，P 是解`, no = `${num(v)} ${NEG[opr]} 0，P 不是解`;
+        const s2 = buildStep({
+          key: 'judge', goal: `代入的值 ${opr} 0 才是解`,
+          line: [{ slot: 'j' }],
+          cards: [{ key: 'ok', text: holds ? yes : no }, { key: 'w', text: holds ? no : yes, trap: 'judge' }],
+          accept: [{ j: 'ok' }],
+          diagnose: [{ when: { j: 'w' }, kind: 'judge', fb: `${num(v)} 和 0 比一比：${holds ? '成立' : '不成立'}。` }],
+          hints: [`看 ${num(v)} ${opr} 0 成不成立。`, `${num(v)} ${holds ? opr : NEG[opr]} 0。`, holds ? '是解。' : '不是解。'],
+        }, rng);
+        return { stem: [], story: `設 f(x, y) = ${L}，判斷 P${pt(x, y)} 是不是 f(x, y) ${opr} 0 的解。`, params: { type }, answer: { identity: true, names: { 'f(P)': v } }, answerText: holds ? '是解' : '不是解', steps: [s1, s2] };
+      }
+      const xA = rnd(rng, -5, 5), yA = rnd(rng, -5, 5), xB = rnd(rng, -5, 5), yB = rnd(rng, -5, 5);
+      const vA = f(xA, yA), vB = f(xB, yB);
+      const s1 = subStep('subA', 'A', xA, yA), s2 = subStep('subB', 'B', xB, yB);
+      if (!s1 || !s2 || (xA === xB && yA === yB)) return null;
+      const same = vA * vB > 0;
+      const sameT = 'f(A) × f(B) > 0，A、B 在同側', diffT = 'f(A) × f(B) < 0，A、B 在異側';
+      const s3 = buildStep({
+        key: 'judge', goal: '代入的值同號在同側、異號在異側',
+        line: [{ slot: 'j' }],
+        cards: [{ key: 'ok', text: same ? sameT : diffT }, { key: 'w', text: same ? diffT : sameT, trap: 'judge' }],
+        accept: [{ j: 'ok' }],
+        diagnose: [{ when: { j: 'w' }, kind: 'judge', fb: `${num(vA)} 和 ${num(vB)} ${same ? '同號，相乘是正的' : '異號，相乘是負的'}。` }],
+        hints: ['f(A)、f(B) 同號 → 同側；異號 → 異側。', `f(A) = ${num(vA)}，f(B) = ${num(vB)}。`, same ? '同側。' : '異側。'],
+      }, rng);
+      return {
+        stem: [], story: `設 f(x, y) = ${L}，判斷 A${pt(xA, yA)}、B${pt(xB, yB)} 在直線 ${L} = 0 的同側還是異側。`,
+        params: { type }, answer: { identity: true, names: { 'f(A)': vA, 'f(B)': vB } }, answerText: same ? '同側' : '異側', steps: [s1, s2, s3],
+      };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/60-count-basic.js ----
+// 內容包：階乘與正因數的個數（數B 第4冊 1-1）
+// n! ÷ m! 消去後只剩 n × (n − 1) × … × (m + 1)；N = pᵃ × qᵇ 的正因數有 (a + 1)(b + 1) 個。
+// 誘答卡來自「階乘相除變成相減的階乘」「質因數的次方寫反」「忘了加 1」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, shuffle } = SB.tools;
+  const fact = (n) => { let v = 1; for (let i = 2; i <= n; i++) v *= i; return v; };
+  const PW = (p, e) => (e === 1 ? String(p) : `${p}^${e}`);
+
+  const pack = {
+    id: 'count-basic', grade: '數B 第4冊', title: '階乘與正因數的個數', unit: '1-1 乘法原理',
+    pitch: 'n! ÷ m! 只剩上面多出來的幾項相乘；正因數個數 = 每個次方加 1 再相乘。',
+    kinds: { fact_sub: '階乘相除當成相減的階乘', fac_swap: '質因數的次方寫反', no_plus1: '次方忘了加 1' },
+    stepLabels: { cancel: '消去相同的部分', fac: '質因數分解', count: '次方加 1 相乘' },
+    make: makeWith('count-basic', (rng) => {
+      const type = pick(rng, ['fact', 'div']);
+      if (type === 'fact') {
+        const d = rnd(rng, 2, 3), n = rnd(rng, 6, 10), m = n - d;
+        const fs = []; for (let i = n; i > m; i--) fs.push(i);
+        const V = fact(n) / fact(m), F = `[frac:${n}!|${m}!]`;
+        const s1 = buildStep({
+          key: 'cancel', goal: `${n}! 和 ${m}! 相同的部分 1 × 2 × … × ${m} 消掉`,
+          line: [`${F} =`, { slot: 'u' }, '=', { slot: 'v' }],
+          cards: [
+            { key: 'uu', text: fs.join(' × ') }, { key: 'us', text: `${d}!`, trap: 'fact_sub' },
+            { key: 'vv', text: String(V) }, { key: 'vs', text: String(fact(d)), trap: 'fact_sub' },
+          ],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [
+            { when: { u: 'us' }, kind: 'fact_sub', fb: `${n}! ÷ ${m}! 不是 (${n} − ${m})!：要把 ${m}! 約掉，剩下 ${fs.join(' × ')}。` },
+            { when: { v: 'vs' }, kind: 'fact_sub', fb: `${d}! = ${fact(d)}，可是 ${F} 是 ${fs.join(' × ')}。` },
+          ],
+          hints: [`${n}! = ${n} × ${n - 1} × … × 1。`, `分子分母都有 ${m}!，約掉剩 ${fs.join(' × ')}。`, `= ${V}。`],
+        }, rng);
+        return { stem: [F], task: '計算', params: { type }, answer: { identity: true }, answerText: String(V), steps: [s1] };
+      }
+
+      const [p, q] = shuffle(rng, [2, 3, 5, 7]).slice(0, 2).sort((x, y) => x - y);
+      const a = rnd(rng, 1, 4), b = rnd(rng, 1, 4), N = p ** a * q ** b;
+      if (a === b || N > 2000 || N < 20) return null;
+      const s1 = buildStep({
+        key: 'fac', goal: '質因數分解',
+        line: [`${N} =`, { slot: 'f' }],
+        cards: [{ key: 'ff', text: `${PW(p, a)} × ${PW(q, b)}` }, { key: 'fs', text: `${PW(p, b)} × ${PW(q, a)}`, trap: 'fac_swap' }],
+        accept: [{ f: 'ff' }],
+        diagnose: [{ when: { f: 'fs' }, kind: 'fac_swap', fb: `${N} 一直除以 ${p}，可以除 ${a} 次。` }],
+        hints: [`先一直除以 ${p}。`, `${p} 可以除 ${a} 次，剩下 ${q ** b}。`, `${N} = ${PW(p, a)} × ${PW(q, b)}。`],
+      }, rng);
+      const s2 = buildStep({
+        key: 'count', goal: `${p} 的次方可以取 0～${a}，共 ${a} + 1 種；${q} 的次方可以取 0～${b}`,
+        line: ['正因數個數 =', { slot: 'u' }, '=', { slot: 'v' }],
+        cards: [
+          { key: 'uu', text: `(${a} + 1)(${b} + 1)` }, { key: 'un', text: `${a} × ${b}`, trap: 'no_plus1' },
+          { key: 'vv', text: String((a + 1) * (b + 1)) }, { key: 'vn', text: String(a * b), trap: 'no_plus1' },
+        ],
+        accept: [{ u: 'uu', v: 'vv' }],
+        diagnose: [
+          { when: { u: 'un' }, kind: 'no_plus1', fb: `次方可以取 0，所以 ${p} 有 ${a} + 1 種取法。` },
+          { when: { v: 'vn' }, kind: 'no_plus1', fb: '每個次方都要先加 1 再相乘。' },
+        ],
+        hints: ['N = pᵃ × qᵇ 的正因數有 (a + 1)(b + 1) 個。', `次方是 ${a} 和 ${b}。`, `(${a} + 1)(${b} + 1) = ${(a + 1) * (b + 1)}。`],
+      }, rng);
+      return { stem: [], story: `${N} 有幾個正因數？`, params: { type }, answer: { identity: true }, answerText: `${(a + 1) * (b + 1)} 個`, steps: [s1, s2] };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/61-perm-comb.js ----
+// 內容包：排列、重複排列、組合（數B 第4冊 1-2～1-4）
+// 選了要排順序 → P(n, k)；只選不排 → C(n, k) = P(n, k) ÷ k!；每一個都有 n 種選擇、可以重複 → nᵏ。
+// 誘答卡來自「該用 P 用了 C（或反過來）」「底數和次方對調」「多乘一項」「次方算成相乘」。
+(function () {
+  const { buildStep, makeWith, rnd, pick } = SB.tools;
+  const fact = (n) => { let v = 1; for (let i = 2; i <= n; i++) v *= i; return v; };
+  const Pv = (n, k) => fact(n) / fact(n - k), Cv = (n, k) => Pv(n, k) / fact(k);
+  const prod = (n, k) => { const a = []; for (let i = 0; i < k; i++) a.push(n - i); return a.join(' × '); };
+
+  const pack = {
+    id: 'perm-comb', grade: '數B 第4冊', title: '排列、重複排列、組合', unit: '1-2 排列、1-3 重複排列、1-4 組合',
+    pitch: '要排順序用 P(n, k)，只選不排用 C(n, k) = P(n, k) ÷ k!；每次都有 n 種、可以重複就是 nᵏ。',
+    kinds: { perm_comb: '排列和組合用反', base_exp: '底數和次方對調', extra: '多乘了一項', no_div: '組合忘了除以 k!', pow_mul: '次方算成相乘' },
+    stepLabels: { choose: '選公式', calc: '計算' },
+    make: makeWith('perm-comb', (rng) => {
+      const type = pick(rng, ['perm', 'rep', 'comb']);
+      if (type === 'perm') {
+        const n = rnd(rng, 5, 9), k = rnd(rng, 2, 4);
+        if (k + 1 > n) return null;
+        const who = pick(rng, [['位同學', '排成一列', '種排法'], ['本不同的書', '排在書架上', '種排法'], ['位候選人', '分別擔任不同的幹部', '種選法']]);
+        const s1 = buildStep({
+          key: 'choose', goal: '選出來還要排順序 → 排列',
+          line: ['方法數 =', { slot: 'f' }],
+          cards: [{ key: 'ff', text: `P(${n}, ${k})` }, { key: 'fc', text: `C(${n}, ${k})`, trap: 'perm_comb' }, { key: 'fr', text: `${n}^${k}`, trap: 'base_exp' }],
+          accept: [{ f: 'ff' }],
+          diagnose: [
+            { when: { f: 'fc' }, kind: 'perm_comb', fb: '選出來的人位置不同就算不同，有順序 → 用 P。' },
+            { when: { f: 'fr' }, kind: 'base_exp', fb: `同一個不能重複出現，第二個只剩 ${n - 1} 種，不是每次都 ${n} 種。` },
+          ],
+          hints: ['有沒有順序？', '位置（順序）不同算不同 → 排列 P。', `P(${n}, ${k})。`],
+        }, rng);
+        const s2 = buildStep({
+          key: 'calc', goal: `P(${n}, ${k}) 從 ${n} 往下乘 ${k} 個數`,
+          line: [`P(${n}, ${k}) =`, { slot: 'u' }, '=', { slot: 'v' }],
+          cards: [
+            { key: 'uu', text: prod(n, k) }, { key: 'ux', text: prod(n, k + 1), trap: 'extra' },
+            { key: 'vv', text: String(Pv(n, k)) }, { key: 'vx', text: String(Pv(n, k + 1)), trap: 'extra' },
+          ],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [
+            { when: { u: 'ux' }, kind: 'extra', fb: `只選 ${k} 個，乘 ${k} 項就好。` },
+            { when: { v: 'vx' }, kind: 'extra', fb: `${prod(n, k)}，乘 ${k} 項。` },
+          ],
+          hints: [`P(n, k) 從 n 開始往下乘 k 個數。`, `${prod(n, k)}。`, `= ${Pv(n, k)}。`],
+        }, rng);
+        return { stem: [], story: `從 ${n} ${who[0]}中選出 ${k} ${who[0].slice(0, 1)}${who[1]}，共有幾${who[2]}？`, params: { type }, answer: { identity: true }, answerText: `${Pv(n, k)} ${who[2].slice(1)}`, steps: [s1, s2] };
+      }
+
+      if (type === 'rep') {
+        const n = rnd(rng, 3, 6), k = rnd(rng, 2, 4);
+        if (n === k || n ** k > 2000) return null;
+        const ctx = pick(rng, [
+          [`${k} 封不同的信投入 ${n} 個郵筒`, '封信', '種投法'],
+          [`${k} 位同學各自從 ${n} 家餐廳選一家吃午餐`, '位同學', '種選法'],
+          [`擲一顆 ${n} 面骰子 ${k} 次`, '次', '種結果'],
+        ]);
+        const s1 = buildStep({
+          key: 'choose', goal: `每一${ctx[1].slice(0, 1)}都有 ${n} 種選擇，可以重複`,
+          line: ['方法數 =', { slot: 'f' }],
+          cards: [{ key: 'ff', text: `${n}^${k}` }, { key: 'fs', text: `${k}^${n}`, trap: 'base_exp' }, k <= n && { key: 'fp', text: `P(${n}, ${k})`, trap: 'perm_comb' }],
+          accept: [{ f: 'ff' }],
+          diagnose: [
+            { when: { f: 'fs' }, kind: 'base_exp', fb: `看「誰在選」：${k} ${ctx[1]}，每一${ctx[1].slice(0, 1)}有 ${n} 種 → ${n} × ${n} × …（${k} 個）。` },
+            { when: { f: 'fp' }, kind: 'perm_comb', fb: '可以重複選同一個，每次都有 ' + n + ' 種，不是越選越少。' },
+          ],
+          hints: [`每一${ctx[1].slice(0, 1)}有幾種選擇？`, `每一${ctx[1].slice(0, 1)}都有 ${n} 種，共 ${k} ${ctx[1]}。`, `${n}^${k}。`],
+        }, rng);
+        const s2 = buildStep({
+          key: 'calc', goal: `${k} 個 ${n} 相乘`,
+          line: [`${n}^${k} =`, { slot: 'v' }],
+          cards: [{ key: 'vv', text: String(n ** k) }, n * k !== n ** k && { key: 'vm', text: String(n * k), trap: 'pow_mul' }],
+          accept: [{ v: 'vv' }],
+          diagnose: [{ when: { v: 'vm' }, kind: 'pow_mul', fb: `${n}^${k} 是 ${k} 個 ${n} 相乘，不是 ${n} × ${k}。` }],
+          hints: [`${Array(k).fill(n).join(' × ')}。`, `${n} × ${n} = ${n * n}。`, `= ${n ** k}。`],
+        }, rng);
+        return { stem: [], story: `${ctx[0]}，共有幾${ctx[2]}？`, params: { type }, answer: { identity: true }, answerText: `${n ** k} ${ctx[2].slice(1)}`, steps: [s1, s2] };
+      }
+
+      const n = rnd(rng, 5, 10), k = rnd(rng, 2, 4);
+      if (k >= n - 1) return null;
+      const who = pick(rng, [['位同學', '當代表'], ['種配料', '加在披薩上'], ['題', '作答（題目不分先後）']]);
+      const s1 = buildStep({
+        key: 'choose', goal: '只選出來、不排順序 → 組合',
+        line: ['方法數 =', { slot: 'f' }],
+        cards: [{ key: 'ff', text: `C(${n}, ${k})` }, { key: 'fp', text: `P(${n}, ${k})`, trap: 'perm_comb' }],
+        accept: [{ f: 'ff' }],
+        diagnose: [{ when: { f: 'fp' }, kind: 'perm_comb', fb: '選到同一組，順序不同也是同一種 → 不排順序，用 C。' }],
+        hints: ['有沒有順序？', '選到同一組就算同一種 → 組合 C。', `C(${n}, ${k})。`],
+      }, rng);
+      const s2 = buildStep({
+        key: 'calc', goal: `C(${n}, ${k}) = P(${n}, ${k}) ÷ ${k}!`,
+        line: [`C(${n}, ${k}) =`, { slot: 'u' }, '=', { slot: 'v' }],
+        cards: [
+          { key: 'uu', text: `[frac:${prod(n, k)}|${k}!]` }, { key: 'un', text: prod(n, k), trap: 'no_div' },
+          { key: 'vv', text: String(Cv(n, k)) }, { key: 'vn', text: String(Pv(n, k)), trap: 'no_div' },
+        ],
+        accept: [{ u: 'uu', v: 'vv' }],
+        diagnose: [
+          { when: { u: 'un' }, kind: 'no_div', fb: `這是排列數，同一組被算了 ${k}! 次，要再除以 ${k}!。` },
+          { when: { v: 'vn' }, kind: 'no_div', fb: `${Pv(n, k)} 是 P(${n}, ${k})，還要除以 ${k}! = ${fact(k)}。` },
+        ],
+        hints: ['C(n, k) = P(n, k) ÷ k!。', `[frac:${prod(n, k)}|${k}!]。`, `= ${Cv(n, k)}。`],
+      }, rng);
+      return { stem: [], story: `從 ${n} ${who[0]}中選出 ${k} ${who[0].slice(0, 1)}${who[1]}，共有幾種選法？`, params: { type }, answer: { identity: true }, answerText: `${Cv(n, k)} 種`, steps: [s1, s2] };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/62-incl.js ----
+// 內容包：取捨原理（數B 第4冊 2-1）
+// n(A ∪ B) = n(A) + n(B) − n(A ∩ B)；「同時是 a 和 b 的倍數」= 最小公倍數的倍數。
+// 誘答卡來自「倍數個數沒有取整數部分」「公倍數用 a × b」「重複的部分沒有減掉」。
+(function () {
+  const { buildStep, makeWith, pick, gcd } = SB.tools;
+
+  const pack = {
+    id: 'incl', grade: '數B 第4冊', title: '取捨原理', unit: '2-1 集合與取捨原理',
+    pitch: 'A 或 B 的個數 = n(A) + n(B) − n(A ∩ B)；同時是 a、b 的倍數，就是最小公倍數的倍數。',
+    kinds: { floor: '倍數的個數沒有取整數部分', lcm_ab: '公倍數直接用 a × b', no_sub: '重複算的部分沒有減掉' },
+    stepLabels: { cnt: '數倍數的個數', both: '同時是兩者的倍數', union: '用取捨原理' },
+    make: makeWith('incl', (rng) => {
+      const [a, b] = pick(rng, [[4, 6], [6, 8], [6, 9], [4, 10], [6, 10], [10, 15], [6, 15], [4, 14], [8, 12], [9, 12]]);
+      const N = pick(rng, [50, 60, 80, 100, 120, 150, 200, 300]), L = a * b / gcd(a, b);
+      const na = Math.floor(N / a), nb = Math.floor(N / b), nab = Math.floor(N / L), nx = Math.floor(N / (a * b));
+      if (nab === nx || nab === 0) return null;
+      const s1 = buildStep({
+        key: 'cnt', goal: `1～${N} 裡 ${a} 的倍數有 ${N} ÷ ${a} 的整數部分個`,
+        line: ['n(A) =', { slot: 'a' }, '，n(B) =', { slot: 'b' }],
+        cards: [
+          { key: 'aa', text: String(na) }, { key: 'bb', text: String(nb) },
+          N % a && { key: 'ax', text: String(na + 1), trap: 'floor' }, N % b && { key: 'bx', text: String(nb + 1), trap: 'floor' },
+        ],
+        accept: [{ a: 'aa', b: 'bb' }],
+        diagnose: [
+          { when: { a: 'ax' }, kind: 'floor', fb: `${a} × ${na + 1} = ${a * (na + 1)} 超過 ${N} 了，只有 ${na} 個。` },
+          { when: { b: 'ax' }, kind: 'floor', fb: `${b} × ${na + 1} 也要不超過 ${N}。` },
+          { when: { a: 'bx' }, kind: 'floor', fb: `${a} × ${nb + 1} 也要不超過 ${N}。` },
+          { when: { b: 'bx' }, kind: 'floor', fb: `${b} × ${nb + 1} = ${b * (nb + 1)} 超過 ${N} 了，只有 ${nb} 個。` },
+        ],
+        hints: [`${a} 的倍數個數 = ${N} ÷ ${a} 的整數部分。`, `${N} ÷ ${a} = ${(N / a).toFixed(2).replace(/\.?0+$/, '')}…`, `n(A) = ${na}，n(B) = ${nb}。`],
+      }, rng);
+      if (!s1 || s1.cards.length < 3) return null;
+      const s2 = buildStep({
+        key: 'both', goal: `同時是 ${a} 和 ${b} 的倍數 = 最小公倍數的倍數`,
+        line: [`${a}、${b} 的最小公倍數是`, { slot: 'l' }, '，n(A ∩ B) =', { slot: 'c' }],
+        cards: [
+          { key: 'll', text: String(L) }, { key: 'lx', text: String(a * b), trap: 'lcm_ab' },
+          { key: 'cc', text: String(nab) }, { key: 'cx', text: String(nx), trap: 'lcm_ab' },
+        ],
+        accept: [{ l: 'll', c: 'cc' }],
+        diagnose: [
+          { when: { l: 'lx' }, kind: 'lcm_ab', fb: `${a} 和 ${b} 有公因數 ${gcd(a, b)}，最小公倍數是 ${L}，不是 ${a * b}。` },
+          { when: { c: 'cx' }, kind: 'lcm_ab', fb: `要數 ${L} 的倍數，不是 ${a * b} 的倍數。` },
+        ],
+        hints: [`${a} 和 ${b} 的最小公倍數是多少？`, `最小公倍數是 ${L}。`, `${N} ÷ ${L} 的整數部分 = ${nab}。`],
+      }, rng);
+      const s3 = buildStep({
+        key: 'union', goal: '兩邊都算到的部分要減掉一次',
+        line: ['n(A ∪ B) =', { slot: 'u' }, '=', { slot: 'v' }],
+        cards: [
+          { key: 'uu', text: `${na} + ${nb} − ${nab}` }, { key: 'un', text: `${na} + ${nb}`, trap: 'no_sub' },
+          { key: 'vv', text: String(na + nb - nab) }, { key: 'vn', text: String(na + nb), trap: 'no_sub' },
+        ],
+        accept: [{ u: 'uu', v: 'vv' }],
+        diagnose: [
+          { when: { u: 'un' }, kind: 'no_sub', fb: `${L} 的倍數在 A 和 B 裡都數過，要減掉一次。` },
+          { when: { v: 'vn' }, kind: 'no_sub', fb: `還要減掉 n(A ∩ B) = ${nab}。` },
+        ],
+        hints: ['n(A ∪ B) = n(A) + n(B) − n(A ∩ B)。', `${na} + ${nb} − ${nab}。`, `= ${na + nb - nab}。`],
+      }, rng);
+      return {
+        stem: [], story: `1 到 ${N} 的整數中，是 ${a} 的倍數或是 ${b} 的倍數的共有幾個？（設 A 是 ${a} 的倍數、B 是 ${b} 的倍數）`,
+        params: { type: 'union' }, answer: { identity: true }, answerText: `${na + nb - nab} 個`, steps: [s1, s2, s3],
+      };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/63-prob.js ----
+// 內容包：古典機率、餘事件（數B 第4冊 2-2）
+// P(A) = n(A) ÷ n(S)；取球不排順序用 C；「至少一次」用 1 − P(一次都沒有)。
+// 誘答卡來自「樣本空間用加的」「(1, 2) 和 (2, 1) 當成同一種」「只算一顆球」「次方算成相乘」「忘了用 1 去減」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, gcd, fracText } = SB.tools;
+  const Q = (n, d) => { const g = gcd(n, d) || 1; return d / g === 1 ? String(n / g) : fracText(n / g, d / g); };
+  const C2 = (n) => n * (n - 1) / 2;
+
+  const pack = {
+    id: 'prob', grade: '數B 第4冊', title: '古典機率、餘事件', unit: '2-2 機率',
+    pitch: 'P(A) = n(A) ÷ n(S)；兩顆骰子 (1, 2) 和 (2, 1) 不一樣；「至少一次」先算「一次都沒有」再用 1 去減。',
+    kinds: { add_ss: '樣本空間用加的', order: '把 (1, 2) 和 (2, 1) 當成同一種', one_ball: '只算了一顆球', pow_mul: '次方算成相乘', no_comp: '忘了用 1 去減' },
+    stepLabels: { ss: '樣本空間', prob: '算機率', none: '一次都沒有', comp: '餘事件' },
+    make: makeWith('prob', (rng) => {
+      const type = pick(rng, ['dice', 'balls', 'comp']);
+      if (type === 'dice') {
+        const s = rnd(rng, 3, 11), c = 6 - Math.abs(s - 7), un = Math.ceil(c / 2);
+        const s1 = buildStep({
+          key: 'ss', goal: '第一顆 6 種、第二顆 6 種，用乘的',
+          line: ['n(S) =', { slot: 'u' }, '=', { slot: 'v' }],
+          cards: [{ key: 'uu', text: '6 × 6' }, { key: 'ua', text: '6 + 6', trap: 'add_ss' }, { key: 'vv', text: '36' }, { key: 'va', text: '12', trap: 'add_ss' }],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [
+            { when: { u: 'ua' }, kind: 'add_ss', fb: '每一種第一顆的結果，第二顆都有 6 種 → 用乘的。' },
+            { when: { v: 'va' }, kind: 'add_ss', fb: '兩顆骰子的結果共有 6 × 6 = 36 種。' },
+          ],
+          hints: ['乘法原理。', '6 × 6。', 'n(S) = 36。'],
+        }, rng);
+        const pairs = []; for (let i = 1; i <= 6; i++) if (s - i >= 1 && s - i <= 6) pairs.push(`(${i}, ${s - i})`);
+        const reduced = gcd(c, 36) > 1;
+        const s2 = buildStep({
+          key: 'prob', goal: `點數和 ${s}：${pairs.join('、')}`,
+          line: reduced ? ['P(A) =', { slot: 'u' }, '=', { slot: 'v' }] : ['P(A) =', { slot: 'v' }],
+          cards: [
+            reduced && { key: 'uu', text: `[frac:${c}|36]` }, reduced && { key: 'uo', text: `[frac:${un}|36]`, trap: 'order' },
+            { key: 'vv', text: Q(c, 36) }, { key: 'vo', text: Q(un, 36), trap: 'order' },
+          ],
+          accept: [reduced ? { u: 'uu', v: 'vv' } : { v: 'vv' }],
+          diagnose: [
+            { when: { u: 'uo' }, kind: 'order', fb: '兩顆骰子不一樣，(1, 2) 和 (2, 1) 是兩種結果。' },
+            { when: { v: 'vo' }, kind: 'order', fb: `共有 ${c} 種：${pairs.join('、')}。` },
+          ],
+          hints: ['把點數和是 ' + s + ' 的情形都列出來。', `共 ${c} 種。`, `P(A) = ${reduced ? `[frac:${c}|36] = ` : ''}${Q(c, 36)}。`],
+        }, rng);
+        if (!s2 || un === c) return null;
+        return { stem: [], story: `同時擲兩顆骰子，點數和是 ${s} 的機率是多少？`, params: { type }, answer: { identity: true }, answerText: Q(c, 36), steps: [s1, s2] };
+      }
+
+      if (type === 'balls') {
+        const r = rnd(rng, 3, 6), w = rnd(rng, 2, 5), n = r + w;
+        const s1 = buildStep({
+          key: 'ss', goal: `${n} 顆球任取 2 顆，不排順序`,
+          line: [`n(S) = C(${n}, 2) =`, { slot: 'v' }],
+          cards: [{ key: 'vv', text: String(C2(n)) }, { key: 'vp', text: String(n * (n - 1)), trap: 'order' }],
+          accept: [{ v: 'vv' }],
+          diagnose: [{ when: { v: 'vp' }, kind: 'order', fb: `一次取 2 顆沒有先後，C(${n}, 2) = [frac:${n} × ${n - 1}|2]。` }],
+          hints: ['C(n, 2) = [frac:n(n − 1)|2]。', `[frac:${n} × ${n - 1}|2]。`, `= ${C2(n)}。`],
+        }, rng);
+        const s2 = buildStep({
+          key: 'prob', goal: `兩顆都是紅球：從 ${r} 顆紅球取 2 顆`,
+          line: ['P(A) =', { slot: 'u' }, '=', { slot: 'v' }],
+          cards: [
+            { key: 'uu', text: `[frac:C(${r}, 2)|C(${n}, 2)]` }, { key: 'ux', text: `[frac:${r}|${n}]`, trap: 'one_ball' },
+            { key: 'vv', text: Q(C2(r), C2(n)) }, { key: 'vx', text: Q(r, n), trap: 'one_ball' },
+          ],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [
+            { when: { u: 'ux' }, kind: 'one_ball', fb: `[frac:${r}|${n}] 是只取一顆是紅球的機率；取 2 顆要用 C(${r}, 2)。` },
+            { when: { v: 'vx' }, kind: 'one_ball', fb: `n(A) = C(${r}, 2) = ${C2(r)}，n(S) = ${C2(n)}。` },
+          ],
+          hints: [`n(A) = C(${r}, 2)。`, `[frac:${C2(r)}|${C2(n)}]。`, `約分 = ${Q(C2(r), C2(n))}。`],
+        }, rng);
+        return { stem: [], story: `袋中有 ${r} 顆紅球、${w} 顆白球，任取 2 顆，兩顆都是紅球的機率是多少？`, params: { type }, answer: { identity: true }, answerText: Q(C2(r), C2(n)), steps: [s1, s2] };
+      }
+
+      const k = rnd(rng, 2, 5), T = 2 ** k;
+      const s1 = buildStep({
+        key: 'none', goal: `每次反面的機率 [frac:1|2]，${k} 次都反面`,
+        line: [`P(全部反面) = ([frac:1|2])^${k} =`, { slot: 'v' }],
+        cards: [{ key: 'vv', text: `[frac:1|${T}]` }, { key: 'vm', text: `[frac:1|${2 * k}]`, trap: 'pow_mul' }],
+        accept: [{ v: 'vv' }],
+        diagnose: [{ when: { v: 'vm' }, kind: 'pow_mul', fb: `${k} 次方是 ${k} 個 [frac:1|2] 相乘，分母是 2^${k} = ${T}。` }],
+        hints: [`${k} 個 [frac:1|2] 相乘。`, `分母 2^${k} = ${T}。`, `[frac:1|${T}]。`],
+      }, rng);
+      const s2 = buildStep({
+        key: 'comp', goal: '「至少一次正面」的相反是「全部反面」',
+        line: [`P(至少一次正面) = 1 − [frac:1|${T}] =`, { slot: 'v' }],
+        cards: [{ key: 'vv', text: `[frac:${T - 1}|${T}]` }, { key: 'vn', text: `[frac:1|${T}]`, trap: 'no_comp' }],
+        accept: [{ v: 'vv' }],
+        diagnose: [{ when: { v: 'vn' }, kind: 'no_comp', fb: '這是「全部反面」的機率，還要用 1 去減。' }],
+        hints: ['P(A) = 1 − P(A 的相反)。', `1 − [frac:1|${T}]。`, `= [frac:${T - 1}|${T}]。`],
+      }, rng);
+      return { stem: [], story: `擲一枚硬幣 ${k} 次，至少出現一次正面的機率是多少？`, params: { type }, answer: { identity: true }, answerText: `[frac:${T - 1}|${T}]`, steps: [s1, s2] };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/64-expect.js ----
+// 內容包：期望值（數B 第4冊 2-3）
+// E(X) = 每個值 × 它的機率，再全部加起來；彩券的期望值要扣掉成本，等於 0 才公平。
+// 誘答卡來自「沒有乘機率，直接平均」「忘了扣成本」「判斷有利不利錯」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, shuffle, gcd, num, fracText } = SB.tools;
+  const Q = (n, d) => { const g = gcd(Math.abs(n), d) || 1; n /= g; d /= g; return d === 1 ? num(n) : n < 0 ? `−${fracText(-n, d)}` : fracText(n, d); };
+
+  const pack = {
+    id: 'expect', grade: '數B 第4冊', title: '期望值', unit: '2-3 期望值',
+    pitch: '期望值 = 每個值乘上它的機率再相加；彩券要扣掉買的錢，期望值是 0 才公平。',
+    kinds: { no_weight: '沒有乘機率，直接平均', no_cost: '忘了扣掉成本', judge: '有利、不利判斷錯' },
+    stepLabels: { sum: '值 × 機率再相加', net: '扣掉成本', judge: '判斷公平' },
+    make: makeWith('expect', (rng) => {
+      const type = pick(rng, ['table', 'lottery']);
+      if (type === 'table') {
+        const D = pick(rng, [4, 5, 6, 8, 10]), c1 = rnd(rng, 1, D - 2), c2 = rnd(rng, 1, D - c1 - 1), c3 = D - c1 - c2;
+        const xs = shuffle(rng, [0, 5, 10, 20, 50, 100]).slice(0, 3).sort((p, q) => p - q), cs = [c1, c2, c3];
+        const tot = xs.reduce((s, x, i) => s + x * cs[i], 0), sx = xs[0] + xs[1] + xs[2];
+        if (tot * 3 === sx * D) return null;
+        const terms = xs.map((x, i) => `${x} × ${Q(cs[i], D)}`).join(' + ');
+        const s1 = buildStep({
+          key: 'sum', goal: '每個獎金乘上它的機率，再全部加起來',
+          line: ['E(X) =', { slot: 'u' }, '=', { slot: 'v' }],
+          cards: [
+            { key: 'uu', text: terms }, { key: 'un', text: `[frac:${xs.join(' + ')}|3]`, trap: 'no_weight' },
+            { key: 'vv', text: Q(tot, D) }, { key: 'vn', text: Q(sx, 3), trap: 'no_weight' },
+          ],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [
+            { when: { u: 'un' }, kind: 'no_weight', fb: '三種獎金的機率不一樣，不能直接平均，要乘上各自的機率。' },
+            { when: { v: 'vn' }, kind: 'no_weight', fb: `[frac:${sx}|3] 是直接平均；期望值要乘機率：${terms}。` },
+          ],
+          hints: ['E(X) = x₁p₁ + x₂p₂ + x₃p₃。', `${terms}。`, `= ${Q(tot, D)}。`],
+        }, rng);
+        const tbl = xs.map((x, i) => `${x} 元的機率 ${Q(cs[i], D)}`).join('、');
+        return { stem: [], story: `抽獎可能得到的獎金 X：${tbl}。求期望值 E(X)。`, params: { type }, answer: { identity: true }, answerText: `${Q(tot, D)} 元`, steps: [s1] };
+      }
+
+      const c = pick(rng, [10, 20, 50]), D = pick(rng, [100, 200, 500, 1000]), dl = pick(rng, [-5, -2, 0, 2, 5]);
+      if (c + dl <= 0) return null;
+      const W = D * (c + dl);
+      const s1 = buildStep({
+        key: 'net', goal: `中獎的期望獎金，再扣掉買彩券的 ${c} 元`,
+        line: [`E = ${W} × [frac:1|${D}] − ${c} =`, { slot: 'v' }],
+        cards: [{ key: 'vv', text: num(dl) }, { key: 'vx', text: String(c + dl), trap: 'no_cost' }],
+        accept: [{ v: 'vv' }],
+        diagnose: [{ when: { v: 'vx' }, kind: 'no_cost', fb: `${W} × [frac:1|${D}] = ${c + dl}，還要扣掉 ${c} 元成本。` }],
+        hints: ['淨期望值 = 獎金 × 中獎機率 − 成本。', `${W} × [frac:1|${D}] = ${c + dl}。`, `${c + dl} − ${c} = ${num(dl)}。`],
+      }, rng);
+      const say = (v) => (v < 0 ? `${num(v)} < 0，對買的人不利` : v > 0 ? `${v} > 0，對買的人有利` : '0 = 0，公平');
+      const wrong = dl < 0 ? `${num(dl)} > 0，對買的人有利` : dl > 0 ? `${dl} < 0，對買的人不利` : '0 < 0，對買的人不利';
+      const s2 = buildStep({
+        key: 'judge', goal: '期望值 = 0 公平；小於 0 對買的人不利',
+        line: [{ slot: 'j' }],
+        cards: [{ key: 'ok', text: say(dl) }, { key: 'w', text: wrong, trap: 'judge' }],
+        accept: [{ j: 'ok' }],
+        diagnose: [{ when: { j: 'w' }, kind: 'judge', fb: `期望值是 ${num(dl)}，${dl < 0 ? '平均每買一張會虧錢' : dl > 0 ? '平均每買一張會賺錢' : '不賺也不虧'}。` }],
+        hints: ['看期望值的正負。', `期望值是 ${num(dl)}。`, say(dl) + '。'],
+      }, rng);
+      return {
+        stem: [], story: `一種彩券每張 ${c} 元，共發行 ${D} 張，只有 1 張中獎，獎金 ${W} 元。買一張的期望值（扣掉成本）是多少？公平嗎？`,
+        params: { type }, answer: { identity: true }, answerText: `${num(dl)} 元，${dl < 0 ? '對買的人不利' : dl > 0 ? '對買的人有利' : '公平'}`, steps: [s1, s2],
+      };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/65-stats.js ----
+// 內容包：平均數、中位數、標準差、線性變換（數B 第4冊 3-3）
+// 平均數 = 總和 ÷ 個數；中位數先排序，偶數個取中間兩個的平均；σ = √(離差平方的平均)；
+// y = ax + b：平均數跟著變 a·x̄ + b，標準差只乘 |a|，不受 + b 影響。
+// 誘答卡來自「個數算錯」「沒排序」「偶數個只取一個」「離差沒有平方」「除以 n − 1」「忘了開根號」「標準差也加 b」「標準差變負的」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, gcd, num, fracText, lin } = SB.tools;
+  const Q = (n, d) => { const g = gcd(Math.abs(n), d) || 1; n /= g; d /= g; return d === 1 ? num(n) : n < 0 ? `−${fracText(-n, d)}` : fracText(n, d); };
+  const SQ = (d) => (d < 0 ? `(−${-d})²` : `${d}²`);
+  const PN = (d) => (d < 0 ? `(−${-d})` : `${d}`);
+
+  const pack = {
+    id: 'stats', grade: '數B 第4冊', title: '平均數、中位數、標準差', unit: '3-3 數據分析',
+    pitch: '中位數要先排序；標準差 = √(離差平方的平均)；y = ax + b 時，平均數變成 a·x̄ + b，標準差只乘 |a|。',
+    kinds: {
+      count_n: '個數算錯', no_sort: '沒有先排序', even_one: '偶數個只取了一個', no_square: '離差沒有平方',
+      n_minus1: '除以 n − 1', no_root: '忘了開根號', mean_no_b: '平均數忘了加 b', sd_shift: '標準差也加了 b', sd_abs: '標準差變成負的',
+    },
+    stepLabels: { mean: '總和 ÷ 個數', sort: '由小排到大', mid: '取中間', var: '變異數', root: '開根號', ymean: '新的平均數', ysd: '新的標準差' },
+    make: makeWith('stats', (rng) => {
+      const type = pick(rng, ['mean', 'median', 'sd', 'lin']);
+      if (type === 'mean') {
+        const n = pick(rng, [4, 5, 6]), xs = Array.from({ length: n }, () => rnd(rng, 1, 20)), S = xs.reduce((s, x) => s + x, 0);
+        if (S % n) return null;
+        const sum = xs.join(' + ');
+        const s1 = buildStep({
+          key: 'mean', goal: `${n} 個數加起來，除以 ${n}`,
+          line: ['平均數 =', { slot: 'u' }, '=', { slot: 'v' }],
+          cards: [
+            { key: 'uu', text: `[frac:${sum}|${n}]` }, { key: 'un', text: `[frac:${sum}|${n - 1}]`, trap: 'count_n' },
+            { key: 'vv', text: String(S / n) }, { key: 'vn', text: Q(S, n - 1), trap: 'count_n' },
+          ],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [
+            { when: { u: 'un' }, kind: 'count_n', fb: `資料有 ${n} 個，要除以 ${n}。` },
+            { when: { v: 'vn' }, kind: 'count_n', fb: `總和 ${S}，除以個數 ${n}。` },
+          ],
+          hints: ['平均數 = 總和 ÷ 個數。', `總和 ${S}，個數 ${n}。`, `${S} ÷ ${n} = ${S / n}。`],
+        }, rng);
+        return { stem: [], story: `求資料 ${xs.join(', ')} 的平均數。`, params: { type }, answer: { identity: true }, answerText: String(S / n), steps: [s1] };
+      }
+
+      if (type === 'median') {
+        const n = rnd(rng, 5, 8), xs = Array.from({ length: n }, () => rnd(rng, 1, 30)), ys = [...xs].sort((p, q) => p - q);
+        if (xs.join() === ys.join() || new Set(xs).size < n) return null;
+        const s1 = buildStep({
+          key: 'sort', goal: '中位數要先由小排到大',
+          line: [{ slot: 's' }],
+          cards: [{ key: 'ss', text: ys.join(' < ') }, { key: 'sx', text: xs.join(' < '), trap: 'no_sort' }],
+          accept: [{ s: 'ss' }],
+          diagnose: [{ when: { s: 'sx' }, kind: 'no_sort', fb: '這是原來的順序，還沒有排。' }],
+          hints: ['先找最小的。', `最小是 ${ys[0]}，最大是 ${ys[n - 1]}。`, ys.join(' < ') + '。'],
+        }, rng);
+        let s2;
+        if (n % 2) {
+          const md = ys[(n - 1) / 2], ox = xs[(n - 1) / 2];
+          if (md === ox) return null;
+          s2 = buildStep({
+            key: 'mid', goal: `${n} 個數，中間是第 ${(n + 1) / 2} 個`,
+            line: ['中位數 =', { slot: 'v' }],
+            cards: [{ key: 'vv', text: String(md) }, { key: 'vx', text: String(ox), trap: 'no_sort' }],
+            accept: [{ v: 'vv' }],
+            diagnose: [{ when: { v: 'vx' }, kind: 'no_sort', fb: '要在排好的資料裡找中間那一個。' }],
+            hints: [`奇數個，取正中間第 ${(n + 1) / 2} 個。`, `排好後第 ${(n + 1) / 2} 個。`, `中位數 = ${md}。`],
+          }, rng);
+        } else {
+          const a = ys[n / 2 - 1], b = ys[n / 2], oa = xs[n / 2 - 1], ob = xs[n / 2];
+          if (a === b || a + b === oa + ob) return null;
+          s2 = buildStep({
+            key: 'mid', goal: `${n} 個數，中間有兩個：第 ${n / 2} 和第 ${n / 2 + 1} 個`,
+            line: ['中位數 =', { slot: 'u' }, '=', { slot: 'v' }],
+            cards: [
+              { key: 'uu', text: `[frac:${a} + ${b}|2]` }, { key: 'ux', text: `[frac:${oa} + ${ob}|2]`, trap: 'no_sort' },
+              { key: 'vv', text: Q(a + b, 2) }, { key: 've', text: String(a), trap: 'even_one' },
+            ],
+            accept: [{ u: 'uu', v: 'vv' }],
+            diagnose: [
+              { when: { u: 'ux' }, kind: 'no_sort', fb: '要在排好的資料裡取中間兩個。' },
+              { when: { v: 've' }, kind: 'even_one', fb: `偶數個，要取 ${a} 和 ${b} 的平均。` },
+            ],
+            hints: ['偶數個：中間兩個相加除以 2。', `中間兩個是 ${a} 和 ${b}。`, `[frac:${a} + ${b}|2] = ${Q(a + b, 2)}。`],
+          }, rng);
+        }
+        return { stem: [], story: `求資料 ${xs.join(', ')} 的中位數。`, params: { type }, answer: { identity: true }, answerText: `中位數 ${n % 2 ? ys[(n - 1) / 2] : Q(ys[n / 2 - 1] + ys[n / 2], 2)}`, steps: [s1, s2] };
+      }
+
+      if (type === 'sd') {
+        const n = pick(rng, [4, 5]), m = rnd(rng, 5, 15);
+        const ds = Array.from({ length: n - 1 }, () => rnd(rng, -5, 5)); ds.push(-ds.reduce((s, d) => s + d, 0));
+        const S = ds.reduce((s, d) => s + d * d, 0), V = S / n, r = Math.round(Math.sqrt(V));
+        if (Math.abs(ds[n - 1]) > 6 || ![4, 9, 16].includes(V) || ds.every((d) => d === ds[0])) return null;
+        const xs = ds.map((d) => m + d), sq = ds.map(SQ).join(' + ');
+        const s1 = buildStep({
+          key: 'var', goal: `每個數減掉平均數 ${m}：${ds.map(num).join(', ')}；平方後取平均`,
+          line: ['σ² =', { slot: 'u' }, '=', { slot: 'v' }],
+          cards: [
+            { key: 'uu', text: `[frac:${sq}|${n}]` }, { key: 'us', text: `[frac:${ds.map(PN).join(' + ')}|${n}]`, trap: 'no_square' },
+            { key: 'u1', text: `[frac:${sq}|${n - 1}]`, trap: 'n_minus1' },
+            { key: 'vv', text: String(V) }, { key: 'v1', text: Q(S, n - 1), trap: 'n_minus1' },
+          ],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [
+            { when: { u: 'us' }, kind: 'no_square', fb: '離差加起來一定是 0，要先平方再相加。' },
+            { when: { u: 'u1' }, kind: 'n_minus1', fb: `這裡的標準差除以資料個數 ${n}。` },
+            { when: { v: 'v1' }, kind: 'n_minus1', fb: `平方和 ${S}，除以 ${n}。` },
+          ],
+          hints: ['σ² = 離差平方的平均。', `${sq} = ${S}。`, `${S} ÷ ${n} = ${V}。`],
+        }, rng);
+        const s2 = buildStep({
+          key: 'root', goal: '標準差是變異數開根號',
+          line: [`σ = √${V} =`, { slot: 'v' }],
+          cards: [{ key: 'vv', text: String(r) }, { key: 'vx', text: String(V), trap: 'no_root' }],
+          accept: [{ v: 'vv' }],
+          diagnose: [{ when: { v: 'vx' }, kind: 'no_root', fb: `${V} 是變異數，標準差還要開根號。` }],
+          hints: ['σ = √σ²。', `哪個數平方是 ${V}？`, `√${V} = ${r}。`],
+        }, rng);
+        return { stem: [], story: `資料 ${xs.join(', ')} 的平均數是 ${m}，求標準差 σ。`, params: { type }, answer: { identity: true }, answerText: `σ = ${r}`, steps: [s1, s2] };
+      }
+
+      const m = rnd(rng, 5, 20), s = rnd(rng, 2, 6), a = pick(rng, [-3, -2, 2, 3, 4]), b = rnd(rng, -10, 10), A = Math.abs(a);
+      if (!b) return null;
+      const s1 = buildStep({
+        key: 'ymean', goal: '平均數跟著一起變：a × 平均數 + b',
+        line: ['y 的平均數 =', { slot: 'u' }, '=', { slot: 'v' }],
+        cards: [
+          { key: 'uu', text: `${num(a)} × ${m} ${b < 0 ? '−' : '+'} ${Math.abs(b)}` }, { key: 'un', text: `${num(a)} × ${m}`, trap: 'mean_no_b' },
+          { key: 'vv', text: num(a * m + b) }, { key: 'vn', text: num(a * m), trap: 'mean_no_b' },
+        ],
+        accept: [{ u: 'uu', v: 'vv' }],
+        diagnose: [
+          { when: { u: 'un' }, kind: 'mean_no_b', fb: `每個數都 ${b < 0 ? '−' : '+'} ${Math.abs(b)}，平均數也要跟著 ${b < 0 ? '減' : '加'}。` },
+          { when: { v: 'vn' }, kind: 'mean_no_b', fb: `還要 ${b < 0 ? '−' : '+'} ${Math.abs(b)}。` },
+        ],
+        hints: ['ȳ = a·x̄ + b。', `${num(a)} × ${m} ${b < 0 ? '−' : '+'} ${Math.abs(b)}。`, `= ${num(a * m + b)}。`],
+      }, rng);
+      const s2 = buildStep({
+        key: 'ysd', goal: '標準差只乘 |a|，加減常數不改變分散程度',
+        line: ['y 的標準差 =', { slot: 'u' }, '=', { slot: 'v' }],
+        cards: [
+          { key: 'uu', text: `|${num(a)}| × ${s}` }, { key: 'ub', text: `|${num(a)}| × ${s} ${b < 0 ? '−' : '+'} ${Math.abs(b)}`, trap: 'sd_shift' },
+          { key: 'vv', text: String(A * s) }, { key: 'vb', text: num(A * s + b), trap: 'sd_shift' },
+          a < 0 && { key: 'vs', text: num(a * s), trap: 'sd_abs' },
+        ],
+        accept: [{ u: 'uu', v: 'vv' }],
+        diagnose: [
+          { when: { u: 'ub' }, kind: 'sd_shift', fb: '每個數都加減同一個數，分散程度不變，標準差不用加減。' },
+          { when: { v: 'vb' }, kind: 'sd_shift', fb: `標準差不受 ${b < 0 ? '−' : '+'} ${Math.abs(b)} 影響。` },
+          { when: { v: 'vs' }, kind: 'sd_abs', fb: '標準差不會是負的，要乘 |a|。' },
+        ],
+        hints: ['σ_y = |a| × σ_x。', `|${num(a)}| × ${s}。`, `= ${A * s}。`],
+      }, rng);
+      return {
+        stem: [], story: `x 的平均數是 ${m}、標準差是 ${s}。若 y = ${lin([[a, 'x'], [b, '']])}，求 y 的平均數和標準差。`,
+        params: { type }, answer: { identity: true }, answerText: `平均數 ${num(a * m + b)}，標準差 ${A * s}`, steps: [s1, s2],
+      };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
 // 單元地圖：入口頁最上方「七上～九下全部單元」的資料。
 // 這是資料檔，老師或 Agent 可以改；改完執行 node scripts/build.mjs 重新產生 index.html。
 //
@@ -6105,42 +6956,46 @@ window.SB_UNITS_B = [
       { name: '聯立方程組的應用問題', fit: 'yes', id: 'word2' },
     ] },
     { title: '3-2 二元一次不等式', items: [
-      { name: '判斷數對、兩點在同側或異側', fit: 'partial', note: '圖形的部分不做' },
+      { name: '判斷數對、兩點在同側或異側', fit: 'yes', id: 'lin-ineq2' },
+      { name: '畫出不等式的區域', fit: 'no', note: '圖形題' },
     ] },
     { title: '4-1 指數', items: [
       { name: '指數律的化簡與求值', fit: 'yes', id: 'exp-b' },
     ] },
     { title: '4-2 指數函數及其圖形', items: [
-      { name: '指數方程式', fit: 'partial', note: '圖形的部分不做' },
+      { name: '指數方程式', fit: 'yes', id: 'exp-eq' },
+      { name: '指數函數的圖形', fit: 'no', note: '圖形題' },
     ] },
     { title: '4-3 對數', items: [
       { name: '對數的運算', fit: 'yes', id: 'log-ops' },
     ] },
     { title: '4-4 對數函數及其圖形', items: [
-      { name: '對數方程式', fit: 'partial', note: '圖形的部分不做' },
+      { name: '對數方程式', fit: 'yes', id: 'log-eq' },
+      { name: '對數函數的圖形', fit: 'no', note: '圖形題' },
     ] },
   ] },
   { grade: '數B 第4冊', chapters: [
     { title: '1-1 加法原理與乘法原理', items: [
-      { name: '正因數的個數、階乘', fit: 'partial' },
+      { name: '正因數的個數、階乘', fit: 'yes', id: 'count-basic' },
     ] },
     { title: '1-2～1-4 排列與組合', items: [
-      { name: '直線排列、重複排列、組合的計算', fit: 'partial', note: '只做列式計算' },
+      { name: '直線排列、重複排列、組合', fit: 'yes', id: 'perm-comb', note: '先判斷用 P、C 還是 nᵏ，再計算' },
     ] },
     { title: '2-1 樣本空間與事件', items: [
-      { name: '取捨原理', fit: 'partial' },
+      { name: '取捨原理', fit: 'yes', id: 'incl' },
     ] },
     { title: '2-2 機率的運算', items: [
-      { name: '古典機率、餘事件', fit: 'partial' },
+      { name: '古典機率、餘事件', fit: 'yes', id: 'prob' },
     ] },
     { title: '2-3 數學期望值', items: [
-      { name: '用機率表求期望值', fit: 'yes' },
+      { name: '用機率表求期望值、彩券公不公平', fit: 'yes', id: 'expect' },
     ] },
     { title: '3-1～3-2 統計的基本概念與資料整理', items: [
       { name: '抽樣方法、次數分配表與圖', fit: 'no', note: '觀念與圖表判讀' },
     ] },
     { title: '3-3 統計量分析', items: [
-      { name: '平均數、中位數、四分位距、標準差', fit: 'yes' },
+      { name: '平均數、中位數、標準差、線性變換', fit: 'yes', id: 'stats' },
+      { name: '全距與四分位距', fit: 'partial', note: '還沒做' },
     ] },
   ] },
 ];
@@ -6169,6 +7024,8 @@ window.SB_UNITS_B = [
     return esc(s)
       .replace(/(^|[^A-Za-z])([xy])(?![A-Za-z])/g, '$1<i>$2</i>')
       .replace(/\^\[frac:([^|\]]+)\|([^|\]]+)\]/g, '<sup>$1/$2</sup>')
+      .replace(/\^\(([^()]+)\)/g, '<sup>$1</sup>')
+      .replace(/\^(<i>[xy]<\/i>)/g, '<sup>$1</sup>')
       .replace(/\[frac:([^|\]]+)\|([^|\]]+)\]/g, '<span class="frac"><span>$1</span><span>$2</span></span>')
       .replace(/√(\d+)/g, '√<span class="rad">$1</span>')
       .replace(/\^(−?\d+)/g, '<sup>$1</sup>');

@@ -3,10 +3,12 @@
 (function (root) {
   // ---------- 獨立求值器：+ − × ÷ 括號、隱含乘法、x y（數列另有 d、n、r，連比另有 k，線型函數另有 a、b）、圓周率 π、比例式 a : b = c : d、次方（^、²、³）、分數 (a)/(b)、根號 √ ----------
   // 數B 第2批（2026-12-14）加上：絕對值 |x − 3|、對數 log₂8／log 100（底數寫成下標，沒寫是 10）、坐標 (3, −2)（見 rel）
+  // 數B 第3批：階乘 5!、排列 P(7, 3)、組合 C(8, 3)
+  const fact = (n) => { if (!Number.isInteger(n) || n < 0 || n > 170) throw new Error('階乘要是 0 以上的整數'); let v = 1; for (let i = 2; i <= n; i++) v *= i; return v; };
   const SUBS = '₀₁₂₃₄₅₆₇₈₉';
   function evaluate(src, env) {
     const s = src.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/').replace(/²/g, '^2').replace(/³/g, '^3').replace(/°/g, ''); // 度數符號只是單位
-    const toks = s.match(/log[₀-₉]*|\d+(?:\.\d+)?|[xydnrkab]|[-+*/()^√π|]/g) || [];
+    const toks = s.match(/log[₀-₉]*|[PC](?=\()|\d+(?:\.\d+)?|[xydnrkab]|[-+*/()^√π|!,]/g) || [];
     if (toks.join('').replace(/log[₀-₉]*/g, '').length !== s.replace(/log[₀-₉]*/g, '').replace(/\s/g, '').length) throw new Error('有看不懂的字');
     let i = 0;
     const peek = () => toks[i];
@@ -21,7 +23,7 @@
       for (;;) {
         const t = peek();
         if (t === '*' || t === '/') { next(); const r = unary(); v = t === '*' ? v * r : v / r; }
-        else if (t !== undefined && (/^[\d.]+$|^[xydnrkab]$|^log/.test(t) || t === '(' || t === '√' || t === 'π')) v *= power();
+        else if (t !== undefined && (/^[\d.]+$|^[xydnrkab]$|^log|^[PC]$/.test(t) || t === '(' || t === '√' || t === 'π')) v *= power();
         else return v;
       }
     }
@@ -31,7 +33,8 @@
       return power();
     }
     function power() {
-      const b = atom();
+      let b = atom();
+      while (peek() === '!') { next(); b = fact(b); }
       if (peek() === '^') { next(); return Math.pow(b, unary()); }
       return b;
     }
@@ -40,6 +43,13 @@
       if (t === '(') { const v = expr(); if (next() !== ')') throw new Error('括號不成對'); return v; }
       if (t === '√') { const v = atom(); if (v < 0) throw new Error('根號裡是負數'); return Math.sqrt(v); } // √12、√(a+b)；2√3 是隱含乘法
       if (t === 'π') return Math.PI;
+      if (t === 'P' || t === 'C') { // P(n, k) = n!/(n−k)!、C(n, k) = n!/(k!(n−k)!)
+        if (next() !== '(') throw new Error('P、C 後面要接括號');
+        const n = expr(); if (next() !== ',') throw new Error('P(n, k) 要有逗號');
+        const k = expr(); if (next() !== ')') throw new Error('括號不成對');
+        if (!(k >= 0 && k <= n)) throw new Error('P、C 的 k 要在 0 到 n 之間');
+        return fact(n) / fact(n - k) / (t === 'C' ? fact(k) : 1);
+      }
       if (t === '|') { const v = expr(); if (next() !== '|') throw new Error('絕對值的直線不成對'); return Math.abs(v); }
       if (t !== undefined && t.startsWith('log')) {
         const base = t.length > 3 ? +[...t.slice(3)].map((c) => SUBS.indexOf(c)).join('') : 10;
@@ -71,7 +81,7 @@
 
   // 找出可以求值的等式（或不等式）片段（中文說明、編號會被略過）
   // 含 ± 的片段（x = 3 ± √5、x + 2 = ±3）只在「兩個解」的題目求值：+ 和 − 各自要對其中一個解成立，合起來要涵蓋每一個解
-  const MATH = /^(?:[0-9xydnrkabπ:°+\-−×÷()\s=./^²³<>≤≥√±|,₀-₉]|log)+$/;
+  const MATH = /^(?:[0-9xydnrkabπ:°+\-−×÷()\s=./^²³<>≤≥√±|,₀-₉!]|log|[PC]\()+$/;
   // 一個片段的前處理：去掉編號、「設…」、開頭的名稱；回傳可求值的片段，或 null
   function cleanSeg(seg) {
     seg = seg.replace(/^[\s①②③④′]+/, '').replace(/^設.*/, '').trim();
@@ -82,7 +92,8 @@
     // 有逗號時，每一邊都要是坐標；一邊是坐標、一邊是數（最大公因數 (12, 18) = 6）不驗
     if (seg.includes(',')) {
       const sides = seg.split(/≤|≥|<|>|=/);
-      if (!sides.every((u) => tupleParts(u))) return null;
+      // P(7, 3)、C(8, 3) 裡的逗號不算坐標
+      if (sides.some((u) => u.replace(/[PC]\([^()]*\)/g, '').includes(',')) && !sides.every((u) => tupleParts(u))) return null;
     }
     return seg;
   }

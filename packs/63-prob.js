@@ -1,0 +1,98 @@
+// 內容包：古典機率、餘事件（數B 第4冊 2-2）
+// P(A) = n(A) ÷ n(S)；取球不排順序用 C；「至少一次」用 1 − P(一次都沒有)。
+// 誘答卡來自「樣本空間用加的」「(1, 2) 和 (2, 1) 當成同一種」「只算一顆球」「次方算成相乘」「忘了用 1 去減」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, gcd, fracText } = SB.tools;
+  const Q = (n, d) => { const g = gcd(n, d) || 1; return d / g === 1 ? String(n / g) : fracText(n / g, d / g); };
+  const C2 = (n) => n * (n - 1) / 2;
+
+  const pack = {
+    id: 'prob', grade: '數B 第4冊', title: '古典機率、餘事件', unit: '2-2 機率',
+    pitch: 'P(A) = n(A) ÷ n(S)；兩顆骰子 (1, 2) 和 (2, 1) 不一樣；「至少一次」先算「一次都沒有」再用 1 去減。',
+    kinds: { add_ss: '樣本空間用加的', order: '把 (1, 2) 和 (2, 1) 當成同一種', one_ball: '只算了一顆球', pow_mul: '次方算成相乘', no_comp: '忘了用 1 去減' },
+    stepLabels: { ss: '樣本空間', prob: '算機率', none: '一次都沒有', comp: '餘事件' },
+    make: makeWith('prob', (rng) => {
+      const type = pick(rng, ['dice', 'balls', 'comp']);
+      if (type === 'dice') {
+        const s = rnd(rng, 3, 11), c = 6 - Math.abs(s - 7), un = Math.ceil(c / 2);
+        const s1 = buildStep({
+          key: 'ss', goal: '第一顆 6 種、第二顆 6 種，用乘的',
+          line: ['n(S) =', { slot: 'u' }, '=', { slot: 'v' }],
+          cards: [{ key: 'uu', text: '6 × 6' }, { key: 'ua', text: '6 + 6', trap: 'add_ss' }, { key: 'vv', text: '36' }, { key: 'va', text: '12', trap: 'add_ss' }],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [
+            { when: { u: 'ua' }, kind: 'add_ss', fb: '每一種第一顆的結果，第二顆都有 6 種 → 用乘的。' },
+            { when: { v: 'va' }, kind: 'add_ss', fb: '兩顆骰子的結果共有 6 × 6 = 36 種。' },
+          ],
+          hints: ['乘法原理。', '6 × 6。', 'n(S) = 36。'],
+        }, rng);
+        const pairs = []; for (let i = 1; i <= 6; i++) if (s - i >= 1 && s - i <= 6) pairs.push(`(${i}, ${s - i})`);
+        const reduced = gcd(c, 36) > 1;
+        const s2 = buildStep({
+          key: 'prob', goal: `點數和 ${s}：${pairs.join('、')}`,
+          line: reduced ? ['P(A) =', { slot: 'u' }, '=', { slot: 'v' }] : ['P(A) =', { slot: 'v' }],
+          cards: [
+            reduced && { key: 'uu', text: `[frac:${c}|36]` }, reduced && { key: 'uo', text: `[frac:${un}|36]`, trap: 'order' },
+            { key: 'vv', text: Q(c, 36) }, { key: 'vo', text: Q(un, 36), trap: 'order' },
+          ],
+          accept: [reduced ? { u: 'uu', v: 'vv' } : { v: 'vv' }],
+          diagnose: [
+            { when: { u: 'uo' }, kind: 'order', fb: '兩顆骰子不一樣，(1, 2) 和 (2, 1) 是兩種結果。' },
+            { when: { v: 'vo' }, kind: 'order', fb: `共有 ${c} 種：${pairs.join('、')}。` },
+          ],
+          hints: ['把點數和是 ' + s + ' 的情形都列出來。', `共 ${c} 種。`, `P(A) = ${reduced ? `[frac:${c}|36] = ` : ''}${Q(c, 36)}。`],
+        }, rng);
+        if (!s2 || un === c) return null;
+        return { stem: [], story: `同時擲兩顆骰子，點數和是 ${s} 的機率是多少？`, params: { type }, answer: { identity: true }, answerText: Q(c, 36), steps: [s1, s2] };
+      }
+
+      if (type === 'balls') {
+        const r = rnd(rng, 3, 6), w = rnd(rng, 2, 5), n = r + w;
+        const s1 = buildStep({
+          key: 'ss', goal: `${n} 顆球任取 2 顆，不排順序`,
+          line: [`n(S) = C(${n}, 2) =`, { slot: 'v' }],
+          cards: [{ key: 'vv', text: String(C2(n)) }, { key: 'vp', text: String(n * (n - 1)), trap: 'order' }],
+          accept: [{ v: 'vv' }],
+          diagnose: [{ when: { v: 'vp' }, kind: 'order', fb: `一次取 2 顆沒有先後，C(${n}, 2) = [frac:${n} × ${n - 1}|2]。` }],
+          hints: ['C(n, 2) = [frac:n(n − 1)|2]。', `[frac:${n} × ${n - 1}|2]。`, `= ${C2(n)}。`],
+        }, rng);
+        const s2 = buildStep({
+          key: 'prob', goal: `兩顆都是紅球：從 ${r} 顆紅球取 2 顆`,
+          line: ['P(A) =', { slot: 'u' }, '=', { slot: 'v' }],
+          cards: [
+            { key: 'uu', text: `[frac:C(${r}, 2)|C(${n}, 2)]` }, { key: 'ux', text: `[frac:${r}|${n}]`, trap: 'one_ball' },
+            { key: 'vv', text: Q(C2(r), C2(n)) }, { key: 'vx', text: Q(r, n), trap: 'one_ball' },
+          ],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [
+            { when: { u: 'ux' }, kind: 'one_ball', fb: `[frac:${r}|${n}] 是只取一顆是紅球的機率；取 2 顆要用 C(${r}, 2)。` },
+            { when: { v: 'vx' }, kind: 'one_ball', fb: `n(A) = C(${r}, 2) = ${C2(r)}，n(S) = ${C2(n)}。` },
+          ],
+          hints: [`n(A) = C(${r}, 2)。`, `[frac:${C2(r)}|${C2(n)}]。`, `約分 = ${Q(C2(r), C2(n))}。`],
+        }, rng);
+        return { stem: [], story: `袋中有 ${r} 顆紅球、${w} 顆白球，任取 2 顆，兩顆都是紅球的機率是多少？`, params: { type }, answer: { identity: true }, answerText: Q(C2(r), C2(n)), steps: [s1, s2] };
+      }
+
+      const k = rnd(rng, 2, 5), T = 2 ** k;
+      const s1 = buildStep({
+        key: 'none', goal: `每次反面的機率 [frac:1|2]，${k} 次都反面`,
+        line: [`P(全部反面) = ([frac:1|2])^${k} =`, { slot: 'v' }],
+        cards: [{ key: 'vv', text: `[frac:1|${T}]` }, { key: 'vm', text: `[frac:1|${2 * k}]`, trap: 'pow_mul' }],
+        accept: [{ v: 'vv' }],
+        diagnose: [{ when: { v: 'vm' }, kind: 'pow_mul', fb: `${k} 次方是 ${k} 個 [frac:1|2] 相乘，分母是 2^${k} = ${T}。` }],
+        hints: [`${k} 個 [frac:1|2] 相乘。`, `分母 2^${k} = ${T}。`, `[frac:1|${T}]。`],
+      }, rng);
+      const s2 = buildStep({
+        key: 'comp', goal: '「至少一次正面」的相反是「全部反面」',
+        line: [`P(至少一次正面) = 1 − [frac:1|${T}] =`, { slot: 'v' }],
+        cards: [{ key: 'vv', text: `[frac:${T - 1}|${T}]` }, { key: 'vn', text: `[frac:1|${T}]`, trap: 'no_comp' }],
+        accept: [{ v: 'vv' }],
+        diagnose: [{ when: { v: 'vn' }, kind: 'no_comp', fb: '這是「全部反面」的機率，還要用 1 去減。' }],
+        hints: ['P(A) = 1 − P(A 的相反)。', `1 − [frac:1|${T}]。`, `= [frac:${T - 1}|${T}]。`],
+      }, rng);
+      return { stem: [], story: `擲一枚硬幣 ${k} 次，至少出現一次正面的機率是多少？`, params: { type }, answer: { identity: true }, answerText: `[frac:${T - 1}|${T}]`, steps: [s1, s2] };
+    }),
+  };
+
+  SB.register(pack);
+})();

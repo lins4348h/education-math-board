@@ -104,42 +104,46 @@ window.SB_UNITS_B = [
       { name: '聯立方程組的應用問題', fit: 'yes', id: 'word2' },
     ] },
     { title: '3-2 二元一次不等式', items: [
-      { name: '判斷數對、兩點在同側或異側', fit: 'partial', note: '圖形的部分不做' },
+      { name: '判斷數對、兩點在同側或異側', fit: 'yes', id: 'lin-ineq2' },
+      { name: '畫出不等式的區域', fit: 'no', note: '圖形題' },
     ] },
     { title: '4-1 指數', items: [
       { name: '指數律的化簡與求值', fit: 'yes', id: 'exp-b' },
     ] },
     { title: '4-2 指數函數及其圖形', items: [
-      { name: '指數方程式', fit: 'partial', note: '圖形的部分不做' },
+      { name: '指數方程式', fit: 'yes', id: 'exp-eq' },
+      { name: '指數函數的圖形', fit: 'no', note: '圖形題' },
     ] },
     { title: '4-3 對數', items: [
       { name: '對數的運算', fit: 'yes', id: 'log-ops' },
     ] },
     { title: '4-4 對數函數及其圖形', items: [
-      { name: '對數方程式', fit: 'partial', note: '圖形的部分不做' },
+      { name: '對數方程式', fit: 'yes', id: 'log-eq' },
+      { name: '對數函數的圖形', fit: 'no', note: '圖形題' },
     ] },
   ] },
   { grade: '數B 第4冊', chapters: [
     { title: '1-1 加法原理與乘法原理', items: [
-      { name: '正因數的個數、階乘', fit: 'partial' },
+      { name: '正因數的個數、階乘', fit: 'yes', id: 'count-basic' },
     ] },
     { title: '1-2～1-4 排列與組合', items: [
-      { name: '直線排列、重複排列、組合的計算', fit: 'partial', note: '只做列式計算' },
+      { name: '直線排列、重複排列、組合', fit: 'yes', id: 'perm-comb', note: '先判斷用 P、C 還是 nᵏ，再計算' },
     ] },
     { title: '2-1 樣本空間與事件', items: [
-      { name: '取捨原理', fit: 'partial' },
+      { name: '取捨原理', fit: 'yes', id: 'incl' },
     ] },
     { title: '2-2 機率的運算', items: [
-      { name: '古典機率、餘事件', fit: 'partial' },
+      { name: '古典機率、餘事件', fit: 'yes', id: 'prob' },
     ] },
     { title: '2-3 數學期望值', items: [
-      { name: '用機率表求期望值', fit: 'yes' },
+      { name: '用機率表求期望值、彩券公不公平', fit: 'yes', id: 'expect' },
     ] },
     { title: '3-1～3-2 統計的基本概念與資料整理', items: [
       { name: '抽樣方法、次數分配表與圖', fit: 'no', note: '觀念與圖表判讀' },
     ] },
     { title: '3-3 統計量分析', items: [
-      { name: '平均數、中位數、四分位距、標準差', fit: 'yes' },
+      { name: '平均數、中位數、標準差、線性變換', fit: 'yes', id: 'stats' },
+      { name: '全距與四分位距', fit: 'partial', note: '還沒做' },
     ] },
   ] },
 ];

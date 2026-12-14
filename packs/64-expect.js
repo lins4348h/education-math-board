@@ -1,0 +1,68 @@
+// 內容包：期望值（數B 第4冊 2-3）
+// E(X) = 每個值 × 它的機率，再全部加起來；彩券的期望值要扣掉成本，等於 0 才公平。
+// 誘答卡來自「沒有乘機率，直接平均」「忘了扣成本」「判斷有利不利錯」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, shuffle, gcd, num, fracText } = SB.tools;
+  const Q = (n, d) => { const g = gcd(Math.abs(n), d) || 1; n /= g; d /= g; return d === 1 ? num(n) : n < 0 ? `−${fracText(-n, d)}` : fracText(n, d); };
+
+  const pack = {
+    id: 'expect', grade: '數B 第4冊', title: '期望值', unit: '2-3 期望值',
+    pitch: '期望值 = 每個值乘上它的機率再相加；彩券要扣掉買的錢，期望值是 0 才公平。',
+    kinds: { no_weight: '沒有乘機率，直接平均', no_cost: '忘了扣掉成本', judge: '有利、不利判斷錯' },
+    stepLabels: { sum: '值 × 機率再相加', net: '扣掉成本', judge: '判斷公平' },
+    make: makeWith('expect', (rng) => {
+      const type = pick(rng, ['table', 'lottery']);
+      if (type === 'table') {
+        const D = pick(rng, [4, 5, 6, 8, 10]), c1 = rnd(rng, 1, D - 2), c2 = rnd(rng, 1, D - c1 - 1), c3 = D - c1 - c2;
+        const xs = shuffle(rng, [0, 5, 10, 20, 50, 100]).slice(0, 3).sort((p, q) => p - q), cs = [c1, c2, c3];
+        const tot = xs.reduce((s, x, i) => s + x * cs[i], 0), sx = xs[0] + xs[1] + xs[2];
+        if (tot * 3 === sx * D) return null;
+        const terms = xs.map((x, i) => `${x} × ${Q(cs[i], D)}`).join(' + ');
+        const s1 = buildStep({
+          key: 'sum', goal: '每個獎金乘上它的機率，再全部加起來',
+          line: ['E(X) =', { slot: 'u' }, '=', { slot: 'v' }],
+          cards: [
+            { key: 'uu', text: terms }, { key: 'un', text: `[frac:${xs.join(' + ')}|3]`, trap: 'no_weight' },
+            { key: 'vv', text: Q(tot, D) }, { key: 'vn', text: Q(sx, 3), trap: 'no_weight' },
+          ],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [
+            { when: { u: 'un' }, kind: 'no_weight', fb: '三種獎金的機率不一樣，不能直接平均，要乘上各自的機率。' },
+            { when: { v: 'vn' }, kind: 'no_weight', fb: `[frac:${sx}|3] 是直接平均；期望值要乘機率：${terms}。` },
+          ],
+          hints: ['E(X) = x₁p₁ + x₂p₂ + x₃p₃。', `${terms}。`, `= ${Q(tot, D)}。`],
+        }, rng);
+        const tbl = xs.map((x, i) => `${x} 元的機率 ${Q(cs[i], D)}`).join('、');
+        return { stem: [], story: `抽獎可能得到的獎金 X：${tbl}。求期望值 E(X)。`, params: { type }, answer: { identity: true }, answerText: `${Q(tot, D)} 元`, steps: [s1] };
+      }
+
+      const c = pick(rng, [10, 20, 50]), D = pick(rng, [100, 200, 500, 1000]), dl = pick(rng, [-5, -2, 0, 2, 5]);
+      if (c + dl <= 0) return null;
+      const W = D * (c + dl);
+      const s1 = buildStep({
+        key: 'net', goal: `中獎的期望獎金，再扣掉買彩券的 ${c} 元`,
+        line: [`E = ${W} × [frac:1|${D}] − ${c} =`, { slot: 'v' }],
+        cards: [{ key: 'vv', text: num(dl) }, { key: 'vx', text: String(c + dl), trap: 'no_cost' }],
+        accept: [{ v: 'vv' }],
+        diagnose: [{ when: { v: 'vx' }, kind: 'no_cost', fb: `${W} × [frac:1|${D}] = ${c + dl}，還要扣掉 ${c} 元成本。` }],
+        hints: ['淨期望值 = 獎金 × 中獎機率 − 成本。', `${W} × [frac:1|${D}] = ${c + dl}。`, `${c + dl} − ${c} = ${num(dl)}。`],
+      }, rng);
+      const say = (v) => (v < 0 ? `${num(v)} < 0，對買的人不利` : v > 0 ? `${v} > 0，對買的人有利` : '0 = 0，公平');
+      const wrong = dl < 0 ? `${num(dl)} > 0，對買的人有利` : dl > 0 ? `${dl} < 0，對買的人不利` : '0 < 0，對買的人不利';
+      const s2 = buildStep({
+        key: 'judge', goal: '期望值 = 0 公平；小於 0 對買的人不利',
+        line: [{ slot: 'j' }],
+        cards: [{ key: 'ok', text: say(dl) }, { key: 'w', text: wrong, trap: 'judge' }],
+        accept: [{ j: 'ok' }],
+        diagnose: [{ when: { j: 'w' }, kind: 'judge', fb: `期望值是 ${num(dl)}，${dl < 0 ? '平均每買一張會虧錢' : dl > 0 ? '平均每買一張會賺錢' : '不賺也不虧'}。` }],
+        hints: ['看期望值的正負。', `期望值是 ${num(dl)}。`, say(dl) + '。'],
+      }, rng);
+      return {
+        stem: [], story: `一種彩券每張 ${c} 元，共發行 ${D} 張，只有 1 張中獎，獎金 ${W} 元。買一張的期望值（扣掉成本）是多少？公平嗎？`,
+        params: { type }, answer: { identity: true }, answerText: `${num(dl)} 元，${dl < 0 ? '對買的人不利' : dl > 0 ? '對買的人有利' : '公平'}`, steps: [s1, s2],
+      };
+    }),
+  };
+
+  SB.register(pack);
+})();

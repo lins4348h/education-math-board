@@ -56,7 +56,7 @@
         line: [type === 'pt' ? 'd(P, L) =' : 'd(L₁, L₂) =', { frac: [['|', { slot: 'u' }, '|'], ['√(', { slot: 'v' }, ')']] }, '=', { slot: 'd' }],
         cards: [
           ...ucards,
-          { key: 'vv', text: `${pn(a)}² + ${b}²` }, { key: 'vn', text: `${num(a)} + ${b}`, trap: 'no_sq' },
+          { key: 'vv', text: `${pn(a)}² + ${b}²` }, a + b !== H && { key: 'vn', text: `${num(a)} + ${b}`, trap: 'no_sq' },
           { key: 'dd', text: ans },
           N < 0 && { key: 'dn', text: `−${ans}`, trap: 'no_abs' },
           noRoot !== ans && { key: 'dr', text: noRoot, trap: 'no_root' },

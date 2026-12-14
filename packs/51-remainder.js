@@ -44,7 +44,7 @@
           key: 'sub', goal: `把 x = ${num(r)} 代進 f(x)，負數要加括號`,
           line: [`${F} =`, { slot: 'e' }, '=', { slot: 'v' }],
           cards: [
-            { key: 'ee', text: subText(terms, r) }, { key: 'es', text: subText(terms, -r), trap: 'sign' },
+            { key: 'ee', text: subText(terms, r) }, flip !== R && { key: 'es', text: subText(terms, -r), trap: 'sign' },
             { key: 'vv', text: num(R) }, bad !== R && { key: 'vb', text: num(bad), trap: 'neg_pow' },
             flip !== R && flip !== bad && { key: 'vf', text: num(flip), trap: 'sign' },
           ],
@@ -72,6 +72,7 @@
       const known = [[1, 3], [a, 2]];
       const subK = `${subText(known, r)} ${kt(r)} ${op(c)}`;
       const fx = lin([[1, 'x³'], [a, 'x²'], [1, 'kx'], [c, '']]);
+      if ((-r) ** 3 + a * r * r - k * r + c === R) return null; // 代錯成 −r 剛好也等於餘式時，誘答會變成對的
       const s2 = buildStep({
         key: 'sub', goal: type === 'fac' ? `${divisor(r)} 是因式 → ${F} = 0` : `餘式是 ${num(R)} → ${F} = ${num(R)}`,
         line: [`${F} =`, { slot: 'e' }, `= ${num(R)}`],

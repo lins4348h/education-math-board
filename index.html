@@ -5171,7 +5171,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
       let story;
       if (type === 'two') {
         const dx = pick(rng, [1, 2, -1, -2]), x2 = x1 + dx, y2 = y1 + m * dx;
-        if (Math.abs(m) === 1 && Math.abs(dx) === 1) return null;
+        if (Math.abs(m) === 1) return null; // 斜率 ±1 時分子分母對調還是一樣，誘答會變成對的
         steps.push(buildStep({
           key: 'slope', goal: '先用兩點求斜率',
           line: ['m =', { frac: [[{ slot: 'u' }], [{ slot: 'v' }]] }, '=', { slot: 'm' }],
@@ -5288,7 +5288,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
         line: [type === 'pt' ? 'd(P, L) =' : 'd(L₁, L₂) =', { frac: [['|', { slot: 'u' }, '|'], ['√(', { slot: 'v' }, ')']] }, '=', { slot: 'd' }],
         cards: [
           ...ucards,
-          { key: 'vv', text: `${pn(a)}² + ${b}²` }, { key: 'vn', text: `${num(a)} + ${b}`, trap: 'no_sq' },
+          { key: 'vv', text: `${pn(a)}² + ${b}²` }, a + b !== H && { key: 'vn', text: `${num(a)} + ${b}`, trap: 'no_sq' },
           { key: 'dd', text: ans },
           N < 0 && { key: 'dn', text: `−${ans}`, trap: 'no_abs' },
           noRoot !== ans && { key: 'dr', text: noRoot, trap: 'no_root' },
@@ -5356,7 +5356,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
           key: 'sub', goal: `把 x = ${num(r)} 代進 f(x)，負數要加括號`,
           line: [`${F} =`, { slot: 'e' }, '=', { slot: 'v' }],
           cards: [
-            { key: 'ee', text: subText(terms, r) }, { key: 'es', text: subText(terms, -r), trap: 'sign' },
+            { key: 'ee', text: subText(terms, r) }, flip !== R && { key: 'es', text: subText(terms, -r), trap: 'sign' },
             { key: 'vv', text: num(R) }, bad !== R && { key: 'vb', text: num(bad), trap: 'neg_pow' },
             flip !== R && flip !== bad && { key: 'vf', text: num(flip), trap: 'sign' },
           ],
@@ -5384,6 +5384,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
       const known = [[1, 3], [a, 2]];
       const subK = `${subText(known, r)} ${kt(r)} ${op(c)}`;
       const fx = lin([[1, 'x³'], [a, 'x²'], [1, 'kx'], [c, '']]);
+      if ((-r) ** 3 + a * r * r - k * r + c === R) return null; // 代錯成 −r 剛好也等於餘式時，誘答會變成對的
       const s2 = buildStep({
         key: 'sub', goal: type === 'fac' ? `${divisor(r)} 是因式 → ${F} = 0` : `餘式是 ${num(R)} → ${F} = ${num(R)}`,
         line: [`${F} =`, { slot: 'e' }, `= ${num(R)}`],

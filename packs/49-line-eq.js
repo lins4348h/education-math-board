@@ -22,7 +22,7 @@
       let story;
       if (type === 'two') {
         const dx = pick(rng, [1, 2, -1, -2]), x2 = x1 + dx, y2 = y1 + m * dx;
-        if (Math.abs(m) === 1 && Math.abs(dx) === 1) return null;
+        if (Math.abs(m) === 1) return null; // 斜率 ±1 時分子分母對調還是一樣，誘答會變成對的
         steps.push(buildStep({
           key: 'slope', goal: '先用兩點求斜率',
           line: ['m =', { frac: [[{ slot: 'u' }], [{ slot: 'v' }]] }, '=', { slot: 'm' }],

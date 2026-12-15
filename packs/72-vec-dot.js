@@ -1,0 +1,93 @@
+// 內容包：向量的內積（數B 第2冊 3-3）
+// a⃗ · b⃗ = x₁x₂ + y₁y₂（是一個數）；cos θ = [frac:a⃗ · b⃗|(|a⃗||b⃗|)]；垂直 ⇔ a⃗ · b⃗ = 0。
+// 誘答卡來自「x 乘 y 交叉乘」「cos 的正負號」「移項沒變號」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, nz, num, pn } = SB.tools;
+  const P = (x, y) => `(${num(x)}, ${num(y)})`;
+  const SQF = (m) => { let k = 1; for (let p = 2; p * p <= m; p++) while (m % (p * p) === 0) { m /= p * p; k *= p; } return [k, m]; };
+  const RT = (N) => { const [k, m] = SQF(N); return m === 1 ? String(k) : `${k === 1 ? '' : k}√${m}`; };
+  const SG = (n) => `${n < 0 ? '−' : '+'} ${Math.abs(n)}`;
+  const dotT = (a, b) => `${num(a[0])} × ${pn(b[0])} ${SG(a[1])} × ${pn(b[1])}`;
+  const crossT = (a, b) => `${num(a[0])} × ${pn(b[1])} ${SG(a[1])} × ${pn(b[0])}`;
+  const rot = (v, r) => [[v[0], v[1]], [-v[1], v[0]], [-v[0], -v[1]], [v[1], -v[0]]][r];
+
+  const pack = {
+    id: 'vec-dot', grade: '數B 第2冊', title: '向量的內積', unit: '3-3 向量的內積',
+    pitch: '內積 = x 乘 x 加 y 乘 y，算出來是一個數；cos θ = 內積 ÷ 兩個長度相乘；垂直時內積是 0。',
+    kinds: { cross: 'x 和 y 交叉相乘', sign: 'cos 的正負號（銳角、鈍角）錯', move_sign: '移項沒變號' },
+    stepLabels: { dot: '算內積', cos: '求 cos θ', ang: '求夾角', perp: '內積 = 0' },
+    make: makeWith('vec-dot', (rng) => {
+      const type = pick(rng, ['dot', 'angle', 'perp']);
+      if (type === 'dot') {
+        const a = [nz(rng, -6, 6), nz(rng, -6, 6)], b = [nz(rng, -6, 6), nz(rng, -6, 6)];
+        const d = a[0] * b[0] + a[1] * b[1], dx = a[0] * b[1] + a[1] * b[0];
+        if (d === dx) return null;
+        const s1 = buildStep({
+          key: 'dot', goal: 'x 分量乘 x 分量、y 分量乘 y 分量，再相加',
+          line: ['a⃗ · b⃗ =', { slot: 'u' }, '=', { slot: 'v' }],
+          cards: [{ key: 'uu', text: dotT(a, b) }, { key: 'ux', text: crossT(a, b), trap: 'cross' }, { key: 'vv', text: num(d) }, { key: 'vx', text: num(dx), trap: 'cross' }],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [
+            { when: { u: 'ux' }, kind: 'cross', fb: 'x 配 x、y 配 y，不是交叉乘。' },
+            { when: { v: 'vx' }, kind: 'cross', fb: `${dotT(a, b)} = ${num(d)}。` },
+          ],
+          hints: ['a⃗ · b⃗ = x₁x₂ + y₁y₂。', `${dotT(a, b)}。`, `= ${num(d)}。`],
+        }, rng);
+        return { stem: [], story: `a⃗ = ${P(...a)}、b⃗ = ${P(...b)}，求 a⃗ · b⃗。`, params: { type }, answer: { identity: true }, answerText: num(d), steps: [s1] };
+      }
+      if (type === 'angle') {
+        const [u, v, th] = pick(rng, [[[1, 0], [1, 1], 45], [[2, 1], [3, -1], 45], [[1, 2], [3, 1], 45], [[1, 3], [2, 1], 45], [[1, 0], [-1, 1], 135], [[3, 1], [1, 2], 45], [[1, 2], [-3, -1], 135], [[2, 1], [-3, 1], 135]]);
+        const r = rnd(rng, 0, 3), m = rnd(rng, 1, 2), n = rnd(rng, 1, 2), a = rot(u, r).map((t) => t * m), b = rot(v, r).map((t) => t * n);
+        const d = a[0] * b[0] + a[1] * b[1], dx = a[0] * b[1] + a[1] * b[0], A2 = a[0] ** 2 + a[1] ** 2, B2 = b[0] ** 2 + b[1] ** 2;
+        if (d === dx) return null;
+        const s1 = buildStep({
+          key: 'dot', goal: '先算內積',
+          line: ['a⃗ · b⃗ =', { slot: 'u' }, '=', { slot: 'v' }],
+          cards: [{ key: 'uu', text: dotT(a, b) }, { key: 'ux', text: crossT(a, b), trap: 'cross' }, { key: 'vv', text: num(d) }],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [{ when: { u: 'ux' }, kind: 'cross', fb: 'x 配 x、y 配 y。' }],
+          hints: ['x₁x₂ + y₁y₂。', `${dotT(a, b)}。`, `= ${num(d)}。`],
+        }, rng);
+        const cv = th === 45 ? '[frac:√2|2]' : '−[frac:√2|2]', cx = th === 45 ? '−[frac:√2|2]' : '[frac:√2|2]';
+        const s2 = buildStep({
+          key: 'cos', goal: `cos θ = 內積 ÷ (|a⃗| × |b⃗|)；|a⃗| = ${RT(A2)}、|b⃗| = ${RT(B2)}`,
+          line: ['cos θ =', { slot: 'u' }, '=', { slot: 'v' }],
+          cards: [{ key: 'uu', text: `[frac:${num(d)}|${RT(A2)} × ${RT(B2)}]` }, { key: 'vv', text: cv }, { key: 'vx', text: cx, trap: 'sign' }],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [{ when: { v: 'vx' }, kind: 'sign', fb: `內積是${d > 0 ? '正' : '負'}的，cos θ 也是${d > 0 ? '正' : '負'}的。` }],
+          hints: ['cos θ = [frac:a⃗ · b⃗|(|a⃗||b⃗|)]。', `[frac:${num(d)}|${RT(A2)} × ${RT(B2)}]。`, `= ${cv}。`],
+        }, rng);
+        const s3 = buildStep({
+          key: 'ang', goal: 'cos θ 是正的是銳角、負的是鈍角',
+          line: ['所以夾角 θ =', { slot: 'v' }],
+          cards: [{ key: 'vv', text: `${th}°` }, { key: 'vx', text: `${180 - th}°`, trap: 'sign' }],
+          accept: [{ v: 'vv' }],
+          diagnose: [{ when: { v: 'vx' }, kind: 'sign', fb: `cos ${180 - th}° = ${cx}，正負號不對。` }],
+          hints: ['cos 45° = [frac:√2|2]、cos 135° = −[frac:√2|2]。', `cos θ = ${cv}。`, `θ = ${th}°。`],
+        }, rng);
+        return { stem: [], story: `a⃗ = ${P(...a)}、b⃗ = ${P(...b)}，求 a⃗ 與 b⃗ 的夾角 θ。`, params: { type }, answer: { identity: true }, answerText: `θ = ${th}°`, steps: [s1, s2, s3] };
+      }
+      // perp：a⃗ = (a1, a2) ⊥ b⃗ = (k, b2)
+      const a1 = nz(rng, -5, 5), b2 = nz(rng, -6, 6), t = nz(rng, -4, 4), a2 = a1 * t, k = -a2 * b2 / a1;
+      if (Math.abs(a2) > 9 || Math.abs(t) === 1 || k === a2 * b2 / a1) return null;
+      const kt = a1 === 1 ? 'k' : a1 === -1 ? '−k' : `${num(a1)}k`;
+      const s1 = buildStep({
+        key: 'perp', goal: '垂直：內積 = 0',
+        line: [{ slot: 'u' }, '= 0，k =', { slot: 'v' }],
+        cards: [
+          { key: 'uu', text: `${kt} ${SG(a2)} × ${pn(b2)}` }, { key: 'ux', text: `${num(a1)} × ${pn(b2)} ${a2 === 1 ? '+ k' : a2 === -1 ? '− k' : SG(a2) + 'k'}`, trap: 'cross' },
+          { key: 'vv', text: num(k) }, { key: 'vx', text: num(-k), trap: 'move_sign' },
+        ],
+        accept: [{ u: 'uu', v: 'vv' }],
+        diagnose: [
+          { when: { u: 'ux' }, kind: 'cross', fb: 'x 配 x：k 要乘 a⃗ 的 x 分量。' },
+          { when: { v: 'vx' }, kind: 'move_sign', fb: `${num(a2 * b2)} 移到右邊要變號。` },
+        ],
+        hints: ['a⃗ ⊥ b⃗ ⇔ a⃗ · b⃗ = 0。', `${kt} ${SG(a2 * b2)} = 0。`, `k = ${num(k)}。`],
+      }, rng);
+      return { stem: [], story: `a⃗ = ${P(a1, a2)}、b⃗ = (k, ${num(b2)})，a⃗ ⊥ b⃗，求 k。`, params: { type }, answer: { vars: { k } }, answerText: `k = ${num(k)}`, steps: [s1] };
+    }),
+  };
+
+  SB.register(pack);
+})();

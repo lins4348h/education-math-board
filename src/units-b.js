@@ -45,37 +45,38 @@ window.SB_UNITS_B = [
   ] },
   { grade: '數B 第2冊', chapters: [
     { title: '1-1 角度的基本性質', items: [
-      { name: '度與弧度、扇形弧長與面積、同界角', fit: 'yes' },
+      { name: '度與弧度、扇形弧長與面積、同界角', fit: 'yes', id: 'rad-arc' },
     ] },
     { title: '1-2 銳角三角函數', items: [
-      { name: '特別角、已知一個求其他', fit: 'partial' },
+      { name: '特別角、已知一個求其他', fit: 'yes', id: 'trig-acute' },
     ] },
     { title: '1-3 任意角的三角函數', items: [
-      { name: '化成同界角、參考角求值', fit: 'partial' },
+      { name: '化成同界角、參考角求值', fit: 'yes', id: 'trig-any' },
     ] },
     { title: '1-4 正弦、餘弦函數的圖形', items: [
       { name: '函數圖形', fit: 'no', note: '要看圖' },
     ] },
     { title: '2-1 正弦定理與餘弦定理', items: [
-      { name: '正弦定理、餘弦定理、三角形面積', fit: 'yes' },
+      { name: '正弦定理、餘弦定理、三角形面積', fit: 'yes', id: 'tri-law' },
     ] },
     { title: '2-2 三角測量', items: [
-      { name: '直角三角形的測量', fit: 'partial' },
+      { name: '直角三角形的測量（仰角、俯角）', fit: 'yes', id: 'measure' },
+      { name: '前進後再測、方位角、立體測量', fit: 'no', note: '要看圖' },
     ] },
     { title: '3-1 向量的作圖', items: [
       { name: '向量的作圖', fit: 'no', note: '要作圖' },
     ] },
     { title: '3-2 向量的坐標表示', items: [
-      { name: '向量的坐標運算、平行、單位向量', fit: 'yes' },
+      { name: '向量的坐標運算、平行、單位向量', fit: 'yes', id: 'vec-coord' },
     ] },
     { title: '3-3 向量的內積', items: [
-      { name: '內積、夾角、垂直', fit: 'yes' },
+      { name: '內積、夾角、垂直', fit: 'yes', id: 'vec-dot' },
     ] },
     { title: '4-1 圓方程式', items: [
-      { name: '配方求圓心與半徑', fit: 'yes' },
+      { name: '配方求圓心與半徑、寫出標準式', fit: 'yes', id: 'circle-eq' },
     ] },
     { title: '4-2 圓與直線的關係', items: [
-      { name: '比較 d 與 r、弦長、切線段長', fit: 'yes' },
+      { name: '比較 d 與 r、弦長、切線段長', fit: 'yes', id: 'circle-line' },
     ] },
   ] },
   { grade: '數B 第3冊', chapters: [
@@ -143,7 +144,7 @@ window.SB_UNITS_B = [
     ] },
     { title: '3-3 統計量分析', items: [
       { name: '平均數、中位數、標準差、線性變換', fit: 'yes', id: 'stats' },
-      { name: '全距與四分位距', fit: 'partial', note: '還沒做' },
+      { name: '全距與四分位距', fit: 'yes', id: 'quartile', note: '沿用國中的內容包；8、10、12 筆時跟課本的百分位數算法結果相同' },
     ] },
   ] },
 ];

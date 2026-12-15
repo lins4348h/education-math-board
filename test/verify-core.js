@@ -4,11 +4,12 @@
   // ---------- 獨立求值器：+ − × ÷ 括號、隱含乘法、x y（數列另有 d、n、r，連比另有 k，線型函數另有 a、b）、圓周率 π、比例式 a : b = c : d、次方（^、²、³）、分數 (a)/(b)、根號 √ ----------
   // 數B 第2批（2026-12-14）加上：絕對值 |x − 3|、對數 log₂8／log 100（底數寫成下標，沒寫是 10）、坐標 (3, −2)（見 rel）
   // 數B 第3批：階乘 5!、排列 P(7, 3)、組合 C(8, 3)
+  // 數B 第4批：三角函數 sin 30°、cos 120°、tan 45°（角度一律用度；° 只是單位，照樣略過）
   const fact = (n) => { if (!Number.isInteger(n) || n < 0 || n > 170) throw new Error('階乘要是 0 以上的整數'); let v = 1; for (let i = 2; i <= n; i++) v *= i; return v; };
   const SUBS = '₀₁₂₃₄₅₆₇₈₉';
   function evaluate(src, env) {
     const s = src.replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/').replace(/²/g, '^2').replace(/³/g, '^3').replace(/°/g, ''); // 度數符號只是單位
-    const toks = s.match(/log[₀-₉]*|[PC](?=\()|\d+(?:\.\d+)?|[xydnrkab]|[-+*/()^√π|!,]/g) || [];
+    const toks = s.match(/sin|cos|tan|log[₀-₉]*|[PC](?=\()|\d+(?:\.\d+)?|[xydnrkab]|[-+*/()^√π|!,]/g) || [];
     if (toks.join('').replace(/log[₀-₉]*/g, '').length !== s.replace(/log[₀-₉]*/g, '').replace(/\s/g, '').length) throw new Error('有看不懂的字');
     let i = 0;
     const peek = () => toks[i];
@@ -23,7 +24,7 @@
       for (;;) {
         const t = peek();
         if (t === '*' || t === '/') { next(); const r = unary(); v = t === '*' ? v * r : v / r; }
-        else if (t !== undefined && (/^[\d.]+$|^[xydnrkab]$|^log|^[PC]$/.test(t) || t === '(' || t === '√' || t === 'π')) v *= power();
+        else if (t !== undefined && (/^[\d.]+$|^[xydnrkab]$|^log|^[PC]$|^(?:sin|cos|tan)$/.test(t) || t === '(' || t === '√' || t === 'π')) v *= power();
         else return v;
       }
     }
@@ -43,6 +44,11 @@
       if (t === '(') { const v = expr(); if (next() !== ')') throw new Error('括號不成對'); return v; }
       if (t === '√') { const v = atom(); if (v < 0) throw new Error('根號裡是負數'); return Math.sqrt(v); } // √12、√(a+b)；2√3 是隱含乘法
       if (t === 'π') return Math.PI;
+      if (t === 'sin' || t === 'cos' || t === 'tan') { // 角度用度：sin 30° = sin 30
+        const r = power() * Math.PI / 180;
+        if (t === 'tan' && Math.abs(Math.cos(r)) < 1e-12) throw new Error('tan 90° 沒有定義');
+        return t === 'sin' ? Math.sin(r) : t === 'cos' ? Math.cos(r) : Math.tan(r);
+      }
       if (t === 'P' || t === 'C') { // P(n, k) = n!/(n−k)!、C(n, k) = n!/(k!(n−k)!)
         if (next() !== '(') throw new Error('P、C 後面要接括號');
         const n = expr(); if (next() !== ',') throw new Error('P(n, k) 要有逗號');
@@ -81,7 +87,7 @@
 
   // 找出可以求值的等式（或不等式）片段（中文說明、編號會被略過）
   // 含 ± 的片段（x = 3 ± √5、x + 2 = ±3）只在「兩個解」的題目求值：+ 和 − 各自要對其中一個解成立，合起來要涵蓋每一個解
-  const MATH = /^(?:[0-9xydnrkabπ:°+\-−×÷()\s=./^²³<>≤≥√±|,₀-₉!]|log|[PC]\()+$/;
+  const MATH = /^(?:[0-9xydnrkabπ:°+\-−×÷()\s=./^²³<>≤≥√±|,₀-₉!]|log|sin|cos|tan|[PC]\()+$/;
   // 一個片段的前處理：去掉編號、「設…」、開頭的名稱；回傳可求值的片段，或 null
   function cleanSeg(seg) {
     seg = seg.replace(/^[\s①②③④′]+/, '').replace(/^設.*/, '').trim();
@@ -151,7 +157,7 @@
   // 回傳 true／false（是否成立），或 null（沒有可求值的片段）
   // any = true：兩個解的方程式，每個片段只要對其中一個解成立（例如「x − 3 = 0 或 x + 5 = 0」）
   // a、b 只在答案有給值時才當未知數（線型函數 y = ax + b）；其他時候「a = 2」這類片段略過
-  const abOK = (seg, envs) => !/[ab]/.test(seg) || envs.every((e) => e.a !== undefined && e.b !== undefined);
+  const abOK = (seg, envs) => !/[ab]/.test(seg.replace(/tan/g, '')) || envs.every((e) => e.a !== undefined && e.b !== undefined);
   function holds(text, envs, any) {
     text = withNames(text, envs);
     const segs = segments(text).filter((seg) => (any || !seg.includes('±')) && abOK(seg, envs));
@@ -188,7 +194,7 @@
       const raw = c.split('或');
       const segs = raw.map(cleanSeg);
       if (segs.some((g) => !g)) continue; // 有一段不能求值：整句略過
-      if (segs.some((g) => g.includes('±') || /[ab]/.test(g))) continue;
+      if (segs.some((g) => g.includes('±') || /[ab]/.test(g.replace(/tan/g, '')))) continue;
       clauses.push(segs);
     }
     if (!clauses.length) return null;

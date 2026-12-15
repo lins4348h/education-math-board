@@ -6719,6 +6719,918 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
   SB.register(pack);
 })();
 
+// ---- packs/66-rad-arc.js ----
+// 內容包：度與弧度、扇形弧長與面積、同界角（數B 第2冊 1-1）
+// 度換弧度乘 [frac:π|180]、弧度換度乘 [frac:180|π]；弧長 s = rθ、面積 = [frac:1|2]rs（θ 要用弧度）；同界角差 360° 的整數倍。
+// 誘答卡來自「換算的分數上下顛倒」「忘了 π」「直接用度數算弧長」「面積忘了乘 [frac:1|2]」「減的圈數不對」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, gcd, num } = SB.tools;
+  const RAD = (k, m) => { const g = gcd(k, m); k /= g; m /= g; const top = k === 1 ? 'π' : `${k}π`; return m === 1 ? top : `[frac:${top}|${m}]`; }; // kπ/m
+  const Qf = (k, m) => { const g = gcd(k, m); k /= g; m /= g; return m === 1 ? String(k) : `[frac:${k}|${m}]`; };
+
+  const pack = {
+    id: 'rad-arc', grade: '數B 第2冊', title: '弧度、扇形、同界角', unit: '1-1 角度的基本性質',
+    pitch: '度換弧度乘 π/180，弧度換度乘 180/π；弧長 = 半徑 × 弧度、面積 = 1/2 × 半徑 × 弧長；同界角差 360° 的整數倍。',
+    kinds: { flip: '換算用的分數上下顛倒', no_pi: '忘了寫 π', deg_in: '弧長直接用度數算', no_half: '扇形面積忘了乘 1/2', not_min: '減的圈數不對' },
+    stepLabels: { conv: '換算', arc: '弧長', area: '面積', cot: '減掉整圈' },
+    make: makeWith('rad-arc', (rng) => {
+      const type = pick(rng, ['deg', 'rad', 'arc', 'cot']);
+      if (type === 'deg') {
+        const t = pick(rng, [30, 45, 60, 90, 120, 135, 150, 180, 210, 225, 240, 270, 300, 315, 330, 360, 15, 18, 36, 72]);
+        const s1 = buildStep({
+          key: 'conv', goal: `${t}° 換成弧度：乘上 [frac:π|180]`,
+          line: [`${t} ×`, { slot: 'f' }, '=', { slot: 'v' }],
+          cards: [
+            { key: 'ff', text: '[frac:π|180]' }, { key: 'fx', text: '[frac:180|π]', trap: 'flip' },
+            { key: 'vv', text: RAD(t, 180) }, { key: 'vn', text: Qf(t, 180), trap: 'no_pi' },
+          ],
+          accept: [{ f: 'ff', v: 'vv' }],
+          diagnose: [
+            { when: { f: 'fx' }, kind: 'flip', fb: '180° = π，所以 1° = [frac:π|180]。度換弧度是乘 [frac:π|180]。' },
+            { when: { v: 'vn' }, kind: 'no_pi', fb: `${t} × [frac:π|180]，π 要留下來：${RAD(t, 180)}。` },
+          ],
+          hints: ['180° = π。', `${t} × [frac:π|180]，約分。`, `= ${RAD(t, 180)}。`],
+        }, rng);
+        return { stem: [], story: `把 ${t}° 換成弧度。`, params: { type }, answer: { identity: true }, answerText: RAD(t, 180), steps: [s1] };
+      }
+      if (type === 'rad') {
+        const t = pick(rng, [30, 45, 60, 90, 120, 135, 150, 180, 210, 240, 270, 300, 330, 36, 72]), R = RAD(t, 180);
+        const s1 = buildStep({
+          key: 'conv', goal: '弧度換成度：乘上 [frac:180|π]',
+          line: [`${R} ×`, { slot: 'f' }, '=', { slot: 'v' }],
+          cards: [{ key: 'ff', text: '[frac:180|π]' }, { key: 'fx', text: '[frac:π|180]', trap: 'flip' }, { key: 'vv', text: `${t}°` }],
+          accept: [{ f: 'ff', v: 'vv' }],
+          diagnose: [{ when: { f: 'fx' }, kind: 'flip', fb: 'π = 180°，弧度換成度是乘 [frac:180|π]，π 才會消掉。' }],
+          hints: ['π = 180°。', `${R} × [frac:180|π]。`, `= ${t}°。`],
+        }, rng);
+        return { stem: [], story: `把 ${R} 換成度。`, params: { type }, answer: { identity: true }, answerText: `${t}°`, steps: [s1] };
+      }
+      if (type === 'arc') {
+        const r = rnd(rng, 2, 12), t = pick(rng, [30, 45, 60, 90, 120, 135, 150]), rad = RAD(t, 180), sT = RAD(r * t, 180);
+        const s1 = buildStep({
+          key: 'arc', goal: `弧長 = 半徑 × 圓心角（弧度）；${t}° = ${rad}`,
+          line: ['弧長 =', { slot: 'u' }, '=', { slot: 'v' }],
+          cards: [
+            { key: 'uu', text: `${r} × ${rad}` }, { key: 'ud', text: `${r} × ${t}`, trap: 'deg_in' },
+            { key: 'vv', text: sT }, { key: 'vd', text: String(r * t), trap: 'deg_in' },
+          ],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [
+            { when: { u: 'ud' }, kind: 'deg_in', fb: `弧長公式的角要用弧度：${t}° = ${rad}。` },
+            { when: { v: 'vd' }, kind: 'deg_in', fb: `${r} × ${rad}，角要先換成弧度。` },
+          ],
+          hints: ['s = rθ，θ 用弧度。', `${t}° = ${rad}。`, `${r} × ${rad} = ${sT}。`],
+        }, rng);
+        const A = RAD(r * r * t, 360), A2 = RAD(r * r * t, 180);
+        const s2 = buildStep({
+          key: 'area', goal: '扇形面積 = [frac:1|2] × 半徑 × 弧長',
+          line: ['面積 =', { slot: 'u' }, '=', { slot: 'v' }],
+          cards: [
+            { key: 'uu', text: `[frac:1|2] × ${r} × ${sT}` }, { key: 'un', text: `${r} × ${sT}`, trap: 'no_half' },
+            { key: 'vv', text: A }, { key: 'vn', text: A2, trap: 'no_half' },
+          ],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [
+            { when: { u: 'un' }, kind: 'no_half', fb: '扇形面積是 [frac:1|2] × r × s，像三角形一樣要乘 [frac:1|2]。' },
+            { when: { v: 'vn' }, kind: 'no_half', fb: `${r} × ${sT} 還要乘 [frac:1|2]。` },
+          ],
+          hints: ['面積 = [frac:1|2]rs。', `[frac:1|2] × ${r} × ${sT}。`, `= ${A}。`],
+        }, rng);
+        return { stem: [], story: `扇形的半徑是 ${r}，圓心角是 ${t}°，求弧長和面積。`, params: { type }, answer: { identity: true }, answerText: `弧長 ${sT}，面積 ${A}`, steps: [s1, s2] };
+      }
+      // cot：最小正同界角
+      const base = rnd(rng, 1, 359), k = rnd(rng, 1, 4), neg = rng() < 0.4;
+      const th = neg ? base - 360 * k : base + 360 * k;
+      if (Math.abs(th) > 1500) return null;
+      const kx = k >= 2 ? k - 1 : k + 1, vx = neg ? th + 360 * kx : th - 360 * kx;
+      const s1 = buildStep({
+        key: 'cot', goal: neg ? '負角加上整圈，加到落在 0°～360° 之間' : '減掉整圈，減到落在 0°～360° 之間',
+        line: [`${num(th)}° ${neg ? '+' : '−'} 360° ×`, { slot: 'k' }, '=', { slot: 'v' }],
+        cards: [
+          { key: 'kk', text: String(k) }, { key: 'kx', text: String(kx), trap: 'not_min' },
+          { key: 'vv', text: `${base}°` }, { key: 'vx', text: `${num(vx)}°`, trap: 'not_min' },
+        ],
+        accept: [{ k: 'kk', v: 'vv' }],
+        diagnose: [
+          { when: { k: 'kx' }, kind: 'not_min', fb: `${neg ? '加' : '減'} ${kx} 圈得到 ${num(vx)}°，不在 0°～360° 之間。` },
+          { when: { v: 'vx' }, kind: 'not_min', fb: `最小正同界角要在 0°～360° 之間，${num(vx)}° 不是。` },
+        ],
+        hints: [`${num(th)} ÷ 360 大約是幾圈？`, `${neg ? '加' : '減'} ${k} 圈。`, `${num(th)}° ${neg ? '+' : '−'} ${360 * k}° = ${base}°。`],
+      }, rng);
+      return { stem: [], story: `求 ${num(th)}° 的最小正同界角。`, params: { type }, answer: { identity: true }, answerText: `${base}°`, steps: [s1] };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/67-trig-acute.js ----
+// 內容包：特別角的三角函數值、已知一個求其他（數B 第2冊 1-2）
+// sin 30° = [frac:1|2]、sin 45° = [frac:√2|2]、sin 60° = [frac:√3|2]，cos 是反過來；tan = sin ÷ cos。
+// 已知一個：畫直角三角形，用畢氏定理求第三邊，再照定義（對邊、鄰邊、斜邊）寫出其他的。
+// 誘答卡來自「30° 和 60° 的值記反」「畢氏定理平方沒相減（相加）」「對邊、鄰邊弄反」。
+(function () {
+  const { buildStep, makeWith, pick, shuffle } = SB.tools;
+  // 精確值：一項 q × √m（q 是分數、m 沒有平方因數），特別角的三角函數值都是這種形式
+  const gcdN = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+  const fr = (n, d) => { if (d < 0) { n = -n; d = -d; } const g = gcdN(n, d); return [n / g, d / g]; };
+  const SQF = (m) => { let k = 1; for (let p = 2; p * p <= m; p++) while (m % (p * p) === 0) { m /= p * p; k *= p; } return [k, m]; };
+  const T = (n, d = 1, m = 1) => { const [k, s] = SQF(m); return { q: fr(n * k, d), m: n ? s : 1 }; };
+  const mul = (A, B) => { const [k, s] = SQF(A.m * B.m); return T(A.q[0] * B.q[0] * k, A.q[1] * B.q[1], s); };
+  const inv = (A) => T(A.q[1], A.q[0] * A.m, A.m);
+  const add = (A, B) => (!A.q[0] ? B : !B.q[0] ? A : A.m === B.m ? T(A.q[0] * B.q[1] + B.q[0] * A.q[1], A.q[1] * B.q[1], A.m) : null);
+  const val = (A) => (A.q[0] / A.q[1]) * Math.sqrt(A.m);
+  const txt = (A) => {
+    const [n, d] = A.q; if (!n) return '0';
+    const sg = n < 0 ? '−' : '', a = Math.abs(n), top = A.m === 1 ? String(a) : `${a === 1 ? '' : a}√${A.m}`;
+    return d === 1 ? sg + top : `${sg}[frac:${top}|${d}]`;
+  };
+  // 0°～180° 的 sin、cos、tan（特別角）
+  const SIN0 = { 0: T(0), 30: T(1, 2), 45: T(1, 2, 2), 60: T(1, 2, 3), 90: T(1) };
+  const SIN = (d) => SIN0[d <= 90 ? d : 180 - d];
+  const COS = (d) => (d <= 90 ? SIN0[90 - d] : mul(T(-1), SIN0[d - 90]));
+  const TAN = (d) => mul(SIN(d), inv(COS(d)));
+  const FN = { sin: SIN, cos: COS, tan: TAN };
+  const SW = { 30: 60, 60: 30, 45: 45 };
+  const CT = (c) => (c === 1 ? '' : String(c));
+
+  const pack = {
+    id: 'trig-acute', grade: '數B 第2冊', title: '特別角、已知一個求其他', unit: '1-2 銳角三角函數',
+    pitch: 'sin 30°、45°、60° 是 1/2、√2/2、√3/2，cos 反過來；已知一個三角函數，畫直角三角形用畢氏定理求第三邊。',
+    kinds: { swap: '30° 和 60° 的值記反', pyth_add: '畢氏定理用錯（該相減卻相加）', ratio_swap: '對邊、鄰邊弄反' },
+    stepLabels: { sub: '代入特別角的值', side: '求第三邊', ratio: '照定義寫出來' },
+    make: makeWith('trig-acute', (rng) => {
+      const type = pick(rng, ['special', 'special', 'other']);
+      if (type === 'special') {
+        const form = pick(rng, ['sum', 'prod', 'sq']);
+        const f1 = pick(rng, ['sin', 'cos', 'tan']), f2 = pick(rng, ['sin', 'cos', 'tan']), A = pick(rng, [30, 45, 60]), B = pick(rng, [30, 45, 60]);
+        const c1 = form === 'sq' ? 1 : pick(rng, [1, 1, 2, 3, 4]), c2 = form === 'sum' ? pick(rng, [1, 1, 2]) : 1, sg = pick(rng, ['+', '−']);
+        if (A === 45 && B === 45) return null;
+        const V = (f, d, sw) => FN[f](sw ? SW[d] : d);
+        const calc = (sw) => {
+          const a = V(f1, A, sw), b = V(f2, B, sw);
+          if (form === 'sum') return add(mul(T(c1), a), mul(T(sg === '+' ? c2 : -c2), b));
+          if (form === 'prod') return mul(T(c1), mul(a, b));
+          return add(mul(a, a), mul(b, b));
+        };
+        const num1 = (sw) => { const a = val(V(f1, A, sw)), b = val(V(f2, B, sw)); return form === 'sum' ? c1 * a + (sg === '+' ? c2 : -c2) * b : form === 'prod' ? c1 * a * b : a * a + b * b; };
+        const R = calc(false);
+        if (!R || Math.abs(num1(false) - num1(true)) < 1e-9) return null;
+        const W = (f, d, sw) => txt(V(f, d, sw));
+        const cm = (c) => (c > 1 ? `${c} × ` : '');
+        const sub = (sw) => (form === 'sum' ? `${cm(c1)}${W(f1, A, sw)} ${sg} ${cm(c2)}${W(f2, B, sw)}`
+          : form === 'prod' ? `${cm(c1)}${W(f1, A, sw)} × ${W(f2, B, sw)}` : `(${W(f1, A, sw)})² + (${W(f2, B, sw)})²`);
+        const ex = form === 'sum' ? `${CT(c1)}${f1} ${A}° ${sg} ${CT(c2)}${f2} ${B}°` : form === 'prod' ? `${CT(c1)}${f1} ${A}° × ${f2} ${B}°` : `(${f1} ${A}°)² + (${f2} ${B}°)²`;
+        const R2 = calc(true);
+        const s1 = buildStep({
+          key: 'sub', goal: 'sin 30° = [frac:1|2]、sin 45° = [frac:√2|2]、sin 60° = [frac:√3|2]；cos 反過來；tan = sin ÷ cos',
+          line: [`${ex} =`, { slot: 'u' }, '=', { slot: 'v' }],
+          cards: [
+            { key: 'uu', text: sub(false) }, { key: 'us', text: sub(true), trap: 'swap' },
+            { key: 'vv', text: txt(R) }, R2 && txt(R2) !== txt(R) && { key: 'vs', text: txt(R2), trap: 'swap' },
+          ],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [
+            { when: { u: 'us' }, kind: 'swap', fb: 'sin 30° = [frac:1|2]、sin 60° = [frac:√3|2]；cos 30° = [frac:√3|2]、cos 60° = [frac:1|2]，30° 和 60° 不要記反。' },
+            { when: { v: 'vs' }, kind: 'swap', fb: '這是把 30° 和 60° 的值記反後算出來的。' },
+          ],
+          hints: ['先把每個三角函數換成數值。', `${sub(false)}。`, `= ${txt(R)}。`],
+        }, rng);
+        return { stem: [ex], task: '計算', params: { type }, answer: { identity: true }, answerText: txt(R), steps: [s1] };
+      }
+
+      // other：已知一個三角函數（銳角），求另一個
+      let [o, a, h] = pick(rng, [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [20, 21, 29]]);
+      if (rng() < 0.5) [o, a] = [a, o];
+      const [f, g] = shuffle(rng, ['sin', 'cos', 'tan']).slice(0, 2);
+      const R = { sin: [o, h], cos: [a, h], tan: [o, a] }, given = R[f], want = R[g];
+      const wrong = { sin: [a, h], cos: [o, h], tan: [a, o] }[g];
+      let s1;
+      if (f === 'tan') {
+        s1 = buildStep({
+          key: 'side', goal: `tan θ = [frac:${o}|${a}]：對邊 ${o}、鄰邊 ${a}，求斜邊`,
+          line: ['斜邊 =', { slot: 'u' }, '=', { slot: 'v' }],
+          cards: [{ key: 'uu', text: `√(${o}² + ${a}²)` }, { key: 'ux', text: `${o} + ${a}`, trap: 'pyth_add' }, { key: 'vv', text: String(h) }],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [{ when: { u: 'ux' }, kind: 'pyth_add', fb: '畢氏定理：斜邊² = 兩股的平方和，不是兩邊直接相加。' }],
+          hints: ['斜邊² = 對邊² + 鄰邊²。', `√(${o}² + ${a}²)。`, `= ${h}。`],
+        }, rng);
+      } else {
+        const k = f === 'sin' ? o : a, other = f === 'sin' ? a : o;
+        s1 = buildStep({
+          key: 'side', goal: `${f} θ = [frac:${k}|${h}]：${f === 'sin' ? '對邊' : '鄰邊'} ${k}、斜邊 ${h}，求另一股`,
+          line: ['另一股 =', { slot: 'u' }, '=', { slot: 'v' }],
+          cards: [{ key: 'uu', text: `√(${h}² − ${k}²)` }, { key: 'ux', text: `√(${h}² + ${k}²)`, trap: 'pyth_add' }, { key: 'vv', text: String(other) }],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [{ when: { u: 'ux' }, kind: 'pyth_add', fb: '求股要用斜邊² 減掉另一股²。' }],
+          hints: ['斜邊² = 兩股的平方和。', `√(${h}² − ${k}²)。`, `= ${other}。`],
+        }, rng);
+      }
+      const DEF = { sin: '對邊 ÷ 斜邊', cos: '鄰邊 ÷ 斜邊', tan: '對邊 ÷ 鄰邊' };
+      const s2 = buildStep({
+        key: 'ratio', goal: `${g} θ = ${DEF[g]}`,
+        line: [`${g} θ =`, { slot: 'v' }],
+        cards: [{ key: 'vv', text: `[frac:${want[0]}|${want[1]}]` }, { key: 'vx', text: `[frac:${wrong[0]}|${wrong[1]}]`, trap: 'ratio_swap' }],
+        accept: [{ v: 'vv' }],
+        diagnose: [{ when: { v: 'vx' }, kind: 'ratio_swap', fb: `${g} θ = ${DEF[g]}，對邊是 ${o}、鄰邊是 ${a}、斜邊是 ${h}。` }],
+        hints: [`${g} θ = ${DEF[g]}。`, `對邊 ${o}、鄰邊 ${a}、斜邊 ${h}。`, `${g} θ = [frac:${want[0]}|${want[1]}]。`],
+      }, rng);
+      return {
+        stem: [], story: `θ 是銳角，${f} θ = [frac:${given[0]}|${given[1]}]，求 ${g} θ。`,
+        params: { type }, answer: { identity: true, names: { 'sin θ': o / h, 'cos θ': a / h, 'tan θ': o / a } }, answerText: `[frac:${want[0]}|${want[1]}]`, steps: [s1, s2],
+      };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/68-trig-any.js ----
+// 內容包：任意角的三角函數（數B 第2冊 1-3）
+// 先減掉整圈化成 0°～360°；再看象限決定正負（第一象限全正、二 sin 正、三 tan 正、四 cos 正），用參考角求值。
+// 誘答卡來自「參考角減錯」「正負號錯」「30° 和 60° 的值記反」「減的圈數不對」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, num } = SB.tools;
+  // 精確值：一項 q × √m（q 是分數、m 沒有平方因數），特別角的三角函數值都是這種形式
+  const gcdN = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+  const fr = (n, d) => { if (d < 0) { n = -n; d = -d; } const g = gcdN(n, d); return [n / g, d / g]; };
+  const SQF = (m) => { let k = 1; for (let p = 2; p * p <= m; p++) while (m % (p * p) === 0) { m /= p * p; k *= p; } return [k, m]; };
+  const T = (n, d = 1, m = 1) => { const [k, s] = SQF(m); return { q: fr(n * k, d), m: n ? s : 1 }; };
+  const mul = (A, B) => { const [k, s] = SQF(A.m * B.m); return T(A.q[0] * B.q[0] * k, A.q[1] * B.q[1], s); };
+  const inv = (A) => T(A.q[1], A.q[0] * A.m, A.m);
+  const add = (A, B) => (!A.q[0] ? B : !B.q[0] ? A : A.m === B.m ? T(A.q[0] * B.q[1] + B.q[0] * A.q[1], A.q[1] * B.q[1], A.m) : null);
+  const val = (A) => (A.q[0] / A.q[1]) * Math.sqrt(A.m);
+  const txt = (A) => {
+    const [n, d] = A.q; if (!n) return '0';
+    const sg = n < 0 ? '−' : '', a = Math.abs(n), top = A.m === 1 ? String(a) : `${a === 1 ? '' : a}√${A.m}`;
+    return d === 1 ? sg + top : `${sg}[frac:${top}|${d}]`;
+  };
+  // 0°～180° 的 sin、cos、tan（特別角）
+  const SIN0 = { 0: T(0), 30: T(1, 2), 45: T(1, 2, 2), 60: T(1, 2, 3), 90: T(1) };
+  const SIN = (d) => SIN0[d <= 90 ? d : 180 - d];
+  const COS = (d) => (d <= 90 ? SIN0[90 - d] : mul(T(-1), SIN0[d - 90]));
+  const TAN = (d) => mul(SIN(d), inv(COS(d)));
+  const FN = { sin: SIN, cos: COS, tan: TAN };
+  const SG = { 1: { sin: 1, cos: 1, tan: 1 }, 2: { sin: 1, cos: -1, tan: -1 }, 3: { sin: -1, cos: -1, tan: 1 }, 4: { sin: -1, cos: 1, tan: -1 } };
+  const quad = (t) => (t < 90 ? 1 : t < 180 ? 2 : t < 270 ? 3 : 4);
+  const refOf = (t) => [t, 180 - t, t - 180, 360 - t][quad(t) - 1];
+  const sv = (f, t) => { const s = SG[quad(t)][f]; return s < 0 ? mul(T(-1), FN[f](refOf(t))) : FN[f](refOf(t)); };
+  const SW = { 30: 60, 60: 30, 45: 45 };
+
+  const pack = {
+    id: 'trig-any', grade: '數B 第2冊', title: '任意角的三角函數', unit: '1-3 任意角的三角函數',
+    pitch: '先化成 0°～360°，再看象限決定正負：一全、二 sin、三 tan、四 cos 是正的；數值用參考角（和 x 軸的夾角）。',
+    kinds: { ref_wrong: '參考角算錯', sign: '正負號錯', swap: '30° 和 60° 的值記反', not_min: '減的圈數不對' },
+    stepLabels: { ref: '參考角', sign: '決定正負', val: '求值', cot: '化成 0°～360°' },
+    make: makeWith('trig-any', (rng) => {
+      const type = pick(rng, ['ref', 'ref', 'cot']);
+      const f = pick(rng, ['sin', 'cos', 'tan']);
+      if (type === 'ref') {
+        const q = pick(rng, [2, 3, 4]), r = pick(rng, [30, 45, 60]), t = [0, 0, 180 - r, 180 + r, 360 - r][q], s = SG[q][f];
+        const E = { 2: [`180° − ${t}°`, `${t}° − 180°`], 3: [`${t}° − 180°`, `180° − ${t}°`], 4: [`360° − ${t}°`, `${t}° − 180°`] }[q];
+        const s1 = buildStep({
+          key: 'ref', goal: `${t}° 在第${'一二三四'[q - 1]}象限；參考角是它和 x 軸的夾角`,
+          line: [{ slot: 'e' }, '=', { slot: 'r' }],
+          cards: [{ key: 'ee', text: E[0] }, { key: 'ex', text: E[1], trap: 'ref_wrong' }, { key: 'rr', text: `${r}°` }],
+          accept: [{ e: 'ee', r: 'rr' }],
+          diagnose: [{ when: { e: 'ex' }, kind: 'ref_wrong', fb: `參考角要是 0°～90° 的正角，第${'一二三四'[q - 1]}象限用 ${E[0]}。` }],
+          hints: [`${t}° 在第${'一二三四'[q - 1]}象限。`, `和 x 軸的夾角：${E[0]}。`, `參考角 ${r}°。`],
+        }, rng);
+        const P = (sg) => `${sg < 0 ? '−' : ''}${f} ${r}°`;
+        const s2 = buildStep({
+          key: 'sign', goal: '一全、二 sin、三 tan、四 cos 是正的',
+          line: [`${f} ${t}° =`, { slot: 'g' }],
+          cards: [{ key: 'gg', text: P(s) }, { key: 'gx', text: P(-s), trap: 'sign' }],
+          accept: [{ g: 'gg' }],
+          diagnose: [{ when: { g: 'gx' }, kind: 'sign', fb: `第${'一二三四'[q - 1]}象限的 ${f} 是${s > 0 ? '正' : '負'}的。` }],
+          hints: ['一全、二 sin、三 tan、四 cos。', `第${'一二三四'[q - 1]}象限，${f} 是${s > 0 ? '正' : '負'}的。`, `${P(s)}。`],
+        }, rng);
+        const V = sv(f, t), Vx = r === 45 ? mul(T(-1), V) : (s < 0 ? mul(T(-1), FN[f](SW[r])) : FN[f](SW[r]));
+        const s3 = buildStep({
+          key: 'val', goal: '代入特別角的值',
+          line: [`${P(s)} =`, { slot: 'v' }],
+          cards: [{ key: 'vv', text: txt(V) }, { key: 'vx', text: txt(Vx), trap: r === 45 ? 'sign' : 'swap' }],
+          accept: [{ v: 'vv' }],
+          diagnose: [{ when: { v: 'vx' }, kind: r === 45 ? 'sign' : 'swap', fb: r === 45 ? '前面的正負號要保留。' : '30° 和 60° 的值不要記反。' }],
+          hints: [`${f} ${r}° = ${txt(FN[f](r))}。`, `前面是${s > 0 ? '正' : '負'}號。`, `= ${txt(V)}。`],
+        }, rng);
+        return { stem: [`${f} ${t}°`], task: '計算', params: { type }, answer: { identity: true }, answerText: txt(V), steps: [s1, s2, s3] };
+      }
+      const base = pick(rng, [30, 45, 60, 120, 135, 150, 210, 225, 240, 300, 315, 330]), k = rnd(rng, 1, 3), t = base + 360 * k;
+      if (f === 'tan' && (base === 90 || base === 270)) return null;
+      const kx = k >= 2 ? k - 1 : k + 1;
+      const s1 = buildStep({
+        key: 'cot', goal: '減掉整圈，化成 0°～360° 的同界角',
+        line: [`${t}° − 360° ×`, { slot: 'k' }, '=', { slot: 'b' }],
+        cards: [{ key: 'kk', text: String(k) }, { key: 'kx', text: String(kx), trap: 'not_min' }, { key: 'bb', text: `${base}°` }],
+        accept: [{ k: 'kk', b: 'bb' }],
+        diagnose: [{ when: { k: 'kx' }, kind: 'not_min', fb: `減 ${kx} 圈得到 ${num(t - 360 * kx)}°，不在 0°～360° 之間。` }],
+        hints: [`${t} ÷ 360 大約是幾圈？`, `減 ${k} 圈。`, `${t}° − ${360 * k}° = ${base}°。`],
+      }, rng);
+      const V = sv(f, base), Vx = mul(T(-1), V);
+      const s2 = buildStep({
+        key: 'val', goal: `同界角的三角函數值一樣；${base}° 在第${'一二三四'[quad(base) - 1]}象限，參考角 ${refOf(base)}°`,
+        line: [`${f} ${t}° = ${f} ${base}° =`, { slot: 'v' }],
+        cards: [{ key: 'vv', text: txt(V) }, { key: 'vx', text: txt(Vx), trap: 'sign' }],
+        accept: [{ v: 'vv' }],
+        diagnose: [{ when: { v: 'vx' }, kind: 'sign', fb: `第${'一二三四'[quad(base) - 1]}象限的 ${f} 是${val(V) > 0 ? '正' : '負'}的。` }],
+        hints: ['一全、二 sin、三 tan、四 cos。', `參考角 ${refOf(base)}°，${f} ${refOf(base)}° = ${txt(FN[f](refOf(base)))}。`, `= ${txt(V)}。`],
+      }, rng);
+      return { stem: [`${f} ${t}°`], task: '計算', params: { type }, answer: { identity: true }, answerText: txt(V), steps: [s1, s2] };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/69-tri-law.js ----
+// 內容包：正弦定理、餘弦定理、三角形面積（數B 第2冊 2-1）
+// 面積 = [frac:1|2]ab sin C；[frac:a|sin A] = [frac:b|sin B]；c² = a² + b² − 2ab cos C；cos C = [frac:a² + b² − c²|2ab]。
+// 誘答卡來自「面積忘了乘 1/2」「用 cos 算面積」「正弦定理的角放錯」「餘弦定理漏了 − 2ab cos C」「忘了開根號」「cos 的正負號錯」。
+(function () {
+  const { buildStep, makeWith, rnd, pick } = SB.tools;
+  // 精確值：一項 q × √m（q 是分數、m 沒有平方因數），特別角的三角函數值都是這種形式
+  const gcdN = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+  const fr = (n, d) => { if (d < 0) { n = -n; d = -d; } const g = gcdN(n, d); return [n / g, d / g]; };
+  const SQF = (m) => { let k = 1; for (let p = 2; p * p <= m; p++) while (m % (p * p) === 0) { m /= p * p; k *= p; } return [k, m]; };
+  const T = (n, d = 1, m = 1) => { const [k, s] = SQF(m); return { q: fr(n * k, d), m: n ? s : 1 }; };
+  const mul = (A, B) => { const [k, s] = SQF(A.m * B.m); return T(A.q[0] * B.q[0] * k, A.q[1] * B.q[1], s); };
+  const inv = (A) => T(A.q[1], A.q[0] * A.m, A.m);
+  const add = (A, B) => (!A.q[0] ? B : !B.q[0] ? A : A.m === B.m ? T(A.q[0] * B.q[1] + B.q[0] * A.q[1], A.q[1] * B.q[1], A.m) : null);
+  const val = (A) => (A.q[0] / A.q[1]) * Math.sqrt(A.m);
+  const txt = (A) => {
+    const [n, d] = A.q; if (!n) return '0';
+    const sg = n < 0 ? '−' : '', a = Math.abs(n), top = A.m === 1 ? String(a) : `${a === 1 ? '' : a}√${A.m}`;
+    return d === 1 ? sg + top : `${sg}[frac:${top}|${d}]`;
+  };
+  // 0°～180° 的 sin、cos、tan（特別角）
+  const SIN0 = { 0: T(0), 30: T(1, 2), 45: T(1, 2, 2), 60: T(1, 2, 3), 90: T(1) };
+  const SIN = (d) => SIN0[d <= 90 ? d : 180 - d];
+  const COS = (d) => (d <= 90 ? SIN0[90 - d] : mul(T(-1), SIN0[d - 90]));
+  const TAN = (d) => mul(SIN(d), inv(COS(d)));
+  const FN = { sin: SIN, cos: COS, tan: TAN };
+  const RT = (N) => txt(T(1, 1, N)); // √N 化簡
+
+  const pack = {
+    id: 'tri-law', grade: '數B 第2冊', title: '正弦定理、餘弦定理、面積', unit: '2-1 正弦定理與餘弦定理',
+    pitch: '兩邊夾一角：面積 = 1/2 × a × b × sin C、第三邊用餘弦定理；兩角一邊用正弦定理；三邊求角用 cos C = (a² + b² − c²) ÷ 2ab。',
+    kinds: { no_half: '面積忘了乘 1/2', use_cos: '面積用了 cos', angle_swap: '正弦定理的角放錯', no_cos: '餘弦定理漏了 − 2ab cos C', no_root: '忘了開根號', side_swap: '餘弦定理的對邊放錯', sign: 'cos 的正負號錯' },
+    stepLabels: { area: '面積公式', sine: '正弦定理', cos2: '餘弦定理', root: '開根號', cosC: '求 cos C', ang: '求角' },
+    make: makeWith('tri-law', (rng) => {
+      const type = pick(rng, ['area', 'sine', 'cos3', 'cosA']);
+      if (type === 'area') {
+        const a = rnd(rng, 2, 12), b = rnd(rng, 2, 12), C = pick(rng, [30, 45, 60, 90, 120, 135, 150]);
+        const A = mul(T(a * b, 2), SIN(C)), A2 = mul(T(a * b), SIN(C));
+        const s1 = buildStep({
+          key: 'area', goal: '兩邊夾一角：面積 = [frac:1|2] × 兩邊 × 夾角的 sin',
+          line: ['面積 =', { slot: 'u' }, '=', { slot: 'v' }],
+          cards: [
+            { key: 'uu', text: `[frac:1|2] × ${a} × ${b} × sin ${C}°` }, { key: 'un', text: `${a} × ${b} × sin ${C}°`, trap: 'no_half' },
+            C !== 45 && C !== 135 && C !== 90 && { key: 'uc', text: `[frac:1|2] × ${a} × ${b} × cos ${C}°`, trap: 'use_cos' },
+            { key: 'vv', text: txt(A) }, { key: 'vn', text: txt(A2), trap: 'no_half' },
+          ],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [
+            { when: { u: 'un' }, kind: 'no_half', fb: '三角形面積要乘 [frac:1|2]。' },
+            { when: { u: 'uc' }, kind: 'use_cos', fb: '面積公式用的是 sin（高 = 邊 × sin C）。' },
+            { when: { v: 'vn' }, kind: 'no_half', fb: '還要乘 [frac:1|2]。' },
+          ],
+          hints: ['面積 = [frac:1|2]ab sin C。', `sin ${C}° = ${txt(SIN(C))}。`, `= ${txt(A)}。`],
+        }, rng);
+        return { stem: [], story: `△ABC 中，BC = ${a}、AC = ${b}、∠C = ${C}°，求面積。`, params: { type }, answer: { identity: true }, answerText: txt(A), steps: [s1] };
+      }
+      if (type === 'sine') {
+        const A = pick(rng, [30, 45, 60, 90, 120, 135]), B = pick(rng, [30, 45, 60, 90, 120, 135]), a = rnd(rng, 2, 12);
+        if (A === B || A + B >= 180) return null;
+        const b = mul(T(a), mul(SIN(B), inv(SIN(A)))), bx = mul(T(a), mul(SIN(A), inv(SIN(B))));
+        const s1 = buildStep({
+          key: 'sine', goal: '正弦定理：邊 ÷ 對角的 sin 都一樣；BC 對 ∠A、AC 對 ∠B',
+          line: ['AC =', { slot: 'u' }, '=', { slot: 'v' }],
+          cards: [
+            { key: 'uu', text: `[frac:${a} × sin ${B}°|sin ${A}°]` }, { key: 'ux', text: `[frac:${a} × sin ${A}°|sin ${B}°]`, trap: 'angle_swap' },
+            { key: 'vv', text: txt(b) }, { key: 'vx', text: txt(bx), trap: 'angle_swap' },
+          ],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [
+            { when: { u: 'ux' }, kind: 'angle_swap', fb: `[frac:BC|sin A] = [frac:AC|sin B]，所以 AC = [frac:BC × sin B|sin A]。` },
+            { when: { v: 'vx' }, kind: 'angle_swap', fb: 'sin A 在分母、sin B 在分子。' },
+          ],
+          hints: ['[frac:BC|sin A] = [frac:AC|sin B]。', `AC = [frac:${a} × sin ${B}°|sin ${A}°]。`, `= ${txt(b)}。`],
+        }, rng);
+        return { stem: [], story: `△ABC 中，∠A = ${A}°、∠B = ${B}°、BC = ${a}，求 AC。`, params: { type }, answer: { identity: true }, answerText: `AC = ${txt(b)}`, steps: [s1] };
+      }
+      if (type === 'cos3') {
+        const a = rnd(rng, 2, 9), b = rnd(rng, 2, 9), C = pick(rng, [60, 120, 90]);
+        const N = a * a + b * b + (C === 60 ? -a * b : C === 120 ? a * b : 0), M = a * a + b * b;
+        const s1 = buildStep({
+          key: 'cos2', goal: `餘弦定理：AB² = BC² + AC² − 2 × BC × AC × cos C；cos ${C}° = ${txt(COS(C))}`,
+          line: ['AB² =', { slot: 'u' }, '=', { slot: 'v' }],
+          cards: [
+            { key: 'uu', text: `${a}² + ${b}² − 2 × ${a} × ${b} × cos ${C}°` },
+            C !== 90 && { key: 'un', text: `${a}² + ${b}²`, trap: 'no_cos' },
+            { key: 'vv', text: String(N) }, C !== 90 && { key: 'vn', text: String(M), trap: 'no_cos' },
+            C === 120 && { key: 'vs', text: String(M - a * b), trap: 'sign' },
+          ],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [
+            { when: { u: 'un' }, kind: 'no_cos', fb: '不是直角三角形，還要減 2ab cos C。' },
+            { when: { v: 'vn' }, kind: 'no_cos', fb: `還要減 2 × ${a} × ${b} × cos ${C}°。` },
+            { when: { v: 'vs' }, kind: 'sign', fb: 'cos 120° = −[frac:1|2]，減一個負的變成加。' },
+          ],
+          hints: ['c² = a² + b² − 2ab cos C。', `cos ${C}° = ${txt(COS(C))}。`, `= ${N}。`],
+        }, rng);
+        if (!s1 || s1.cards.length < 3) return null;
+        const r = T(1, 1, N), steps = [s1];
+        if (txt(r) !== `√${N}`) steps.push(buildStep({
+          key: 'root', goal: '開根號，化成最簡根式',
+          line: [`AB = √${N} =`, { slot: 'v' }],
+          cards: [{ key: 'vv', text: txt(r) }, { key: 'vn', text: String(N), trap: 'no_root' }],
+          accept: [{ v: 'vv' }],
+          diagnose: [{ when: { v: 'vn' }, kind: 'no_root', fb: `${N} 是 AB²，還要開根號。` }],
+          hints: ['AB = √AB²。', `√${N}。`, `= ${txt(r)}。`],
+        }, rng));
+        return { stem: [], story: `△ABC 中，BC = ${a}、AC = ${b}、∠C = ${C}°，求 AB。`, params: { type }, answer: { identity: true }, answerText: `AB = ${RT(N)}`, steps };
+      }
+      // cosA：已知三邊求角
+      const C = pick(rng, [60, 120]), a = rnd(rng, 2, 16), b = rnd(rng, 2, 16), N = a * a + b * b + (C === 60 ? -a * b : a * b), c = Math.round(Math.sqrt(N));
+      if (c * c !== N || a === b || c === a || c === b) return null;
+      const cx = (a * a + c * c - b * b) / (2 * a * c);
+      const s1 = buildStep({
+        key: 'cosC', goal: '三邊求角：cos C = [frac:a² + b² − c²|2ab]，c 是 ∠C 的對邊',
+        line: ['cos C =', { slot: 'u' }, '=', { slot: 'v' }],
+        cards: [
+          { key: 'uu', text: `[frac:${a}² + ${b}² − ${c}²|2 × ${a} × ${b}]` },
+          Math.abs(cx - (C === 60 ? 0.5 : -0.5)) > 1e-9 && { key: 'ux', text: `[frac:${a}² + ${c}² − ${b}²|2 × ${a} × ${c}]`, trap: 'side_swap' },
+          { key: 'vv', text: C === 60 ? '[frac:1|2]' : '−[frac:1|2]' }, { key: 'vs', text: C === 60 ? '−[frac:1|2]' : '[frac:1|2]', trap: 'sign' },
+        ],
+        accept: [{ u: 'uu', v: 'vv' }],
+        diagnose: [
+          { when: { u: 'ux' }, kind: 'side_swap', fb: `∠C 的對邊是 AB = ${c}，分子要減的是 ${c}²。` },
+          { when: { v: 'vs' }, kind: 'sign', fb: '分子算出來的正負號要保留。' },
+        ],
+        hints: ['cos C = [frac:a² + b² − c²|2ab]。', `[frac:${a * a} + ${b * b} − ${c * c}|${2 * a * b}]。`, `= ${C === 60 ? '[frac:1|2]' : '−[frac:1|2]'}。`],
+      }, rng);
+      const s2 = buildStep({
+        key: 'ang', goal: 'cos 是正的是銳角、負的是鈍角',
+        line: ['所以 ∠C =', { slot: 'v' }],
+        cards: [{ key: 'vv', text: `${C}°` }, { key: 'vx', text: `${180 - C}°`, trap: 'sign' }],
+        accept: [{ v: 'vv' }],
+        diagnose: [{ when: { v: 'vx' }, kind: 'sign', fb: `cos ${180 - C}° = ${C === 60 ? '−' : ''}[frac:1|2]，跟算出來的不一樣。` }],
+        hints: ['cos 60° = [frac:1|2]、cos 120° = −[frac:1|2]。', `cos C = ${C === 60 ? '' : '−'}[frac:1|2]。`, `∠C = ${C}°。`],
+      }, rng);
+      return { stem: [], story: `△ABC 中，BC = ${a}、AC = ${b}、AB = ${c}，求 ∠C。`, params: { type }, answer: { identity: true }, answerText: `∠C = ${C}°`, steps: [s1, s2] };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/70-measure.js ----
+// 內容包：三角測量（數B 第2冊 2-2）
+// 仰角：高 = 水平距離 × tan θ；俯角：水平距離 = 高 ÷ tan θ。
+// 誘答卡來自「用了 sin（該用 tan）」「乘、除弄反」。
+(function () {
+  const { buildStep, makeWith, rnd, pick } = SB.tools;
+  // 精確值：一項 q × √m（q 是分數、m 沒有平方因數），特別角的三角函數值都是這種形式
+  const gcdN = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a || 1; };
+  const fr = (n, d) => { if (d < 0) { n = -n; d = -d; } const g = gcdN(n, d); return [n / g, d / g]; };
+  const SQF = (m) => { let k = 1; for (let p = 2; p * p <= m; p++) while (m % (p * p) === 0) { m /= p * p; k *= p; } return [k, m]; };
+  const T = (n, d = 1, m = 1) => { const [k, s] = SQF(m); return { q: fr(n * k, d), m: n ? s : 1 }; };
+  const mul = (A, B) => { const [k, s] = SQF(A.m * B.m); return T(A.q[0] * B.q[0] * k, A.q[1] * B.q[1], s); };
+  const inv = (A) => T(A.q[1], A.q[0] * A.m, A.m);
+  const add = (A, B) => (!A.q[0] ? B : !B.q[0] ? A : A.m === B.m ? T(A.q[0] * B.q[1] + B.q[0] * A.q[1], A.q[1] * B.q[1], A.m) : null);
+  const val = (A) => (A.q[0] / A.q[1]) * Math.sqrt(A.m);
+  const txt = (A) => {
+    const [n, d] = A.q; if (!n) return '0';
+    const sg = n < 0 ? '−' : '', a = Math.abs(n), top = A.m === 1 ? String(a) : `${a === 1 ? '' : a}√${A.m}`;
+    return d === 1 ? sg + top : `${sg}[frac:${top}|${d}]`;
+  };
+  // 0°～180° 的 sin、cos、tan（特別角）
+  const SIN0 = { 0: T(0), 30: T(1, 2), 45: T(1, 2, 2), 60: T(1, 2, 3), 90: T(1) };
+  const SIN = (d) => SIN0[d <= 90 ? d : 180 - d];
+  const COS = (d) => (d <= 90 ? SIN0[90 - d] : mul(T(-1), SIN0[d - 90]));
+  const TAN = (d) => mul(SIN(d), inv(COS(d)));
+  const FN = { sin: SIN, cos: COS, tan: TAN };
+
+  const pack = {
+    id: 'measure', grade: '數B 第2冊', title: '三角測量', unit: '2-2 三角測量',
+    pitch: '畫出直角三角形：高是對邊、水平距離是鄰邊，所以用 tan；仰角求高用乘的，俯角求距離用除的。',
+    kinds: { wrong_fn: '用了 sin（高和水平距離要用 tan）', inverse: '乘、除弄反' },
+    stepLabels: { calc: '列式計算' },
+    make: makeWith('measure', (rng) => {
+      const type = pick(rng, ['elev', 'dep']);
+      const t = pick(rng, [30, 45, 60]);
+      if (type === 'elev') {
+        const d = rnd(rng, 2, 20) * (t === 30 ? 3 : 1), H = mul(T(d), TAN(t)), Hs = mul(T(d), SIN(t)), Hi = mul(T(d), inv(TAN(t)));
+        const s1 = buildStep({
+          key: 'calc', goal: `tan ${t}° = [frac:高|水平距離]，所以 高 = 水平距離 × tan ${t}°`,
+          line: ['高 =', { slot: 'u' }, '=', { slot: 'v' }],
+          cards: [
+            { key: 'uu', text: `${d} × tan ${t}°` }, { key: 'us', text: `${d} × sin ${t}°`, trap: 'wrong_fn' },
+            t !== 45 && { key: 'ui', text: `[frac:${d}|tan ${t}°]`, trap: 'inverse' },
+            { key: 'vv', text: txt(H) }, { key: 'vs', text: txt(Hs), trap: 'wrong_fn' }, t !== 45 && { key: 'vi', text: txt(Hi), trap: 'inverse' },
+          ],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [
+            { when: { u: 'us' }, kind: 'wrong_fn', fb: '高是對邊、水平距離是鄰邊，對邊 ÷ 鄰邊是 tan。' },
+            { when: { u: 'ui' }, kind: 'inverse', fb: '高 = 水平距離 × tan θ，是乘不是除。' },
+            { when: { v: 'vs' }, kind: 'wrong_fn', fb: `要用 tan ${t}° = ${txt(TAN(t))}。` },
+            { when: { v: 'vi' }, kind: 'inverse', fb: `是 ${d} 乘 tan ${t}°。` },
+          ],
+          hints: ['畫直角三角形：高是對邊、水平距離是鄰邊。', `高 = ${d} × tan ${t}°，tan ${t}° = ${txt(TAN(t))}。`, `= ${txt(H)}。`],
+        }, rng);
+        return { stem: [], story: `站在離大樓底部 ${d} 公尺的地方，看大樓頂端的仰角是 ${t}°（不計身高），大樓高幾公尺？`, params: { type }, answer: { identity: true }, answerText: `${txt(H)} 公尺`, steps: [s1] };
+      }
+      const h = rnd(rng, 2, 20) * (t === 60 ? 3 : 1), D = mul(T(h), inv(TAN(t))), Dm = mul(T(h), TAN(t)), Ds = mul(T(h), inv(SIN(t)));
+      const s1 = buildStep({
+        key: 'calc', goal: `俯角 ${t}°：tan ${t}° = [frac:高|水平距離]，所以 水平距離 = 高 ÷ tan ${t}°`,
+        line: ['水平距離 =', { slot: 'u' }, '=', { slot: 'v' }],
+        cards: [
+          { key: 'uu', text: `[frac:${h}|tan ${t}°]` }, t !== 45 && { key: 'um', text: `${h} × tan ${t}°`, trap: 'inverse' },
+          { key: 'us', text: `[frac:${h}|sin ${t}°]`, trap: 'wrong_fn' },
+          { key: 'vv', text: txt(D) }, t !== 45 && { key: 'vm', text: txt(Dm), trap: 'inverse' }, { key: 'vs', text: txt(Ds), trap: 'wrong_fn' },
+        ],
+        accept: [{ u: 'uu', v: 'vv' }],
+        diagnose: [
+          { when: { u: 'um' }, kind: 'inverse', fb: '要求的是鄰邊：鄰邊 = 對邊 ÷ tan θ。' },
+          { when: { u: 'us' }, kind: 'wrong_fn', fb: '高和水平距離是對邊和鄰邊，用 tan。' },
+          { when: { v: 'vm' }, kind: 'inverse', fb: `是 ${h} 除以 tan ${t}°。` },
+          { when: { v: 'vs' }, kind: 'wrong_fn', fb: `要用 tan ${t}° = ${txt(TAN(t))}。` },
+        ],
+        hints: ['俯角等於地面那個角（平行線的內錯角）。', `水平距離 = ${h} ÷ tan ${t}°，tan ${t}° = ${txt(TAN(t))}。`, `= ${txt(D)}。`],
+      }, rng);
+      return { stem: [], story: `從高 ${h} 公尺的塔頂，看地面上一輛車的俯角是 ${t}°，車子離塔底的水平距離是幾公尺？`, params: { type }, answer: { identity: true }, answerText: `${txt(D)} 公尺`, steps: [s1] };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/71-vec-coord.js ----
+// 內容包：向量的坐標表示（數B 第2冊 3-2）
+// AB⃗ = 終點 − 起點；ma⃗ + nb⃗ 每個分量分開算；|a⃗| = √(x² + y²)；平行：分量成比例；單位向量 = a⃗ ÷ |a⃗|。
+// 誘答卡來自「起點減終點」「減法的正負號」「長度直接相加」「比例式的分量放錯」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, nz, num, pn, gcd, fracText } = SB.tools;
+  const P = (x, y) => `(${num(x)}, ${num(y)})`;
+  const Q = (n, d) => { const g = gcd(Math.abs(n), Math.abs(d)) || 1; n /= g; d /= g; if (d < 0) { n = -n; d = -d; } return d === 1 ? num(n) : n < 0 ? `−${fracText(-n, d)}` : fracText(n, d); };
+  const SQF = (m) => { let k = 1; for (let p = 2; p * p <= m; p++) while (m % (p * p) === 0) { m /= p * p; k *= p; } return [k, m]; };
+  const RT = (N) => { const [k, m] = SQF(N); return m === 1 ? String(k) : `${k === 1 ? '' : k}√${m}`; };
+  const term = (c, v) => (c === 1 ? v : c === -1 ? `−${v}` : `${num(c)}${v}`);
+
+  const pack = {
+    id: 'vec-coord', grade: '數B 第2冊', title: '向量的坐標運算', unit: '3-2 向量的坐標表示',
+    pitch: 'AB⃗ = 終點 − 起點；向量的加減、倍數每個分量分開算；長度 = √(x² + y²)；平行就是分量成比例。',
+    kinds: { start_end: '起點減終點（減反了）', sub_sign: '減法的正負號錯', len_add: '長度直接把分量相加', ratio_swap: '比例式的分量放錯' },
+    stepLabels: { ab: '終點 − 起點', lin: '分量分開算', len: '求長度', unit: '除以長度', par: '分量成比例' },
+    make: makeWith('vec-coord', (rng) => {
+      const type = pick(rng, ['ab', 'lin', 'len', 'par', 'unit']);
+      if (type === 'ab') {
+        const x1 = rnd(rng, -6, 6), y1 = rnd(rng, -6, 6), x2 = rnd(rng, -6, 6), y2 = rnd(rng, -6, 6);
+        if (x1 === x2 || y1 === y2) return null;
+        const s1 = buildStep({
+          key: 'ab', goal: 'AB⃗ = B 的坐標 − A 的坐標（終點減起點）',
+          line: ['AB⃗ =', { slot: 'u' }, '=', { slot: 'v' }],
+          cards: [
+            { key: 'uu', text: `(${num(x2)} − ${pn(x1)}, ${num(y2)} − ${pn(y1)})` }, { key: 'ux', text: `(${num(x1)} − ${pn(x2)}, ${num(y1)} − ${pn(y2)})`, trap: 'start_end' },
+            { key: 'vv', text: P(x2 - x1, y2 - y1) }, { key: 'vx', text: P(x1 - x2, y1 - y2), trap: 'start_end' },
+          ],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [
+            { when: { u: 'ux' }, kind: 'start_end', fb: 'AB⃗ 從 A 走到 B：終點 B 減起點 A。' },
+            { when: { v: 'vx' }, kind: 'start_end', fb: '方向反了，這是 BA⃗。' },
+          ],
+          hints: ['終點減起點。', `(${num(x2)} − ${pn(x1)}, ${num(y2)} − ${pn(y1)})。`, `= ${P(x2 - x1, y2 - y1)}。`],
+        }, rng);
+        return { stem: [], story: `A${P(x1, y1)}、B${P(x2, y2)}，求 AB⃗。`, params: { type }, answer: { identity: true }, answerText: `AB⃗ = ${P(x2 - x1, y2 - y1)}`, steps: [s1] };
+      }
+      if (type === 'lin') {
+        const a1 = nz(rng, -5, 5), a2 = nz(rng, -5, 5), b1 = nz(rng, -5, 5), b2 = nz(rng, -5, 5), m = rnd(rng, 2, 4), n = rnd(rng, 2, 4);
+        const r = [m * a1 - n * b1, m * a2 - n * b2], w = [m * a1 + n * b1, m * a2 + n * b2];
+        const nm = `${m}a⃗ − ${n}b⃗`;
+        const s1 = buildStep({
+          key: 'lin', goal: `每個分量分開算：x 分量 ${m} × ${pn(a1)} − ${n} × ${pn(b1)}`,
+          line: [`${nm} =`, { slot: 'u' }, '=', { slot: 'v' }],
+          cards: [
+            { key: 'uu', text: `(${m} × ${pn(a1)} − ${n} × ${pn(b1)}, ${m} × ${pn(a2)} − ${n} × ${pn(b2)})` },
+            { key: 'ux', text: `(${m} × ${pn(a1)} + ${n} × ${pn(b1)}, ${m} × ${pn(a2)} + ${n} × ${pn(b2)})`, trap: 'sub_sign' },
+            { key: 'vv', text: P(...r) }, { key: 'vx', text: P(...w), trap: 'sub_sign' },
+          ],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [
+            { when: { u: 'ux' }, kind: 'sub_sign', fb: `是 ${m}a⃗ 減 ${n}b⃗，兩個分量都要減。` },
+            { when: { v: 'vx' }, kind: 'sub_sign', fb: '這是相加的結果，題目是相減。' },
+          ],
+          hints: [`${m}a⃗ = ${P(m * a1, m * a2)}，${n}b⃗ = ${P(n * b1, n * b2)}。`, '分量分開相減。', `= ${P(...r)}。`],
+        }, rng);
+        return { stem: [], story: `a⃗ = ${P(a1, a2)}、b⃗ = ${P(b1, b2)}，求 ${nm}。`, params: { type }, answer: { identity: true }, answerText: P(...r), steps: [s1] };
+      }
+      if (type === 'len' || type === 'unit') {
+        const [p, q, L0] = pick(rng, type === 'unit' ? [[3, 4, 5], [5, 12, 13], [8, 15, 17], [6, 8, 10]] : [[3, 4, 5], [5, 12, 13], [8, 15, 17], [1, 2, 0], [2, 3, 0], [1, 3, 0], [2, 4, 0], [3, 6, 0]]);
+        let x = rng() < 0.5 ? p : q, y = x === p ? q : p;
+        if (rng() < 0.5) x = -x; if (rng() < 0.5) y = -y;
+        const N = x * x + y * y, Lt = RT(N), L = Math.sqrt(N);
+        const s1 = buildStep({
+          key: 'len', goal: '|a⃗| = √(x 分量² + y 分量²)',
+          line: ['|a⃗| =', { slot: 'u' }, '=', { slot: 'v' }],
+          cards: [
+            { key: 'uu', text: `√(${pn(x)}² + ${pn(y)}²)` }, { key: 'ux', text: `|${num(x)}| + |${num(y)}|`, trap: 'len_add' },
+            { key: 'vv', text: Lt }, { key: 'vx', text: String(Math.abs(x) + Math.abs(y)), trap: 'len_add' },
+          ],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [
+            { when: { u: 'ux' }, kind: 'len_add', fb: '長度是斜邊，要用畢氏定理：平方相加再開根號。' },
+            { when: { v: 'vx' }, kind: 'len_add', fb: `√(${x * x} + ${y * y}) = ${Lt}。` },
+          ],
+          hints: ['畢氏定理。', `√(${x * x} + ${y * y})。`, `= ${Lt}。`],
+        }, rng);
+        if (type === 'len') return { stem: [], story: `a⃗ = ${P(x, y)}，求 |a⃗|。`, params: { type }, answer: { identity: true }, answerText: `|a⃗| = ${Lt}`, steps: [s1] };
+        const S = Math.abs(x) + Math.abs(y);
+        const s2 = buildStep({
+          key: 'unit', goal: `和 a⃗ 同方向的單位向量 = a⃗ ÷ |a⃗|`,
+          line: [`(${num(x)} ÷ ${L}, ${num(y)} ÷ ${L}) =`, { slot: 'v' }],
+          cards: [{ key: 'vv', text: `(${Q(x, L)}, ${Q(y, L)})` }, { key: 'vx', text: `(${Q(x, S)}, ${Q(y, S)})`, trap: 'len_add' }],
+          accept: [{ v: 'vv' }],
+          diagnose: [{ when: { v: 'vx' }, kind: 'len_add', fb: `要除以長度 ${L}，不是分量相加的 ${S}。` }],
+          hints: ['單位向量長度是 1。', `每個分量除以 ${L}。`, `(${Q(x, L)}, ${Q(y, L)})。`],
+        }, rng);
+        return { stem: [], story: `a⃗ = ${P(x, y)}，求和 a⃗ 同方向的單位向量。`, params: { type }, answer: { identity: true }, answerText: `(${Q(x, L)}, ${Q(y, L)})`, steps: [s1, s2] };
+      }
+      // par：a⃗ = (a1, a2) ∥ b⃗ = (k, b2) → [frac:k|a1] = [frac:b2|a2]
+      const a1 = nz(rng, -6, 6), a2 = nz(rng, -6, 6), t = nz(rng, -3, 3), b2 = a2 * t, k = a1 * t;
+      if (Math.abs(a1) === Math.abs(a2) || t === 1) return null;
+      const s1 = buildStep({
+        key: 'par', goal: '平行：分量成比例，x 對 x、y 對 y',
+        line: [{ slot: 'u' }, '，k =', { slot: 'v' }],
+        cards: [
+          { key: 'uu', text: `[frac:k|${num(a1)}] = [frac:${num(b2)}|${num(a2)}]` }, { key: 'ux', text: `[frac:k|${num(a2)}] = [frac:${num(b2)}|${num(a1)}]`, trap: 'ratio_swap' },
+          { key: 'vv', text: num(k) }, { key: 'vx', text: Q(a2 * b2, a1), trap: 'ratio_swap' },
+        ],
+        accept: [{ u: 'uu', v: 'vv' }],
+        diagnose: [
+          { when: { u: 'ux' }, kind: 'ratio_swap', fb: 'k 是 x 分量，要跟 a⃗ 的 x 分量配對。' },
+          { when: { v: 'vx' }, kind: 'ratio_swap', fb: `[frac:k|${num(a1)}] = [frac:${num(b2)}|${num(a2)}]，交叉相乘。` },
+        ],
+        hints: ['平行就是 b⃗ = ta⃗：分量成比例。', `[frac:k|${num(a1)}] = [frac:${num(b2)}|${num(a2)}]。`, `k = ${num(k)}。`],
+      }, rng);
+      return { stem: [], story: `a⃗ = ${P(a1, a2)}、b⃗ = (k, ${num(b2)})，a⃗ ∥ b⃗，求 k。`, params: { type }, answer: { vars: { k } }, answerText: `k = ${num(k)}`, steps: [s1] };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/72-vec-dot.js ----
+// 內容包：向量的內積（數B 第2冊 3-3）
+// a⃗ · b⃗ = x₁x₂ + y₁y₂（是一個數）；cos θ = [frac:a⃗ · b⃗|(|a⃗||b⃗|)]；垂直 ⇔ a⃗ · b⃗ = 0。
+// 誘答卡來自「x 乘 y 交叉乘」「cos 的正負號」「移項沒變號」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, nz, num, pn } = SB.tools;
+  const P = (x, y) => `(${num(x)}, ${num(y)})`;
+  const SQF = (m) => { let k = 1; for (let p = 2; p * p <= m; p++) while (m % (p * p) === 0) { m /= p * p; k *= p; } return [k, m]; };
+  const RT = (N) => { const [k, m] = SQF(N); return m === 1 ? String(k) : `${k === 1 ? '' : k}√${m}`; };
+  const SG = (n) => `${n < 0 ? '−' : '+'} ${Math.abs(n)}`;
+  const dotT = (a, b) => `${num(a[0])} × ${pn(b[0])} ${SG(a[1])} × ${pn(b[1])}`;
+  const crossT = (a, b) => `${num(a[0])} × ${pn(b[1])} ${SG(a[1])} × ${pn(b[0])}`;
+  const rot = (v, r) => [[v[0], v[1]], [-v[1], v[0]], [-v[0], -v[1]], [v[1], -v[0]]][r];
+
+  const pack = {
+    id: 'vec-dot', grade: '數B 第2冊', title: '向量的內積', unit: '3-3 向量的內積',
+    pitch: '內積 = x 乘 x 加 y 乘 y，算出來是一個數；cos θ = 內積 ÷ 兩個長度相乘；垂直時內積是 0。',
+    kinds: { cross: 'x 和 y 交叉相乘', sign: 'cos 的正負號（銳角、鈍角）錯', move_sign: '移項沒變號' },
+    stepLabels: { dot: '算內積', cos: '求 cos θ', ang: '求夾角', perp: '內積 = 0' },
+    make: makeWith('vec-dot', (rng) => {
+      const type = pick(rng, ['dot', 'angle', 'perp']);
+      if (type === 'dot') {
+        const a = [nz(rng, -6, 6), nz(rng, -6, 6)], b = [nz(rng, -6, 6), nz(rng, -6, 6)];
+        const d = a[0] * b[0] + a[1] * b[1], dx = a[0] * b[1] + a[1] * b[0];
+        if (d === dx) return null;
+        const s1 = buildStep({
+          key: 'dot', goal: 'x 分量乘 x 分量、y 分量乘 y 分量，再相加',
+          line: ['a⃗ · b⃗ =', { slot: 'u' }, '=', { slot: 'v' }],
+          cards: [{ key: 'uu', text: dotT(a, b) }, { key: 'ux', text: crossT(a, b), trap: 'cross' }, { key: 'vv', text: num(d) }, { key: 'vx', text: num(dx), trap: 'cross' }],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [
+            { when: { u: 'ux' }, kind: 'cross', fb: 'x 配 x、y 配 y，不是交叉乘。' },
+            { when: { v: 'vx' }, kind: 'cross', fb: `${dotT(a, b)} = ${num(d)}。` },
+          ],
+          hints: ['a⃗ · b⃗ = x₁x₂ + y₁y₂。', `${dotT(a, b)}。`, `= ${num(d)}。`],
+        }, rng);
+        return { stem: [], story: `a⃗ = ${P(...a)}、b⃗ = ${P(...b)}，求 a⃗ · b⃗。`, params: { type }, answer: { identity: true }, answerText: num(d), steps: [s1] };
+      }
+      if (type === 'angle') {
+        const [u, v, th] = pick(rng, [[[1, 0], [1, 1], 45], [[2, 1], [3, -1], 45], [[1, 2], [3, 1], 45], [[1, 3], [2, 1], 45], [[1, 0], [-1, 1], 135], [[3, 1], [1, 2], 45], [[1, 2], [-3, -1], 135], [[2, 1], [-3, 1], 135]]);
+        const r = rnd(rng, 0, 3), m = rnd(rng, 1, 2), n = rnd(rng, 1, 2), a = rot(u, r).map((t) => t * m), b = rot(v, r).map((t) => t * n);
+        const d = a[0] * b[0] + a[1] * b[1], dx = a[0] * b[1] + a[1] * b[0], A2 = a[0] ** 2 + a[1] ** 2, B2 = b[0] ** 2 + b[1] ** 2;
+        if (d === dx) return null;
+        const s1 = buildStep({
+          key: 'dot', goal: '先算內積',
+          line: ['a⃗ · b⃗ =', { slot: 'u' }, '=', { slot: 'v' }],
+          cards: [{ key: 'uu', text: dotT(a, b) }, { key: 'ux', text: crossT(a, b), trap: 'cross' }, { key: 'vv', text: num(d) }],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [{ when: { u: 'ux' }, kind: 'cross', fb: 'x 配 x、y 配 y。' }],
+          hints: ['x₁x₂ + y₁y₂。', `${dotT(a, b)}。`, `= ${num(d)}。`],
+        }, rng);
+        const cv = th === 45 ? '[frac:√2|2]' : '−[frac:√2|2]', cx = th === 45 ? '−[frac:√2|2]' : '[frac:√2|2]';
+        const s2 = buildStep({
+          key: 'cos', goal: `cos θ = 內積 ÷ (|a⃗| × |b⃗|)；|a⃗| = ${RT(A2)}、|b⃗| = ${RT(B2)}`,
+          line: ['cos θ =', { slot: 'u' }, '=', { slot: 'v' }],
+          cards: [{ key: 'uu', text: `[frac:${num(d)}|${RT(A2)} × ${RT(B2)}]` }, { key: 'vv', text: cv }, { key: 'vx', text: cx, trap: 'sign' }],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [{ when: { v: 'vx' }, kind: 'sign', fb: `內積是${d > 0 ? '正' : '負'}的，cos θ 也是${d > 0 ? '正' : '負'}的。` }],
+          hints: ['cos θ = [frac:a⃗ · b⃗|(|a⃗||b⃗|)]。', `[frac:${num(d)}|${RT(A2)} × ${RT(B2)}]。`, `= ${cv}。`],
+        }, rng);
+        const s3 = buildStep({
+          key: 'ang', goal: 'cos θ 是正的是銳角、負的是鈍角',
+          line: ['所以夾角 θ =', { slot: 'v' }],
+          cards: [{ key: 'vv', text: `${th}°` }, { key: 'vx', text: `${180 - th}°`, trap: 'sign' }],
+          accept: [{ v: 'vv' }],
+          diagnose: [{ when: { v: 'vx' }, kind: 'sign', fb: `cos ${180 - th}° = ${cx}，正負號不對。` }],
+          hints: ['cos 45° = [frac:√2|2]、cos 135° = −[frac:√2|2]。', `cos θ = ${cv}。`, `θ = ${th}°。`],
+        }, rng);
+        return { stem: [], story: `a⃗ = ${P(...a)}、b⃗ = ${P(...b)}，求 a⃗ 與 b⃗ 的夾角 θ。`, params: { type }, answer: { identity: true }, answerText: `θ = ${th}°`, steps: [s1, s2, s3] };
+      }
+      // perp：a⃗ = (a1, a2) ⊥ b⃗ = (k, b2)
+      const a1 = nz(rng, -5, 5), b2 = nz(rng, -6, 6), t = nz(rng, -4, 4), a2 = a1 * t, k = -a2 * b2 / a1;
+      if (Math.abs(a2) > 9 || Math.abs(t) === 1 || k === a2 * b2 / a1) return null;
+      const kt = a1 === 1 ? 'k' : a1 === -1 ? '−k' : `${num(a1)}k`;
+      const s1 = buildStep({
+        key: 'perp', goal: '垂直：內積 = 0',
+        line: [{ slot: 'u' }, '= 0，k =', { slot: 'v' }],
+        cards: [
+          { key: 'uu', text: `${kt} ${SG(a2)} × ${pn(b2)}` }, { key: 'ux', text: `${num(a1)} × ${pn(b2)} ${a2 === 1 ? '+ k' : a2 === -1 ? '− k' : SG(a2) + 'k'}`, trap: 'cross' },
+          { key: 'vv', text: num(k) }, { key: 'vx', text: num(-k), trap: 'move_sign' },
+        ],
+        accept: [{ u: 'uu', v: 'vv' }],
+        diagnose: [
+          { when: { u: 'ux' }, kind: 'cross', fb: 'x 配 x：k 要乘 a⃗ 的 x 分量。' },
+          { when: { v: 'vx' }, kind: 'move_sign', fb: `${num(a2 * b2)} 移到右邊要變號。` },
+        ],
+        hints: ['a⃗ ⊥ b⃗ ⇔ a⃗ · b⃗ = 0。', `${kt} ${SG(a2 * b2)} = 0。`, `k = ${num(k)}。`],
+      }, rng);
+      return { stem: [], story: `a⃗ = ${P(a1, a2)}、b⃗ = (k, ${num(b2)})，a⃗ ⊥ b⃗，求 k。`, params: { type }, answer: { vars: { k } }, answerText: `k = ${num(k)}`, steps: [s1] };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/73-circle-eq.js ----
+// 內容包：圓方程式（數B 第2冊 4-1）
+// 標準式 (x − h)² + (y − k)² = r²：圓心 (h, k)、半徑 r。一般式 x² + y² + Dx + Ey + F = 0 配方化成標準式。
+// 誘答卡來自「圓心的正負號」「配方補的數沒加到右邊」「右邊忘了平方（或忘了開根號）」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, nz, num, op, lin } = SB.tools;
+  const P = (x, y) => `(${num(x)}, ${num(y)})`;
+  const SQ = (v, h) => (h === 0 ? `${v}²` : `(${v} ${op(-h)})²`);
+
+  const pack = {
+    id: 'circle-eq', grade: '數B 第2冊', title: '圓方程式', unit: '4-1 圓方程式',
+    pitch: '(x − h)² + (y − k)² = r²：圓心是 (h, k)（正負號相反）、右邊是半徑的平方；一般式先配方。',
+    kinds: { sign: '圓心的正負號錯', no_add: '配方補的數沒加到右邊', no_sq: '右邊忘了平方', no_root: '半徑忘了開根號' },
+    stepLabels: { sq: '配方（標準式）', cr: '圓心與半徑' },
+    make: makeWith('circle-eq', (rng) => {
+      const type = pick(rng, ['gen', 'gen', 'std']);
+      const h = nz(rng, -6, 6), k = nz(rng, -6, 6), r = rnd(rng, 2, 7), F = h * h + k * k - r * r;
+      const pts = [[h + r, k], [h - r, k], [h, k + r], [h, k - r]];
+      const std = `${SQ('x', h)} + ${SQ('y', k)}`, bad = `${SQ('x', -h)} + ${SQ('y', -k)}`;
+      const s1 = buildStep({
+        key: 'sq', goal: type === 'gen' ? `x 配方：x² ${op(-2 * h)}x 補上 ${h * h}；y 配方：y² ${op(-2 * k)}y 補上 ${k * k}；兩邊都要加` : '標準式：(x − 圓心的 x)² + (y − 圓心的 y)² = 半徑²',
+        line: [{ slot: 'u' }, '=', { slot: 'v' }],
+        cards: [
+          { key: 'uu', text: std }, { key: 'ux', text: bad, trap: 'sign' }, { key: 'vv', text: String(r * r) },
+          type === 'gen' ? { key: 'vn', text: num(-F), trap: 'no_add' } : { key: 'vr', text: String(r), trap: 'no_sq' },
+        ],
+        accept: [{ u: 'uu', v: 'vv' }],
+        diagnose: [
+          { when: { u: 'ux' }, kind: 'sign', fb: `圓心 ${P(h, k)}，括號裡是減掉它：${SQ('x', h)}。` },
+          { when: { v: 'vn' }, kind: 'no_add', fb: `左邊補了 ${h * h} 和 ${k * k}，右邊也要加：${num(-F)} + ${h * h} + ${k * k} = ${r * r}。` },
+          { when: { v: 'vr' }, kind: 'no_sq', fb: `右邊是半徑的平方：${r}² = ${r * r}。` },
+        ],
+        hints: type === 'gen'
+          ? ['把 x 的項、y 的項分別配方。', `${SQ('x', h)} = x² ${op(-2 * h)}x + ${h * h}。`, `${std} = ${r * r}。`]
+          : ['(x − h)² + (y − k)² = r²。', `h = ${num(h)}、k = ${num(k)}、r² = ${r * r}。`, `${std} = ${r * r}。`],
+      }, rng);
+      if (type === 'std') return { stem: [], story: `寫出圓心 ${P(h, k)}、半徑 ${r} 的圓方程式（標準式）。`, params: { type }, answer: { points: pts }, answerText: `${std} = ${r * r}`, steps: [s1] };
+      const s2 = buildStep({
+        key: 'cr', goal: '從標準式讀出圓心和半徑',
+        line: ['圓心', { slot: 'c' }, '，半徑', { slot: 'r' }],
+        cards: [{ key: 'cc', text: P(h, k) }, { key: 'cx', text: P(-h, -k), trap: 'sign' }, { key: 'rr', text: String(r) }, { key: 'rx', text: String(r * r), trap: 'no_root' }],
+        accept: [{ c: 'cc', r: 'rr' }],
+        diagnose: [
+          { when: { c: 'cx' }, kind: 'sign', fb: `${SQ('x', h)}：圓心的 x 是 ${num(h)}，正負號跟括號裡相反。` },
+          { when: { r: 'rx' }, kind: 'no_root', fb: `${r * r} 是半徑的平方，半徑是 √${r * r} = ${r}。` },
+        ],
+        hints: ['(x − h)² + (y − k)² = r²。', `圓心 ${P(h, k)}。`, `半徑 √${r * r} = ${r}。`],
+      }, rng);
+      const eq = lin([[1, 'x²'], [1, 'y²'], [-2 * h, 'x'], [-2 * k, 'y'], [F, '']]);
+      return { stem: [], story: `圓 ${eq} = 0，求圓心和半徑。`, params: { type }, answer: { points: pts }, answerText: `圓心 ${P(h, k)}，半徑 ${r}`, steps: [s1, s2] };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/74-circle-line.js ----
+// 內容包：圓與直線的關係（數B 第2冊 4-2）
+// 圓心到直線的距離 d 和半徑 r 比：d < r 交兩點、d = r 相切、d > r 不相交；弦長 = 2√(r² − d²)；切線段長 = √(PO² − r²)。
+// 誘答卡來自「常數項漏掉」「判斷錯」「弦長忘了乘 2」「切線段長用加的」「圓心坐標的正負號」。
+(function () {
+  const { buildStep, makeWith, rnd, pick, nz, num, pn, op, lin } = SB.tools;
+  const P = (x, y) => `(${num(x)}, ${num(y)})`;
+  const SG = (n) => `${n < 0 ? '−' : '+'} ${Math.abs(n)}`;
+  const SQ = (v, h) => (h === 0 ? `${v}²` : `(${v} ${op(-h)})²`);
+  const circ = (h, k, r) => `${SQ('x', h)} + ${SQ('y', k)} = ${r * r}`;
+
+  const pack = {
+    id: 'circle-line', grade: '數B 第2冊', title: '圓與直線的關係', unit: '4-2 圓與直線的關係',
+    pitch: '先算圓心到直線的距離 d，再和半徑 r 比；弦長 = 2√(r² − d²)；圓外一點的切線段長 = √(PO² − r²)。',
+    kinds: { no_c: '代入時漏了常數項', judge: 'd 和 r 的比較判斷錯', half: '弦長忘了乘 2', add_r: '切線段長用加的', sign: '坐標相減的正負號錯' },
+    stepLabels: { d: '圓心到直線的距離', judge: '比較 d 與 r', chord: '弦長', po: '點到圓心', tan: '切線段長' },
+    make: makeWith('circle-line', (rng) => {
+      const type = pick(rng, ['rel', 'chord', 'tangent']);
+      const h = rnd(rng, -5, 5), k = rnd(rng, -5, 5);
+      if (type === 'tangent') {
+        const dx = nz(rng, -8, 8), dy = nz(rng, -8, 8), PO = dx * dx + dy * dy, r = rnd(rng, 1, 9), t = Math.round(Math.sqrt(PO - r * r));
+        if (r * r >= PO || t * t !== PO - r * r || !t) return null;
+        const px = h + dx, py = k + dy, wrong = (px + h) ** 2 + (py + k) ** 2;
+        const s1 = buildStep({
+          key: 'po', goal: `圓心 O${P(h, k)}，P${P(px, py)}，兩點距離的平方`,
+          line: ['PO² =', { slot: 'u' }, '=', { slot: 'v' }],
+          cards: [
+            { key: 'uu', text: `(${num(px)} − ${pn(h)})² + (${num(py)} − ${pn(k)})²` },
+            wrong !== PO && { key: 'ux', text: `(${num(px)} + ${pn(h)})² + (${num(py)} + ${pn(k)})²`, trap: 'sign' },
+            { key: 'vv', text: String(PO) },
+          ],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [{ when: { u: 'ux' }, kind: 'sign', fb: '距離是坐標相減再平方。' }],
+          hints: ['兩點距離² = x 差² + y 差²。', `${dx * dx} + ${dy * dy}。`, `= ${PO}。`],
+        }, rng);
+        if (!s1 || s1.cards.length < 3) return null;
+        const s2 = buildStep({
+          key: 'tan', goal: '切線和半徑垂直：PO² = 切線段² + 半徑²',
+          line: ['切線段長 =', { slot: 'u' }, '=', { slot: 'v' }],
+          cards: [{ key: 'uu', text: `√(${PO} − ${r}²)` }, { key: 'ux', text: `√(${PO} + ${r}²)`, trap: 'add_r' }, { key: 'vv', text: String(t) }],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [{ when: { u: 'ux' }, kind: 'add_r', fb: 'PO 是斜邊，切線段是股：要用 PO² 減 r²。' }],
+          hints: ['切點、圓心、P 是直角三角形，PO 是斜邊。', `√(${PO} − ${r * r})。`, `= ${t}。`],
+        }, rng);
+        return { stem: [], story: `從 P${P(px, py)} 對圓 ${circ(h, k, r)} 作切線，求切線段長。`, params: { type }, answer: { identity: true }, answerText: String(t), steps: [s1, s2] };
+      }
+      const [A0, B0, L] = pick(rng, [[3, 4, 5], [4, 3, 5], [5, 12, 13], [12, 5, 13]]), A = A0 * (rng() < 0.5 ? -1 : 1), B = B0;
+      let r, d, half;
+      if (type === 'rel') { r = rnd(rng, 2, 6); d = r + pick(rng, [-1, 0, 1, 2]); }
+      else [r, d, half] = pick(rng, [[5, 3, 4], [5, 4, 3], [13, 5, 12], [13, 12, 5], [10, 6, 8], [10, 8, 6]]);
+      const s = pick(rng, [1, -1]), C = s * d * L - A * h - B * k;
+      if (!C || Math.abs(C) > 99) return null;
+      const noC = Math.abs(A * h + B * k);
+      const s1 = buildStep({
+        key: 'd', goal: `圓心 ${P(h, k)} 代進直線：d = [frac:|ax₀ + by₀ + c||√(a² + b²)]`,
+        line: ['圓心到直線的距離 =', { frac: [['|', { slot: 'u' }, '|'], [`√(${pn(A)}² + ${B}²)`]] }, '=', { slot: 'v' }],
+        cards: [
+          { key: 'uu', text: `${num(A)} × ${pn(h)} ${SG(B)} × ${pn(k)} ${SG(C)}` },
+          noC !== d * L && { key: 'ux', text: `${num(A)} × ${pn(h)} ${SG(B)} × ${pn(k)}`, trap: 'no_c' },
+          { key: 'vv', text: String(d) },
+        ],
+        accept: [{ u: 'uu', v: 'vv' }],
+        diagnose: [{ when: { u: 'ux' }, kind: 'no_c', fb: `常數項 ${num(C)} 也要放進絕對值裡。` }],
+        hints: ['d = [frac:|ax₀ + by₀ + c||√(a² + b²)]。', `分子 |${num(A * h + B * k + C)}|，分母 √${L * L} = ${L}。`, `d = ${d}。`],
+      }, rng);
+      if (!s1 || s1.cards.length < 3) return null;
+      const story0 = `圓 ${circ(h, k, r)} 與直線 ${lin([[A, 'x'], [B, 'y'], [C, '']])} = 0`;
+      if (type === 'rel') {
+        const R = [`${d} < ${r}，相交於兩點`, `${d} = ${r}，相切`, `${d} > ${r}，不相交`], i = d < r ? 0 : d === r ? 1 : 2;
+        const s2 = buildStep({
+          key: 'judge', goal: 'd < r 相交兩點、d = r 相切、d > r 不相交',
+          line: [{ slot: 'j' }],
+          cards: R.map((t, j) => (j === i ? { key: 'ok', text: t } : { key: 'w' + j, text: t, trap: 'judge' })),
+          accept: [{ j: 'ok' }],
+          diagnose: R.map((t, j) => j !== i && { when: { j: 'w' + j }, kind: 'judge', fb: `d = ${d}、r = ${r}，${d < r ? 'd 比 r 小' : d === r ? '一樣大' : 'd 比 r 大'}。` }).filter(Boolean),
+          hints: ['比較 d 和 r。', `d = ${d}、r = ${r}。`, R[i] + '。'],
+        }, rng);
+        return { stem: [], story: `判斷${story0} 的關係。`, params: { type }, answer: { identity: true }, answerText: ['相交於兩點', '相切', '不相交'][i], steps: [s1, s2] };
+      }
+      const s2 = buildStep({
+        key: 'chord', goal: '圓心到弦的垂線平分弦：半弦長 = √(r² − d²)',
+        line: ['弦長 =', { slot: 'u' }, '=', { slot: 'v' }],
+        cards: [
+          { key: 'uu', text: `2√(${r}² − ${d}²)` }, { key: 'ux', text: `√(${r}² − ${d}²)`, trap: 'half' },
+          { key: 'vv', text: String(2 * half) }, { key: 'vx', text: String(half), trap: 'half' },
+        ],
+        accept: [{ u: 'uu', v: 'vv' }],
+        diagnose: [
+          { when: { u: 'ux' }, kind: 'half', fb: '√(r² − d²) 只是半條弦，要乘 2。' },
+          { when: { v: 'vx' }, kind: 'half', fb: `${half} 是半條弦。` },
+        ],
+        hints: ['半徑、d、半弦長是直角三角形。', `半弦長 = √(${r * r} − ${d * d}) = ${half}。`, `弦長 = ${2 * half}。`],
+      }, rng);
+      return { stem: [], story: `${story0} 相交，求弦長。`, params: { type }, answer: { identity: true }, answerText: String(2 * half), steps: [s1, s2] };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
 // 單元地圖：入口頁最上方「七上～九下全部單元」的資料。
 // 這是資料檔，老師或 Agent 可以改；改完執行 node scripts/build.mjs 重新產生 index.html。
 //
@@ -6898,37 +7810,38 @@ window.SB_UNITS_B = [
   ] },
   { grade: '數B 第2冊', chapters: [
     { title: '1-1 角度的基本性質', items: [
-      { name: '度與弧度、扇形弧長與面積、同界角', fit: 'yes' },
+      { name: '度與弧度、扇形弧長與面積、同界角', fit: 'yes', id: 'rad-arc' },
     ] },
     { title: '1-2 銳角三角函數', items: [
-      { name: '特別角、已知一個求其他', fit: 'partial' },
+      { name: '特別角、已知一個求其他', fit: 'yes', id: 'trig-acute' },
     ] },
     { title: '1-3 任意角的三角函數', items: [
-      { name: '化成同界角、參考角求值', fit: 'partial' },
+      { name: '化成同界角、參考角求值', fit: 'yes', id: 'trig-any' },
     ] },
     { title: '1-4 正弦、餘弦函數的圖形', items: [
       { name: '函數圖形', fit: 'no', note: '要看圖' },
     ] },
     { title: '2-1 正弦定理與餘弦定理', items: [
-      { name: '正弦定理、餘弦定理、三角形面積', fit: 'yes' },
+      { name: '正弦定理、餘弦定理、三角形面積', fit: 'yes', id: 'tri-law' },
     ] },
     { title: '2-2 三角測量', items: [
-      { name: '直角三角形的測量', fit: 'partial' },
+      { name: '直角三角形的測量（仰角、俯角）', fit: 'yes', id: 'measure' },
+      { name: '前進後再測、方位角、立體測量', fit: 'no', note: '要看圖' },
     ] },
     { title: '3-1 向量的作圖', items: [
       { name: '向量的作圖', fit: 'no', note: '要作圖' },
     ] },
     { title: '3-2 向量的坐標表示', items: [
-      { name: '向量的坐標運算、平行、單位向量', fit: 'yes' },
+      { name: '向量的坐標運算、平行、單位向量', fit: 'yes', id: 'vec-coord' },
     ] },
     { title: '3-3 向量的內積', items: [
-      { name: '內積、夾角、垂直', fit: 'yes' },
+      { name: '內積、夾角、垂直', fit: 'yes', id: 'vec-dot' },
     ] },
     { title: '4-1 圓方程式', items: [
-      { name: '配方求圓心與半徑', fit: 'yes' },
+      { name: '配方求圓心與半徑、寫出標準式', fit: 'yes', id: 'circle-eq' },
     ] },
     { title: '4-2 圓與直線的關係', items: [
-      { name: '比較 d 與 r、弦長、切線段長', fit: 'yes' },
+      { name: '比較 d 與 r、弦長、切線段長', fit: 'yes', id: 'circle-line' },
     ] },
   ] },
   { grade: '數B 第3冊', chapters: [
@@ -6996,7 +7909,7 @@ window.SB_UNITS_B = [
     ] },
     { title: '3-3 統計量分析', items: [
       { name: '平均數、中位數、標準差、線性變換', fit: 'yes', id: 'stats' },
-      { name: '全距與四分位距', fit: 'partial', note: '還沒做' },
+      { name: '全距與四分位距', fit: 'yes', id: 'quartile', note: '沿用國中的內容包；8、10、12 筆時跟課本的百分位數算法結果相同' },
     ] },
   ] },
 ];

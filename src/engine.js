@@ -73,13 +73,14 @@
     const diagnose = (spec.diagnose || []).filter(Boolean).filter((r) => Object.values(r.when).every(has));
     if (!spec.accept.every((a) => Object.values(a).every(has))) return null;
     return {
-      key: spec.key, goal: spec.goal, scaffold: spec.scaffold || '', line: spec.line, hints: spec.hints, fallback: spec.fallback,
+      key: spec.key, goal: spec.goal, scaffold: spec.scaffold || '', line: spec.line, hints: spec.hints, fallback: spec.fallback, orderFb: spec.orderFb,
       cards: order.map(({ key, ...c }) => ({ id: idOf.get(key), ...c })),
       accept: spec.accept.map(mapObj),
       diagnose: diagnose.map((r) => ({ ...r, when: mapObj(r.when) })),
     };
   }
 
+  const ORDER_FB = '卡片都選對了，只是擺的位置不對，再看一次每一格該放哪一張。';
   function checkStep(step, pl) {
     const ids = slotIds(step);
     const missing = ids.filter((s) => !pl[s]);
@@ -95,6 +96,9 @@
         return { ok: false, kind: r.kind, fb: r.fb, wrong: r.slots || Object.keys(r.when) };
       }
     }
+    // 卡片都選對了、只是位置不同（例如兩項前後對調）：講清楚，不要只說「再檢查」
+    const same = (a) => ids.map((s) => a[s]).sort().join() === ids.map((s) => pl[s]).sort().join();
+    if (step.accept.some(same)) return { ok: false, kind: 'other', fb: step.orderFb || ORDER_FB, wrong: best };
     return { ok: false, kind: 'other', fb: step.fallback || '對照上一行，再檢查紅框的格子。', wrong: best };
   }
 

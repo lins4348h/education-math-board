@@ -33,7 +33,7 @@
       const type = pick(rng, ['elev', 'dep']);
       const t = pick(rng, [30, 45, 60]);
       if (type === 'elev') {
-        const d = rnd(rng, 2, 20) * (t === 30 ? 3 : 1), H = mul(T(d), TAN(t)), Hs = mul(T(d), SIN(t)), Hi = mul(T(d), inv(TAN(t)));
+        const d = rnd(rng, 2, 12) * 5 * (t === 30 ? 3 : 1), H = mul(T(d), TAN(t)), Hs = mul(T(d), SIN(t)), Hi = mul(T(d), inv(TAN(t)));
         const s1 = buildStep({
           key: 'calc', goal: `tan ${t}° = [frac:高|水平距離]，所以 高 = 水平距離 × tan ${t}°`,
           line: ['高 =', { slot: 'u' }, '=', { slot: 'v' }],
@@ -53,7 +53,7 @@
         }, rng);
         return { stem: [], story: `站在離大樓底部 ${d} 公尺的地方，看大樓頂端的仰角是 ${t}°（不計身高），大樓高幾公尺？`, params: { type }, answer: { identity: true }, answerText: `${txt(H)} 公尺`, steps: [s1] };
       }
-      const h = rnd(rng, 2, 20) * (t === 60 ? 3 : 1), D = mul(T(h), inv(TAN(t))), Dm = mul(T(h), TAN(t)), Ds = mul(T(h), inv(SIN(t)));
+      const h = rnd(rng, 2, 12) * 5 * (t === 60 ? 3 : 1), D = mul(T(h), inv(TAN(t))), Dm = mul(T(h), TAN(t)), Ds = mul(T(h), inv(SIN(t)));
       const s1 = buildStep({
         key: 'calc', goal: `俯角 ${t}°：tan ${t}° = [frac:高|水平距離]，所以 水平距離 = 高 ÷ tan ${t}°`,
         line: ['水平距離 =', { slot: 'u' }, '=', { slot: 'v' }],

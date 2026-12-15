@@ -63,7 +63,7 @@
           { key: 'kw', text: num(c + bq), trap: 'sign_not_flipped' },
           a - bp !== 0 && a - bp !== A && { key: 'cw', text: term(a - bp, 'x'), trap: 'combine_error' },
         ],
-        accept: [{ l: 'l', r: 'r' }],
+        accept: [{ l: 'l', r: 'r' }, { l: 'r', r: 'l' }], // 左右對調也對
         diagnose: [
           { when: { r: 'kw' }, kind: 'sign_not_flipped', fb: `${sg(bq)} 移到右邊要變號：${num(c)} ${op(-bq)} = ${num(K)}。` },
           { when: { l: 'cw' }, kind: 'combine_error', fb: `${term(a, 'x')} ${term(bp, 'x', true).replace(/^([+−])/, '$1 ')} 要連同正負號算，等於 ${term(A, 'x')}。` },

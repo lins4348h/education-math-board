@@ -27,7 +27,7 @@
   }
   function wordAge(rng) {
     const D = rnd(rng, 6, 14), k = pick(rng, [2, 3]), x = rnd(rng, 2, 10), F = k * (D + x) - x;
-    if (F < 28 || F > 55) return null;
+    if (F < 28 || F > 55 || F - D < 20) return null; // 父女至少差 20 歲才合理
     return {
       story: `爸爸今年 ${F} 歲，女兒今年 ${D} 歲。再過幾年，爸爸的年齡會是女兒的 ${k} 倍？`,
       params: { t: 'age', D, k, x, F }, x,
@@ -116,7 +116,7 @@
           ...sa.flatMap(([cx, kk], i) => [{ key: `c${i}`, text: cx }, { key: `k${i}`, text: kk }]),
           ...w.simp.traps.map(([t, k], i) => ({ key: `t${i}`, text: t, trap: k })),
         ],
-        accept: sa.map((_, i) => ({ l: `c${i}`, r: `k${i}` })),
+        accept: sa.flatMap((_, i) => [{ l: `c${i}`, r: `k${i}` }, { l: `k${i}`, r: `c${i}` }]), // 左右對調（20 = 2x）也對
         diagnose: w.simp.traps.flatMap(([t, k, fb], i) => (/x$/.test(t) ? [{ when: { l: `t${i}` }, kind: k, fb }] : [{ when: { r: `t${i}` }, kind: k, fb }])),
         fallback: '左右兩格要配成同一個等式：x 項和常數要對應。',
         hints: ['去括號、移項、合併，整理成「幾 x ＝ 一個數」。', w.simp.hint, `左邊是 ${sa[0][0]}。`],

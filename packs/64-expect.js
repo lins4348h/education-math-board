@@ -36,7 +36,7 @@
         return { stem: [], story: `抽獎可能得到的獎金 X：${tbl}。求期望值 E(X)。`, params: { type }, answer: { identity: true }, answerText: `${Q(tot, D)} 元`, steps: [s1] };
       }
 
-      const c = pick(rng, [10, 20, 50]), D = pick(rng, [100, 200, 500, 1000]), dl = pick(rng, [-5, -2, 0, 2, 5]);
+      const c = pick(rng, [10, 20, 50]), D = pick(rng, [100, 200, 500, 1000]), dl = pick(rng, [-5, -3, -2, -1, 0]); // 發行的人不會倒賠：總獎金 ≤ 賣出的錢，期望值 ≤ 0
       if (c + dl <= 0) return null;
       const W = D * (c + dl);
       const s1 = buildStep({

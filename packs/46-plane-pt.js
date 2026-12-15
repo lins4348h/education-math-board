@@ -72,6 +72,8 @@
         if (sx % k || sy % k) return null;
         const mx = sx / k, my = sy / k;
         if (mx === my || !sx || !sy || sx === sy) return null;
+        if (k === 2 && P[0][0] === P[1][0] && P[0][1] === P[1][1]) return null; // 兩點重合就沒有線段
+        if (k === 3 && (P[1][0] - P[0][0]) * (P[2][1] - P[0][1]) === (P[1][1] - P[0][1]) * (P[2][0] - P[0][0])) return null; // 三點共線不成三角形
         const sum = (j) => P.map((p, i) => (i ? pn(p[j]) : num(p[j]))).join(' + ');
         const N = type === 'mid' ? 'M' : 'G';
         const s1 = buildStep({

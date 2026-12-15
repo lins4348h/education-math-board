@@ -43,7 +43,7 @@
           ],
           hints: [`P(n, k) 從 n 開始往下乘 k 個數。`, `${prod(n, k)}。`, `= ${Pv(n, k)}。`],
         }, rng);
-        return { stem: [], story: `從 ${n} ${who[0]}中選出 ${k} ${who[0].slice(0, 1)}${who[1]}，共有幾${who[2]}？`, params: { type }, answer: { identity: true }, answerText: `${Pv(n, k)} ${who[2].slice(1)}`, steps: [s1, s2] };
+        return { stem: [], story: `從 ${n} ${who[0]}中選出 ${k} ${who[0].slice(0, 1)}${who[1]}，共有幾${who[2]}？`, params: { type }, answer: { identity: true }, answerText: `${Pv(n, k)} ${who[2]}`, steps: [s1, s2] };
       }
 
       if (type === 'rep') {
@@ -73,7 +73,7 @@
           diagnose: [{ when: { v: 'vm' }, kind: 'pow_mul', fb: `${n}^${k} 是 ${k} 個 ${n} 相乘，不是 ${n} × ${k}。` }],
           hints: [`${Array(k).fill(n).join(' × ')}。`, `${n} × ${n} = ${n * n}。`, `= ${n ** k}。`],
         }, rng);
-        return { stem: [], story: `${ctx[0]}，共有幾${ctx[2]}？`, params: { type }, answer: { identity: true }, answerText: `${n ** k} ${ctx[2].slice(1)}`, steps: [s1, s2] };
+        return { stem: [], story: `${ctx[0]}，共有幾${ctx[2]}？`, params: { type }, answer: { identity: true }, answerText: `${n ** k} ${ctx[2]}`, steps: [s1, s2] };
       }
 
       const n = rnd(rng, 5, 10), k = rnd(rng, 2, 4);

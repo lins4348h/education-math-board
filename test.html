@@ -102,13 +102,14 @@
     const diagnose = (spec.diagnose || []).filter(Boolean).filter((r) => Object.values(r.when).every(has));
     if (!spec.accept.every((a) => Object.values(a).every(has))) return null;
     return {
-      key: spec.key, goal: spec.goal, scaffold: spec.scaffold || '', line: spec.line, hints: spec.hints, fallback: spec.fallback,
+      key: spec.key, goal: spec.goal, scaffold: spec.scaffold || '', line: spec.line, hints: spec.hints, fallback: spec.fallback, orderFb: spec.orderFb,
       cards: order.map(({ key, ...c }) => ({ id: idOf.get(key), ...c })),
       accept: spec.accept.map(mapObj),
       diagnose: diagnose.map((r) => ({ ...r, when: mapObj(r.when) })),
     };
   }
 
+  const ORDER_FB = '卡片都選對了，只是擺的位置不對，再看一次每一格該放哪一張。';
   function checkStep(step, pl) {
     const ids = slotIds(step);
     const missing = ids.filter((s) => !pl[s]);
@@ -124,6 +125,9 @@
         return { ok: false, kind: r.kind, fb: r.fb, wrong: r.slots || Object.keys(r.when) };
       }
     }
+    // 卡片都選對了、只是位置不同（例如兩項前後對調）：講清楚，不要只說「再檢查」
+    const same = (a) => ids.map((s) => a[s]).sort().join() === ids.map((s) => pl[s]).sort().join();
+    if (step.accept.some(same)) return { ok: false, kind: 'other', fb: step.orderFb || ORDER_FB, wrong: best };
     return { ok: false, kind: 'other', fb: step.fallback || '對照上一行，再檢查紅框的格子。', wrong: best };
   }
 
@@ -263,7 +267,7 @@
           a + c !== 0 && { key: 'tw', text: term(a + c, 'x'), trap: 'combine_error' },
           { key: 'kw', text: num(d + ab), trap: 'combine_error' },
         ],
-        accept: [{ l: 'cl', r: 'kr' }],
+        accept: [{ l: 'cl', r: 'kr' }, { l: 'kr', r: 'cl' }], // 左右對調（−18 = −3x）也對
         diagnose: [
           { when: { l: 'tw' }, kind: 'combine_error', fb: `x 的係數要連同正負號算：${num(a)} ${op(-c)} = ${num(A)}。` },
           { when: { r: 'kw' }, kind: 'combine_error', fb: `常數要連同正負號算：${num(d)} ${op(-ab)} = ${num(K)}。` },
@@ -308,7 +312,7 @@
   }
   function wordAge(rng) {
     const D = rnd(rng, 6, 14), k = pick(rng, [2, 3]), x = rnd(rng, 2, 10), F = k * (D + x) - x;
-    if (F < 28 || F > 55) return null;
+    if (F < 28 || F > 55 || F - D < 20) return null; // 父女至少差 20 歲才合理
     return {
       story: `爸爸今年 ${F} 歲，女兒今年 ${D} 歲。再過幾年，爸爸的年齡會是女兒的 ${k} 倍？`,
       params: { t: 'age', D, k, x, F }, x,
@@ -397,7 +401,7 @@
           ...sa.flatMap(([cx, kk], i) => [{ key: `c${i}`, text: cx }, { key: `k${i}`, text: kk }]),
           ...w.simp.traps.map(([t, k], i) => ({ key: `t${i}`, text: t, trap: k })),
         ],
-        accept: sa.map((_, i) => ({ l: `c${i}`, r: `k${i}` })),
+        accept: sa.flatMap((_, i) => [{ l: `c${i}`, r: `k${i}` }, { l: `k${i}`, r: `c${i}` }]), // 左右對調（20 = 2x）也對
         diagnose: w.simp.traps.flatMap(([t, k, fb], i) => (/x$/.test(t) ? [{ when: { l: `t${i}` }, kind: k, fb }] : [{ when: { r: `t${i}` }, kind: k, fb }])),
         fallback: '左右兩格要配成同一個等式：x 項和常數要對應。',
         hints: ['去括號、移項、合併，整理成「幾 x ＝ 一個數」。', w.simp.hint, `左邊是 ${sa[0][0]}。`],
@@ -622,7 +626,7 @@
           { key: 'kw', text: num(c + bq), trap: 'sign_not_flipped' },
           a - bp !== 0 && a - bp !== A && { key: 'cw', text: term(a - bp, 'x'), trap: 'combine_error' },
         ],
-        accept: [{ l: 'l', r: 'r' }],
+        accept: [{ l: 'l', r: 'r' }, { l: 'r', r: 'l' }], // 左右對調也對
         diagnose: [
           { when: { r: 'kw' }, kind: 'sign_not_flipped', fb: `${sg(bq)} 移到右邊要變號：${num(c)} ${op(-bq)} = ${num(K)}。` },
           { when: { l: 'cw' }, kind: 'combine_error', fb: `${term(a, 'x')} ${term(bp, 'x', true).replace(/^([+−])/, '$1 ')} 要連同正負號算，等於 ${term(A, 'x')}。` },
@@ -4675,6 +4679,8 @@
         if (sx % k || sy % k) return null;
         const mx = sx / k, my = sy / k;
         if (mx === my || !sx || !sy || sx === sy) return null;
+        if (k === 2 && P[0][0] === P[1][0] && P[0][1] === P[1][1]) return null; // 兩點重合就沒有線段
+        if (k === 3 && (P[1][0] - P[0][0]) * (P[2][1] - P[0][1]) === (P[1][1] - P[0][1]) * (P[2][0] - P[0][0])) return null; // 三點共線不成三角形
         const sum = (j) => P.map((p, i) => (i ? pn(p[j]) : num(p[j]))).join(' + ');
         const N = type === 'mid' ? 'M' : 'G';
         const s1 = buildStep({
@@ -5981,7 +5987,7 @@
           ],
           hints: [`P(n, k) 從 n 開始往下乘 k 個數。`, `${prod(n, k)}。`, `= ${Pv(n, k)}。`],
         }, rng);
-        return { stem: [], story: `從 ${n} ${who[0]}中選出 ${k} ${who[0].slice(0, 1)}${who[1]}，共有幾${who[2]}？`, params: { type }, answer: { identity: true }, answerText: `${Pv(n, k)} ${who[2].slice(1)}`, steps: [s1, s2] };
+        return { stem: [], story: `從 ${n} ${who[0]}中選出 ${k} ${who[0].slice(0, 1)}${who[1]}，共有幾${who[2]}？`, params: { type }, answer: { identity: true }, answerText: `${Pv(n, k)} ${who[2]}`, steps: [s1, s2] };
       }
 
       if (type === 'rep') {
@@ -6011,7 +6017,7 @@
           diagnose: [{ when: { v: 'vm' }, kind: 'pow_mul', fb: `${n}^${k} 是 ${k} 個 ${n} 相乘，不是 ${n} × ${k}。` }],
           hints: [`${Array(k).fill(n).join(' × ')}。`, `${n} × ${n} = ${n * n}。`, `= ${n ** k}。`],
         }, rng);
-        return { stem: [], story: `${ctx[0]}，共有幾${ctx[2]}？`, params: { type }, answer: { identity: true }, answerText: `${n ** k} ${ctx[2].slice(1)}`, steps: [s1, s2] };
+        return { stem: [], story: `${ctx[0]}，共有幾${ctx[2]}？`, params: { type }, answer: { identity: true }, answerText: `${n ** k} ${ctx[2]}`, steps: [s1, s2] };
       }
 
       const n = rnd(rng, 5, 10), k = rnd(rng, 2, 4);
@@ -6257,7 +6263,7 @@
         return { stem: [], story: `抽獎可能得到的獎金 X：${tbl}。求期望值 E(X)。`, params: { type }, answer: { identity: true }, answerText: `${Q(tot, D)} 元`, steps: [s1] };
       }
 
-      const c = pick(rng, [10, 20, 50]), D = pick(rng, [100, 200, 500, 1000]), dl = pick(rng, [-5, -2, 0, 2, 5]);
+      const c = pick(rng, [10, 20, 50]), D = pick(rng, [100, 200, 500, 1000]), dl = pick(rng, [-5, -3, -2, -1, 0]); // 發行的人不會倒賠：總獎金 ≤ 賣出的錢，期望值 ≤ 0
       if (c + dl <= 0) return null;
       const W = D * (c + dl);
       const s1 = buildStep({
@@ -6951,7 +6957,7 @@
       const type = pick(rng, ['elev', 'dep']);
       const t = pick(rng, [30, 45, 60]);
       if (type === 'elev') {
-        const d = rnd(rng, 2, 20) * (t === 30 ? 3 : 1), H = mul(T(d), TAN(t)), Hs = mul(T(d), SIN(t)), Hi = mul(T(d), inv(TAN(t)));
+        const d = rnd(rng, 2, 12) * 5 * (t === 30 ? 3 : 1), H = mul(T(d), TAN(t)), Hs = mul(T(d), SIN(t)), Hi = mul(T(d), inv(TAN(t)));
         const s1 = buildStep({
           key: 'calc', goal: `tan ${t}° = [frac:高|水平距離]，所以 高 = 水平距離 × tan ${t}°`,
           line: ['高 =', { slot: 'u' }, '=', { slot: 'v' }],
@@ -6971,7 +6977,7 @@
         }, rng);
         return { stem: [], story: `站在離大樓底部 ${d} 公尺的地方，看大樓頂端的仰角是 ${t}°（不計身高），大樓高幾公尺？`, params: { type }, answer: { identity: true }, answerText: `${txt(H)} 公尺`, steps: [s1] };
       }
-      const h = rnd(rng, 2, 20) * (t === 60 ? 3 : 1), D = mul(T(h), inv(TAN(t))), Dm = mul(T(h), TAN(t)), Ds = mul(T(h), inv(SIN(t)));
+      const h = rnd(rng, 2, 12) * 5 * (t === 60 ? 3 : 1), D = mul(T(h), inv(TAN(t))), Dm = mul(T(h), TAN(t)), Ds = mul(T(h), inv(SIN(t)));
       const s1 = buildStep({
         key: 'calc', goal: `俯角 ${t}°：tan ${t}° = [frac:高|水平距離]，所以 水平距離 = 高 ÷ tan ${t}°`,
         line: ['水平距離 =', { slot: 'u' }, '=', { slot: 'v' }],

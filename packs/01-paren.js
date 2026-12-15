@@ -68,7 +68,7 @@
           a + c !== 0 && { key: 'tw', text: term(a + c, 'x'), trap: 'combine_error' },
           { key: 'kw', text: num(d + ab), trap: 'combine_error' },
         ],
-        accept: [{ l: 'cl', r: 'kr' }],
+        accept: [{ l: 'cl', r: 'kr' }, { l: 'kr', r: 'cl' }], // 左右對調（−18 = −3x）也對
         diagnose: [
           { when: { l: 'tw' }, kind: 'combine_error', fb: `x 的係數要連同正負號算：${num(a)} ${op(-c)} = ${num(A)}。` },
           { when: { r: 'kw' }, kind: 'combine_error', fb: `常數要連同正負號算：${num(d)} ${op(-ab)} = ${num(K)}。` },

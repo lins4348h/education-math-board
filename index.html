@@ -129,13 +129,16 @@ html[data-track="vb"][data-theme="dark"] { --blue: #4fd1c0; --blue-soft: #163d3a
 .track.jh.on { --blue: #2449c9; --blue-soft: #e4eafd; }
 .track.vb { border-left: 6px solid #0b7a70; }
 .track.jh { border-left: 6px solid #2449c9; }
-.gnav { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 6px; }
-.gnav button { min-height: 48px; padding: 4px 18px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; font-weight: 500; font-size: 17px; display: inline-flex; align-items: baseline; gap: 6px; }
-.gnav button:hover:not(:disabled) { border-color: var(--blue); color: var(--blue); }
+/* 年級切換列：往下滑也固定在畫面上方；手機放不下就左右滑，不換行 */
+.gnav { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; scrollbar-width: thin; margin: 12px 0 6px; padding: 10px 2px; background: var(--paper); border-bottom: 1px solid var(--line); }
+.gnav button { flex: none; min-height: 48px; padding: 4px 18px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; font-weight: 500; font-size: 17px; display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.gnav button:hover:not(:disabled):not(.on) { border-color: var(--blue); color: var(--blue); }
+.gnav button.on { background: var(--blue); border-color: var(--blue); color: var(--panel); cursor: default; }
 .gnav button:disabled { cursor: default; color: var(--muted); background: transparent; border-style: dashed; }
 .gnav small { font-size: 13px; color: var(--muted); font-weight: 400; }
+.gnav button.on small { color: inherit; opacity: .85; }
+@media (max-width: 560px) { .gnav { gap: 6px; } .gnav button { min-height: 44px; padding: 4px 12px; font-size: 16px; gap: 4px; } .gnav small { font-size: 12px; } }
 .toc { display: grid; gap: 6px; }
-.toc-g { scroll-margin-top: 16px; }
 .toc-g h2 { margin: 22px 0 8px; font-size: 26px; }
 .toc-g ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .toc-row { width: 100%; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 12px; align-items: center; text-align: left; min-height: 64px; padding: 10px 16px; background: var(--panel); border: 1.5px solid var(--line); border-radius: var(--radius); cursor: pointer; }
@@ -8307,6 +8310,36 @@ window.SB_UNITS_B = [
         : '○ 適合做成解題板，還沒做；△ 只有部分題型能做；✕ 重點在看圖、作圖、證明或機率，卡片拖不出來，可以改用三師爸 <a href="https://github.com/mathruffian-dot/math-game-templates" target="_blank" rel="noopener">math-game-templates</a> 的其他模板。章節依 108 課綱，參考康軒、翰林版順序。新增內容包時用 <code>src/units.js</code> 預留的代號，建置後這裡就會自動打勾。'}</p>`;
   }
 
+  // 年級切換：一次只顯示一個年級（數B 是一冊）。國中、數B 各記住上次選的，存在這台裝置的瀏覽器裡。
+  const GRADE_KEY = 'sb-grade';
+  let pickedGrade = {};
+  try { const v = JSON.parse(localStorage.getItem(GRADE_KEY) || '{}'); if (v && typeof v === 'object') pickedGrade = v; } catch (e) { /* 無法使用瀏覽器儲存 */ }
+  // list：有內容的年級；回傳要顯示的那一個（上次選的，沒有就第一個）
+  const gradeNow = (list) => (list.includes(pickedGrade[TRACK]) ? pickedGrade[TRACK] : list[0]);
+  // 剛畫好目錄時：選中的按鈕如果在年級列外面（手機上），把年級列捲過去
+  function revealGrade() {
+    const nav = app.querySelector('.gnav'), on = nav && nav.querySelector('button.on');
+    if (on && on.offsetLeft + on.offsetWidth > nav.clientWidth) nav.scrollLeft = on.offsetLeft - 12;
+  }
+  function pickGrade(g) {
+    pickedGrade[TRACK] = g;
+    try { localStorage.setItem(GRADE_KEY, JSON.stringify(pickedGrade)); } catch (e) { /* 無法使用瀏覽器儲存 */ }
+    app.querySelectorAll('.gnav button[data-grade]').forEach((b) => {
+      const on = b.dataset.grade === g;
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on));
+    });
+    app.querySelectorAll('.toc-g[data-grade]').forEach((sec) => { sec.hidden = sec.dataset.grade !== g; });
+    // 已經往下滑了，就回到單元清單的最上面
+    const nav = app.querySelector('.gnav'), toc = app.querySelector('.toc');
+    if (nav && toc) {
+      const y = toc.getBoundingClientRect().top + window.scrollY - nav.offsetHeight - 8;
+      if (window.scrollY > y) window.scrollTo(0, Math.max(0, y));
+    }
+  }
+  const gradeBtn = (g, label, n, cur) => n
+    ? `<button data-grade="${esc(g)}" aria-pressed="${g === cur}"${g === cur ? ' class="on"' : ''}>${esc(label)}<small>${n} 個單元</small></button>`
+    : `<button disabled>${esc(label)}<small>準備中</small></button>`;
+
   // 國中／高職數B 的切換卡
   const trackSwitch = () => `
       <nav class="tracks" aria-label="選國中或高職">
@@ -8319,6 +8352,7 @@ window.SB_UNITS_B = [
     if (TRACK === 'vb') return showHubB();
     clearTimers(); S = null; setHash('');
     const total = ALL_UNITS.length;
+    const cur = gradeNow(GRADES.filter((g) => playable(g).length));
     app.innerHTML = `
       <header class="hero">
         <span class="eyebrow">國中數學・拖移解題板</span>
@@ -8326,12 +8360,9 @@ window.SB_UNITS_B = [
         <p class="lead">把卡片拖進算式的空格，一行一行組出解題過程。選錯卡片，系統會告訴你錯在哪裡。</p>
       </header>
       ${trackSwitch()}
-      <nav class="gnav" aria-label="選年級">${GRADES.map((g) => {
-        const n = playable(g).length;
-        return `<button data-jump="g-${esc(g)}"${n ? '' : ' disabled'}>${esc(g)}<small>${n ? `${n} 個單元` : '準備中'}</small></button>`;
-      }).join('')}</nav>
+      <nav class="gnav" aria-label="選年級">${GRADES.map((g) => gradeBtn(g, g, playable(g).length, cur)).join('')}</nav>
       <div class="toc">${GRADES.filter((g) => playable(g).length).map((g) => `
-        <section class="toc-g" id="g-${esc(g)}">
+        <section class="toc-g" data-grade="${esc(g)}"${g === cur ? '' : ' hidden'}>
           <h2>${esc(g)}</h2>
           <ul>${playable(g).map((pk) => {
             const u = unitOf(pk.id);
@@ -8378,7 +8409,7 @@ window.SB_UNITS_B = [
         </div>
       </details>
       <p class="credit">遊戲機制與設計規範參考三師爸的開源專案 <a href="https://github.com/mathruffian-dot/math-game-templates" target="_blank" rel="noopener">mathruffian-dot/math-game-templates</a>（MIT 授權）的 T3 拖拉解題板。</p>`;
-    window.scrollTo(0, 0);
+    window.scrollTo(0, 0); revealGrade();
   }
 
   // ---------- 高職數B 的目錄：依冊、小節列出已經做好的單元 ----------
@@ -8386,6 +8417,7 @@ window.SB_UNITS_B = [
     clearTimers(); S = null; setHash('vb');
     const has = (u) => u.id && PACKS.some((p) => p.id === u.id);
     const done = ALL_UNITS_B.filter(has);
+    const cur = gradeNow(UNITS_B.filter((g) => flatUnits([g]).some(has)).map((g) => g.grade));
     app.innerHTML = `
       <header class="hero">
         <span class="eyebrow">高職數學B・拖移解題板</span>
@@ -8393,12 +8425,9 @@ window.SB_UNITS_B = [
         <p class="lead">數B 第1～4冊。把卡片拖進算式的空格，一行一行組出解題過程；選錯卡片，系統會告訴你錯在哪裡。</p>
       </header>
       ${trackSwitch()}
-      <nav class="gnav" aria-label="選冊別">${UNITS_B.map((g) => {
-        const n = flatUnits([g]).filter(has).length;
-        return `<button data-jump="b-${esc(g.grade)}"${n ? '' : ' disabled'}>${esc(g.grade.replace('數B ', ''))}<small>${n ? `${n} 個單元` : '準備中'}</small></button>`;
-      }).join('')}</nav>
+      <nav class="gnav" aria-label="選冊別">${UNITS_B.map((g) => gradeBtn(g.grade, g.grade.replace('數B ', ''), flatUnits([g]).filter(has).length, cur)).join('')}</nav>
       <div class="toc">${UNITS_B.filter((g) => flatUnits([g]).some(has)).map((g) => `
-        <section class="toc-g" id="b-${esc(g.grade)}">
+        <section class="toc-g" data-grade="${esc(g.grade)}"${g.grade === cur ? '' : ' hidden'}>
           <h2>${esc(g.grade)}</h2>
           <ul>${flatUnits([g]).filter(has).map((u) => `<li><button class="toc-row" data-intro="${esc(u.id)}"><span class="ic">✓</span><span class="nm">${esc(u.name)}<small>${esc(u.chapter)}</small></span><span class="go">開始 →</span></button></li>`).join('')}</ul>
         </section>`).join('')}
@@ -8408,7 +8437,7 @@ window.SB_UNITS_B = [
         <div class="teacher-body">${unitMap(UNITS_B)}</div>
       </details>
       <p class="credit">遊戲機制與設計規範參考三師爸的開源專案 <a href="https://github.com/mathruffian-dot/math-game-templates" target="_blank" rel="noopener">mathruffian-dot/math-game-templates</a>（MIT 授權）的 T3 拖拉解題板。</p>`;
-    window.scrollTo(0, 0);
+    window.scrollTo(0, 0); revealGrade();
   }
 
   // ---------- 開始畫面：看例題、會考哪些錯誤、填座號、選玩法 ----------
@@ -8467,7 +8496,7 @@ window.SB_UNITS_B = [
       if (!b.dataset.done && S && S.events.length && !confirm('確定要離開嗎？這一輪的紀錄不會保存。')) return;
       return S ? showIntro(S.pack.id) : showHub();
     }
-    if (b.dataset.jump) { const t = document.getElementById(b.dataset.jump); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+    if (b.dataset.grade) { if (!b.classList.contains('on')) pickGrade(b.dataset.grade); return; }
     if (b.dataset.intro) return showIntro(b.dataset.intro);
     if (b.dataset.start) return start(b.dataset.start, b.dataset.mode);
     if (b.dataset.again) return start(S.pack.id, b.dataset.again);

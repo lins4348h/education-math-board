@@ -148,6 +148,8 @@ node scripts/build.mjs
 - 改完的完整流程：
   1. 這裡：`node test/run.mjs` 全部通過 → `node scripts/build.mjs` → commit、push（**先 commit**，題路的 `sync-board.mjs` 遇到沒 commit 的改動會拒絕）。
   2. 題路：`node scripts/sync-board.mjs ../education-math-board` → `node 工作檔/第零冊/steps/make-steps.mjs` → `npm run build` → `npm run check`（要 EXIT=0）→ commit、push（推上去就是部署）。
+- 只改介面（`src/app.html`）、沒動內容包時，`make-steps.mjs` 跑完 `bank-steps.js` 通常只有檔頭的「產生時間」變了：用 `git checkout bank-steps.js` 還原，不要為了日期多推一筆。
+- `AGENTS.md`、`CLAUDE.md`、`GEMINI.md`、`.github/` 不會同步過去；只改這些不用跑題路那邊。`README.md`、`docs/` 會同步，但學生看不到，可以等下次有介面或內容改動再一起同步。
 - 兩邊都直接在 `main` 上做。推送被拒：`git fetch origin main && git merge --no-edit FETCH_HEAD`，重跑測試再推，不要 force push。
 
 ### 引擎與驗算器
@@ -172,8 +174,16 @@ node scripts/build.mjs
 - 答案單位寫完整（「42 種排法」，不是「42 排法」）。
 - 檢查方法：每包產生 1500 題，列舉每一步所有卡片擺法，找「算式成立卻被判錯」；把題目數字的範圍列出來看合不合理；提示和回饋裡的算式也代入答案驗一次。
 
+### 入口頁（2026-12-16 改版）
+
+- 年級（國中七上～九下、數B 第1～4冊）是**同一頁裡的切換鈕**，一次只顯示一個年級。老師討論後決定**不要**每個年級一個網址，不要加回 `#jh/八上` 這種路由。
+- 年級列（`.gnav`）用 `position: sticky` 固定在畫面上方；手機放不下時左右滑、不換行，選中的那顆由 `revealGrade()` 捲進畫面。國中／數B 兩張大卡不固定（太高）。
+- 記住上次選的年級：`localStorage` 的 `sb-grade`，格式 `{ jh: '八上', vb: '數B 第3冊' }`，國中、數B 各記一個。存的年級沒有內容（或資料壞掉）時退回第一個有內容的年級。玩完回目錄停在原本的年級。
+- 寫法：按鈕 `data-grade`、各年級區塊 `.toc-g[data-grade]`，切換由 `pickGrade()` 只改 `hidden` 與 `.on`，不重畫整頁；已經往下滑時回到單元清單最上面。
+- 改入口頁後用 Playwright 開 `index.html` 實際點一遍（切換、重新整理、進單元再回目錄、數B、手機尺寸），再同步題路。
+
 ### 進度
 
-- 國中：43 包完成，16 項不適合（看圖、作圖等）。
+- 國中：43 包完成，16 項不適合（看圖、作圖等），單元地圖共 59 項。
 - 高職數B：第1～4冊能拖的都做了（內容包 44～74，加上沿用國中的包）。剩第1冊**綜合除法**（要排表格）。要看圖的不做。清單與原因在 `src/units-b.js`（`fit: 'no'`）。
 

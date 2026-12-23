@@ -184,6 +184,10 @@ button.link { border: none; background: none; padding: 4px 6px; color: var(--blu
 .mode span { font-size: 14px; color: var(--muted); }
 .mode.primary { background: var(--blue); border-color: var(--blue); color: var(--panel); }
 .mode.primary span { color: inherit; opacity: .85; }
+.bosstime { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.bosstime > span { font-weight: 500; flex-basis: 100%; }
+.bosstime button { min-height: 44px; padding: 4px 16px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; }
+.bosstime button[aria-pressed="true"] { background: var(--boss); border-color: var(--boss); color: var(--panel); font-weight: 700; }
 
 /* ---------- 遊戲 ---------- */
 .gbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--paper); display: flex; align-items: center; gap: 10px; padding-block: 10px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
@@ -244,6 +248,32 @@ button.link { border: none; background: none; padding: 4px 6px; color: var(--blu
 .hints { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 15px; }
 .hints:empty { display: none; }
 .actions { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; }
+.actions.one { grid-template-columns: 1fr; }
+.again { margin-top: 4px; font-weight: 700; }
+/* 手機：上方縮成兩排，按鈕固定在畫面下方，讓算式和卡片盡量同時看得到 */
+@media (max-width: 860px) {
+  .gbar { gap: 6px 10px; padding-block: 6px; }
+  .gbar h2 { font-size: 19px; }
+  .gbar .stats { flex-wrap: nowrap; }
+  .gbar .stats .btn { margin-left: auto; padding: 4px 12px; white-space: nowrap; }
+  .stat.streak, .maxpt { display: none; }
+  .fb.tip { order: 1; font-size: 14px; }
+  .board, .goal { line-height: 1.45; }
+  .bline { padding: 5px 8px; }
+  .work { gap: 8px; margin-top: 8px; }
+  .panel { padding: 10px 12px; gap: 8px; }
+  .story { font-size: 17px; line-height: 1.6; }
+  .stem { font-size: 21px; }
+  .bossbar { padding: 6px 12px; margin-top: 8px; gap: 10px; }
+  .bossbar .boss-face { width: 40px; height: 40px; border-radius: 12px; font-size: 26px; }
+  .bossbar .hpwrap > .muted { display: none; }
+  .clock { font-size: 22px; }
+  .fb { padding: 8px 12px; line-height: 1.5; }
+  .tray { padding: 8px; gap: 8px; min-height: 66px; }
+  .actions { position: fixed; z-index: 6; left: 0; right: 0; bottom: 0; background: var(--panel); border-top: 1px solid var(--line); padding: 8px max(12px, env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); }
+  .actions .btn { padding: 6px 8px; white-space: nowrap; }
+  #app:has(.actions) { padding-bottom: 72px; }
+}
 .review { display: grid; gap: 10px; }
 .review h3 { margin: 0; font-size: 26px; }
 .rtable { width: 100%; border-collapse: collapse; font-size: 15px; }
@@ -7928,7 +7958,17 @@ window.SB_UNITS_B = [
 (function () {
   const { PACKS, checkStep, revealHint, stepScore, SCORING, slotIds, mulberry32 } = window.SB;
   const app = document.getElementById('app');
-  const BOSS_HP = 120, BOSS_SEC = 240;
+  const BOSS_HP = 120;
+  // 魔王對戰的時間（分鐘）：0＝不限時。這次開啟的分頁內會記住，換人用（重開分頁）就回到 4 分鐘
+  const BOSS_MINS = [4, 8, 0], BOSS_MIN_KEY = 'education-math-board:boss-min';
+  const minText = (m) => (m ? `${m} 分鐘` : '不限時');
+  let bossMin = 4;
+  try { const v = sessionStorage.getItem(BOSS_MIN_KEY); if (v !== null && BOSS_MINS.includes(Number(v))) bossMin = Number(v); } catch (e) { /* 無法使用瀏覽器儲存 */ }
+  function setBossMin(m) {
+    bossMin = m;
+    try { sessionStorage.setItem(BOSS_MIN_KEY, String(m)); } catch (e) { /* 無法使用瀏覽器儲存 */ }
+    app.querySelectorAll('[data-bossmin]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.bossmin) === m)));
+  }
   const PLAYER_KEY = 'education-math-board:player';
   let player = '';
   try { player = localStorage.getItem(PLAYER_KEY) || ''; } catch (e) { /* 無法使用瀏覽器儲存 */ }
@@ -7961,7 +8001,7 @@ window.SB_UNITS_B = [
   function newSession(pack, mode) {
     S = {
       pack, mode, problemNo: 0, score: 0, streak: 0, best: 0, events: [], stepResults: [],
-      boss: mode === 'boss' ? { hp: BOSS_HP, endsAt: Date.now() + BOSS_SEC * 1000, over: null } : null,
+      boss: mode === 'boss' ? { hp: BOSS_HP, min: bossMin, endsAt: bossMin ? Date.now() + bossMin * 60000 : null, over: null } : null,
     };
     nextProblem();
   }
@@ -7974,6 +8014,31 @@ window.SB_UNITS_B = [
   }
   function startStep() {
     S.pl = {}; S.sel = null; S.errors = 0; S.hint = 0; S.fb = null; S.wrong = []; S.hl = null; S.t0 = Date.now();
+    S.lastBad = ''; S.shown = false;
+  }
+
+  // ---------- 進度暫存 ----------
+  // 存在 sessionStorage（只屬於這個分頁）：重新整理可以接著做；關掉分頁就清掉，共用平板的下一位學生不會看到。
+  const SAVE_KEY = 'education-math-board:session';
+  function saveSession(view) {
+    try { sessionStorage.setItem(SAVE_KEY, JSON.stringify({ ...S, pack: S.pack.id, view, savedAt: Date.now() })); } catch (e) { /* 無法使用瀏覽器儲存 */ }
+  }
+  function dropSession() { try { sessionStorage.removeItem(SAVE_KEY); } catch (e) { /* 無法使用瀏覽器儲存 */ } }
+  // 重新整理後接回去；網址指到別的地方、或資料對不上，就回傳 false 照平常開
+  function restoreSession() {
+    try {
+      const v = JSON.parse(sessionStorage.getItem(SAVE_KEY) || 'null');
+      const pack = v && PACKS.find((p) => p.id === v.pack);
+      if (!pack) return false;
+      const want = v.view === 'report' ? 'report' : v.mode === 'boss' ? `${v.pack}-boss` : v.pack;
+      if (decodeURIComponent(location.hash.slice(1)) !== want) return false;
+      S = { ...v, pack, t0: Date.now() - (v.savedAt - v.t0) }; // 離開的時間不算進作答秒數
+      if (v.view === 'report') { showReport(); return true; }
+      if (S.boss && S.boss.over) { showReport(); return true; }
+      renderPlay();
+      if (S.boss) timers.push(setInterval(tickBoss, 250));
+      return true;
+    } catch (e) { S = null; dropSession(); return false; }
   }
   const step = () => S.problem.steps[S.stepIdx];
   const cardOf = (id) => step().cards.find((c) => c.id === id);
@@ -7984,33 +8049,55 @@ window.SB_UNITS_B = [
     S.pl[slot] = cardId; S.sel = null; S.wrong = S.wrong.filter((w) => w !== slot); S.fb = null;
   }
   function tapSlot(slot) {
+    if (S.shown) return;
     if (S.sel) place(slot, S.sel);
     else if (S.pl[slot]) { delete S.pl[slot]; S.fb = null; }
     renderPlay();
   }
-  function tapCard(id) { S.sel = S.sel === id ? null : id; renderPlay(); }
+  function tapCard(id) { if (S.shown) return; S.sel = S.sel === id ? null : id; renderPlay(); }
+  const wrongHTML = (res) => `<span class="kind">${esc(S.pack.kinds[res.kind] || '這一行還不成立')}</span>${M(res.fb)}`;
+  // 三層提示都用完還是做不出來：把這一步的答案填好給學生看，這一步 0 分，再繼續下一步
+  function showAnswer() {
+    if (S.hint < 3 || S.shown) return;
+    S.shown = true;
+    S.pl = { ...step().accept[0] }; S.sel = null; S.wrong = []; S.hl = null;
+    S.fb = { t: 'info', h: '這是這一步的答案。對照上一行，想想看為什麼這樣放，看懂了再按「下一步」。' };
+    S.events.push({ pack: S.pack.id, no: S.problemNo, step: step().key, ok: null, kind: 'shown' });
+    renderPlay(); showCurrent();
+  }
   function check() {
+    if (S.shown) return finishStep(0);
     const st = step();
     const res = checkStep(st, S.pl);
     if (res.kind === 'incomplete') { S.fb = { t: 'info', h: res.fb }; S.wrong = res.wrong; return renderPlay(); }
+    // 沒改卡片又按一次檢查：不重複記錯、不重複扣分
+    const sig = slotIds(st).map((k) => S.pl[k]).join();
+    if (!res.ok && sig === S.lastBad) {
+      const h = `${wrongHTML(res)}<div class="again">這樣擺剛剛檢查過了，先換一張卡片再檢查。</div>`;
+      S.wrong = res.wrong; S.fb = { t: 'bad', h };
+      return renderPlay();
+    }
+    S.lastBad = res.ok ? '' : sig;
     S.events.push({ pack: S.pack.id, no: S.problemNo, step: st.key, ok: res.ok, kind: res.kind, ms: Date.now() - S.t0, hint: S.hint, errorsBefore: S.errors });
     if (!res.ok) {
       S.errors++; S.streak = 0; S.wrong = res.wrong;
-      const label = S.pack.kinds[res.kind] || '這一行還不成立';
-      S.fb = { t: 'bad', h: `<span class="kind">${esc(label)}</span>${M(res.fb)}` };
+      S.fb = { t: 'bad', h: wrongHTML(res) };
       if (S.boss) bossAnim('taunt');
       return renderPlay();
     }
-    const pts = stepScore(S.errors, S.hint);
+    finishStep(stepScore(S.errors, S.hint));
+  }
+  function finishStep(pts) {
+    const st = step(), shown = S.shown;
     S.score += pts;
     if (!S.errors && !S.hint) { S.streak++; S.best = Math.max(S.best, S.streak); } else S.streak = 0;
-    S.results.push({ key: st.key, pts, errors: S.errors, hint: S.hint, ms: Date.now() - S.t0 });
-    S.stepResults.push({ key: st.key, first: !S.errors && !S.hint, ms: Date.now() - S.t0 });
+    S.results.push({ key: st.key, pts, errors: S.errors, hint: S.hint, shown, ms: Date.now() - S.t0 });
+    S.stepResults.push({ key: st.key, first: !S.errors && !S.hint, shown, ms: Date.now() - S.t0 });
     S.done.push({ step: st, pl: { ...S.pl } });
-    if (S.boss) damage(pts);
+    if (S.boss && pts) damage(pts);
     if (S.stepIdx + 1 < S.problem.steps.length) {
       S.stepIdx++; startStep();
-      S.fb = { t: 'ok', h: `成立！+${pts} 分` };
+      S.fb = shown ? { t: 'info', h: '接著做下一步。' } : { t: 'ok', h: `成立！+${pts} 分` };
     } else {
       S.stepIdx++;
       const clean = S.results.every((r) => !r.errors && !r.hint);
@@ -8018,14 +8105,28 @@ window.SB_UNITS_B = [
       S.score += S.bonus;
       if (S.boss && S.bonus) damage(S.bonus, true);
     }
-    renderPlay();
+    renderPlay(); showCurrent();
   }
   function hint() {
     if (S.hint >= 3) return;
     S.hint++;
     S.events.push({ pack: S.pack.id, no: S.problemNo, step: step().key, ok: null, kind: 'hint', level: S.hint });
-    if (S.hint === 3) S.hl = revealHint(step(), S.pl);
+    if (S.hint === 3) {
+      S.hl = revealHint(step(), S.pl);
+      // 要標出來的卡片如果放在別的格子裡，先拿回卡片盤，黃框才看得到
+      if (S.hl) for (const k of Object.keys(S.pl)) if (S.pl[k] === S.hl.card) { delete S.pl[k]; S.wrong = S.wrong.filter((w) => w !== k); }
+    }
     renderPlay();
+  }
+
+  // 手機：前面完成的行越來越多，會把目前這一步推到畫面外；往下捲剛好夠看到卡片，但不把目前這一行捲掉
+  function showCurrent() {
+    const cur = document.querySelector('.bline.cur'), tray = document.querySelector('.tray'), bar = document.querySelector('.actions');
+    if (!cur || !tray || !bar || getComputedStyle(bar).position !== 'fixed') return;
+    const need = tray.getBoundingClientRect().bottom - bar.getBoundingClientRect().top + 8;
+    const room = cur.getBoundingClientRect().top - 8;
+    const dy = room < 0 ? room : Math.min(Math.max(need, 0), room);
+    if (dy) window.scrollBy(0, dy);
   }
 
   // ---------- 魔王 ----------
@@ -8048,7 +8149,7 @@ window.SB_UNITS_B = [
     f.classList.remove('hit', 'taunt'); void f.offsetWidth; f.classList.add(cls);
   }
   function tickBoss() {
-    const b = S && S.boss; if (!b || b.over) return;
+    const b = S && S.boss; if (!b || b.over || !b.endsAt) return;
     const left = Math.max(0, Math.ceil((b.endsAt - Date.now()) / 1000));
     const el = document.getElementById('clock');
     if (el) { el.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; el.classList.toggle('low', left <= 30); }
@@ -8059,7 +8160,7 @@ window.SB_UNITS_B = [
   let drag = null;
   function onDown(e) {
     const c = e.target.closest('.card[data-card]');
-    if (!c) return;
+    if (!c || S.shown) return;
     drag = { id: c.dataset.card, x: e.clientX, y: e.clientY, el: c, ghost: null, over: null };
     try { c.setPointerCapture(e.pointerId); } catch (err) { /* 部分瀏覽器不支援 */ }
   }
@@ -8115,7 +8216,7 @@ window.SB_UNITS_B = [
 
   function statsHTML() {
     if (S.boss) return `<div class="stats"><span class="stat">分數 <b>${S.score}</b></span><button class="btn" data-act="report" style="min-height:40px">結束，看紀錄</button></div>`;
-    return `<div class="stats"><span class="stat">分數 <b>${S.score}</b></span><span class="stat">連續一次成立 <b>${S.streak}</b></span><span class="stat">完成 <b>${S.problemNo - (S.stepIdx < S.problem.steps.length ? 1 : 0)}</b> 題</span><button class="btn" data-act="report" style="min-height:40px">結束，看紀錄</button></div>`;
+    return `<div class="stats"><span class="stat">分數 <b>${S.score}</b></span><span class="stat streak">連續一次成立 <b>${S.streak}</b></span><span class="stat">完成 <b>${S.problemNo - (S.stepIdx < S.problem.steps.length ? 1 : 0)}</b> 題</span><button class="btn" data-act="report" style="min-height:40px">結束，看紀錄</button></div>`;
   }
 
   function renderPlay() {
@@ -8127,16 +8228,16 @@ window.SB_UNITS_B = [
       const st = step();
       const used = new Set(Object.values(S.pl));
       right = `
-        <div class="step-head"><b>第 ${S.stepIdx + 1} / ${p.steps.length} 步・${esc(S.pack.stepLabels[st.key])}</b><span class="muted" style="font-size:14px">本步最高 10 分</span></div>
+        <div class="step-head"><b>第 ${S.stepIdx + 1} / ${p.steps.length} 步・${esc(S.pack.stepLabels[st.key])}</b><span class="muted maxpt" style="font-size:14px">本步最高 10 分</span></div>
         <div class="goal">${M(st.goal)}</div>
         ${st.scaffold ? `<div class="scaffold m">${M(st.scaffold)}</div>` : ''}
-        ${S.fb ? `<div class="fb ${S.fb.t}" role="status" aria-live="polite">${S.fb.h}</div>` : '<div class="fb" role="status" aria-live="polite">把卡片拖進左邊的空格，或先點卡片、再點空格。點已放好的卡片可以拿回來。</div>'}
+        ${S.fb ? `<div class="fb ${S.fb.t}" role="status" aria-live="polite">${S.fb.h}</div>` : '<div class="fb tip" role="status" aria-live="polite">把卡片拖進空格，或先點卡片、再點空格。點放好的卡片可以拿回來。</div>'}
         <div class="tray" aria-label="卡片">${st.cards.map((c) => `<button class="card m ${used.has(c.id) ? 'used' : ''} ${S.sel === c.id ? 'sel' : ''} ${S.hl && S.hl.card === c.id ? 'hl' : ''}" data-card="${c.id}" ${used.has(c.id) ? 'tabindex="-1" aria-hidden="true"' : ''}><span>${M(c.text)}</span></button>`).join('')}</div>
         <ol class="hints">${st.hints.slice(0, S.hint).map((h, i) => `<li>${i === 2 ? '（亮黃框的格子放亮黃框的卡）' : ''}${M(h)}</li>`).join('')}</ol>
-        <div class="actions">
-          <button class="btn" data-act="hint" ${S.hint >= 3 ? 'disabled' : ''}>提示 ${S.hint}/3</button>
-          <button class="btn" data-act="clear">清空</button>
-          <button class="btn primary" data-act="check">檢查這一步</button>
+        <div class="actions${S.shown ? ' one' : ''}">
+          ${S.shown ? '' : `${S.hint >= 3 ? '<button class="btn" data-act="show">看答案</button>' : `<button class="btn" data-act="hint">提示 ${S.hint}/3</button>`}
+          <button class="btn" data-act="clear">清空</button>`}
+          <button class="btn primary" data-act="check">${S.shown ? '看懂了，下一步' : '檢查這一步'}</button>
         </div>`;
     } else {
       const total = S.results.reduce((s, r) => s + r.pts, 0) + S.bonus;
@@ -8145,7 +8246,7 @@ window.SB_UNITS_B = [
           <h3>這一題完成了</h3>
           <p style="margin:0">答案：<b class="m">${M(p.answerText)}</b></p>
           <table class="rtable"><thead><tr><th>步驟</th><th>錯誤</th><th>提示</th><th style="text-align:right">得分</th></tr></thead>
-            <tbody>${S.results.map((r) => `<tr><td>${esc(S.pack.stepLabels[r.key])}</td><td>${r.errors || '—'}</td><td>${r.hint || '—'}</td><td class="n">${r.pts}</td></tr>`).join('')}
+            <tbody>${S.results.map((r) => `<tr><td>${esc(S.pack.stepLabels[r.key])}</td><td>${r.errors || '—'}</td><td>${r.shown ? '看答案' : r.hint || '—'}</td><td class="n">${r.pts}</td></tr>`).join('')}
             ${S.bonus ? `<tr><td colspan="3">零錯誤、零提示加分</td><td class="n">+${S.bonus}</td></tr>` : ''}
             <tr><td colspan="3"><b>這一題</b></td><td class="n"><b>${total}</b></td></tr></tbody></table>
           <div class="row end"><button class="btn" data-act="report">結束，看紀錄</button><button class="btn primary" data-act="next">下一題</button></div>
@@ -8161,7 +8262,7 @@ window.SB_UNITS_B = [
       ${b ? `<div class="bossbar"><div class="boss-face" aria-hidden="true">x</div>
         <div class="hpwrap"><div class="lbl"><b>未知數魔王</b><span>${b.hp} / ${BOSS_HP}</span></div><div class="hp"><i style="width:${(b.hp / BOSS_HP) * 100}%"></i></div>
         <span class="muted" style="font-size:13px">每完成一步就攻擊一次；一次成立傷害最高。錯了不扣血，但這一步的傷害會變少。</span></div>
-        <div class="clock" id="clock" aria-label="剩餘時間">4:00</div></div>` : ''}
+        <div class="clock" id="clock" aria-label="剩餘時間">${b.endsAt ? '' : '不限時'}</div></div>` : ''}
       <div class="work">
         <section class="panel">
           <div class="ptitle">${esc(labelOf(S.pack).grade)}・${esc(TRACK === 'vb' ? labelOf(S.pack).chapter : S.pack.unit)}　第 ${S.problemNo} 題</div>
@@ -8172,16 +8273,18 @@ window.SB_UNITS_B = [
       </div>
       <details class="kinds-d"><summary>這個內容包對準的誤解（${Object.keys(S.pack.kinds).length} 種）</summary><div>${Object.values(S.pack.kinds).map((k) => `<span class="chip trap">${esc(k)}</span>`).join('')}</div></details>`;
     if (b) tickBoss();
+    saveSession('play');
   }
 
   // ---------- 報告（截圖傳給老師） ----------
   function showReport() {
-    clearTimers(); setHash('');
+    clearTimers(); setHash('report'); // 重新整理還看得到紀錄卡；沒有暫存時 #report 會回到目錄
     const ev = S.events.filter((e) => e.ok !== null);
     const kinds = {};
     ev.filter((e) => !e.ok && e.kind !== 'other').forEach((e) => { kinds[e.kind] = (kinds[e.kind] || 0) + 1; });
     const other = ev.filter((e) => !e.ok && e.kind === 'other').length;
-    const sr = S.stepResults;
+    const sr = S.stepResults, shown = S.events.filter((e) => e.kind === 'shown').length;
+    S.endAt = S.endAt || Date.now(); // 重新整理紀錄卡，時間不會變
     const first = sr.length ? Math.round((sr.filter((r) => r.first).length / sr.length) * 100) : 0;
     const hints = S.events.filter((e) => e.kind === 'hint').length;
     const solved = S.problemNo - (S.stepIdx < S.problem.steps.length ? 1 : 0);
@@ -8195,8 +8298,11 @@ window.SB_UNITS_B = [
     const head = b ? (b.over === 'win' ? '打倒未知數魔王！' : b.over === 'time' ? `時間到，魔王還剩 ${b.hp} 血` : '對戰結束') : '練習結束';
     const advice = ranked.length
       ? `最常出現「${S.pack.kinds[ranked[0][0]]}」，可以挑一題請學生說說錯在哪裡，再對照正確的一行。${slowest && stepRows.length > 1 ? `「${S.pack.stepLabels[slowest.k]}」這一步平均最久。` : ''}`
+      : !ev.length ? '這一局還沒有檢查過任何一步，沒有資料可以判斷。'
+      : other ? '有答錯，但沒有對到特定的誤解，可以請學生說說當時是怎麼想的。'
+      : shown || hints ? '沒有出現誤解，但用了提示或看了答案，可以再練一次同一個單元。'
       : '這一局沒有出現誤解，可以挑戰下一個內容包。';
-    const now = new Date();
+    const now = new Date(S.endAt);
     const when = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     app.innerHTML = `
       <div class="gbar"><button class="btn" data-go="unit" data-done="1" style="min-height:44px">← 單元</button><h2>${esc(S.pack.title)}</h2><span class="chip ${b ? 'boss' : ''}">${b ? '魔王對戰' : '練習'}</span></div>
@@ -8205,21 +8311,22 @@ window.SB_UNITS_B = [
       <section class="shot" aria-label="紀錄卡">
         <div class="shot-head">
           <div><span>班級-座號</span><b id="shot-player">${esc(player || '（未填）')}</b></div>
-          <div><span>內容</span><b>${esc(labelOf(S.pack).grade)} ${esc(labelOf(S.pack).name)}・${b ? '魔王對戰' : '練習'}</b></div>
+          <div><span>內容</span><b>${esc(labelOf(S.pack).grade)} ${esc(labelOf(S.pack).name)}・${b ? `魔王對戰（${minText(b.min)}）` : '練習'}</b></div>
           <div><span>時間</span><b>${when}</b></div>
         </div>
         <h2 class="shot-title">${esc(head)}</h2>
         <div class="tiles">
           <div class="tile"><span>完成題數</span><b>${solved}</b></div>
-          <div class="tile"><span>完成步數</span><b>${sr.length}</b></div>
-          <div class="tile"><span>首次正確率</span><b>${first}%</b></div>
+          <div class="tile"><span>自己完成步數</span><b>${sr.filter((r) => !r.shown).length}</b></div>
+          <div class="tile"><span>首次正確率</span><b>${sr.length ? `${first}%` : '—'}</b></div>
           <div class="tile"><span>用了提示</span><b>${hints}</b></div>
+          <div class="tile"><span>看答案</span><b>${shown}</b></div>
           <div class="tile"><span>總分</span><b>${S.score}</b></div>
         </div>
         <div class="shot-grid">
           <div>
             <h3>誤解排行</h3>
-            ${ranked.length ? `<div class="bars">${ranked.map(([k, n]) => `<div class="barrow"><span>${esc(S.pack.kinds[k])}</span><span class="track"><i style="width:${(n / maxK) * 100}%"></i></span><span class="n">${n}</span></div>`).join('')}</div>` : '<p class="muted" style="margin:0">沒有出現誤解。</p>'}
+            ${ranked.length ? `<div class="bars">${ranked.map(([k, n]) => `<div class="barrow"><span>${esc(S.pack.kinds[k])}</span><span class="track"><i style="width:${(n / maxK) * 100}%"></i></span><span class="n">${n}</span></div>`).join('')}</div>` : `<p class="muted" style="margin:0">${ev.length ? '沒有出現誤解。' : '還沒有作答資料。'}</p>`}
             ${other ? `<p class="muted" style="margin:6px 0 0;font-size:14px">另有 ${other} 次未歸類的錯誤。</p>` : ''}
           </div>
           ${stepRows.length ? `<div><h3>各步驟表現</h3>
@@ -8228,8 +8335,9 @@ window.SB_UNITS_B = [
         </div>
         <p class="advice"><b>給老師：</b>${esc(advice)}</p>
       </section>
-      <p class="muted" style="font-size:14px">這份紀錄只存在這台裝置上，離開頁面就不見了。</p>
+      <p class="muted" style="font-size:14px">這份紀錄只暫存在這個分頁，回到單元或關掉分頁就不見了，請先截圖。</p>
       <div class="row end"><button class="btn" data-go="unit" data-done="1">回單元</button><button class="btn ${b ? 'boss' : 'primary'}" data-again="${b ? 'boss' : 'practice'}">再玩一次</button></div>`;
+    saveSession('report');
     window.scrollTo(0, 0);
   }
   // ---------- 入口 ----------
@@ -8350,7 +8458,7 @@ window.SB_UNITS_B = [
   function showHub(track) {
     if (track) setTrack(track);
     if (TRACK === 'vb') return showHubB();
-    clearTimers(); S = null; setHash('');
+    clearTimers(); S = null; dropSession(); setHash('');
     const total = ALL_UNITS.length;
     const cur = gradeNow(GRADES.filter((g) => playable(g).length));
     app.innerHTML = `
@@ -8414,7 +8522,7 @@ window.SB_UNITS_B = [
 
   // ---------- 高職數B 的目錄：依冊、小節列出已經做好的單元 ----------
   function showHubB() {
-    clearTimers(); S = null; setHash('vb');
+    clearTimers(); S = null; dropSession(); setHash('vb');
     const has = (u) => u.id && PACKS.some((p) => p.id === u.id);
     const done = ALL_UNITS_B.filter(has);
     const cur = gradeNow(UNITS_B.filter((g) => flatUnits([g]).some(has)).map((g) => g.grade));
@@ -8443,7 +8551,7 @@ window.SB_UNITS_B = [
   // ---------- 開始畫面：看例題、會考哪些錯誤、填座號、選玩法 ----------
   function showIntro(id) {
     const pk = PACKS.find((p) => p.id === id); if (!pk) return showHub();
-    clearTimers(); S = null; setHash('');
+    clearTimers(); S = null; dropSession(); setHash('');
     const p = pk.make(mulberry32(11));
     const sample = p.story ? M(p.story) : p.stem.length >= 2 ? M(p.stem.join('，')) : M(p.stem[0] || '');
     const L = labelOf(pk);
@@ -8465,8 +8573,9 @@ window.SB_UNITS_B = [
         <p class="muted" style="margin:-6px 0 0;font-size:14px">會顯示在紀錄卡上，方便截圖傳給老師。不要輸入真實姓名。</p>
         <div class="modes">
           <button class="mode primary" data-start="${esc(pk.id)}" data-mode="practice"><b>練習</b><span>自己的節奏，每一步都可以看提示。</span></button>
-          <button class="mode" data-start="${esc(pk.id)}" data-mode="boss"><b>魔王對戰</b><span>4 分鐘內打倒未知數魔王，一次就做對傷害最高。</span></button>
+          <button class="mode" data-start="${esc(pk.id)}" data-mode="boss"><b>魔王對戰</b><span>打倒未知數魔王，一次就做對傷害最高。</span></button>
         </div>
+        <div class="bosstime" role="group" aria-label="魔王對戰的時間"><span>魔王對戰的時間</span>${BOSS_MINS.map((m) => `<button data-bossmin="${m}" aria-pressed="${m === bossMin}">${minText(m)}</button>`).join('')}</div>
       </section>`;
     window.scrollTo(0, 0);
   }
@@ -8497,6 +8606,7 @@ window.SB_UNITS_B = [
       return S ? showIntro(S.pack.id) : showHub();
     }
     if (b.dataset.grade) { if (!b.classList.contains('on')) pickGrade(b.dataset.grade); return; }
+    if (b.dataset.bossmin) return setBossMin(Number(b.dataset.bossmin));
     if (b.dataset.intro) return showIntro(b.dataset.intro);
     if (b.dataset.start) return start(b.dataset.start, b.dataset.mode);
     if (b.dataset.again) return start(S.pack.id, b.dataset.again);
@@ -8504,9 +8614,13 @@ window.SB_UNITS_B = [
     const act = b.dataset.act;
     if (act === 'check') return check();
     if (act === 'hint') return hint();
+    if (act === 'show') return showAnswer();
     if (act === 'clear') { S.pl = {}; S.sel = null; S.wrong = []; S.fb = null; return renderPlay(); }
     if (act === 'next') { nextProblem(); renderPlay(); return window.scrollTo(0, 0); }
-    if (act === 'report') return showReport();
+    if (act === 'report') {
+      if (S.stepIdx < S.problem.steps.length && !confirm('要結束這一輪，看紀錄嗎？結束後就不能接著做了。')) return;
+      return showReport();
+    }
     if (act === 'copy') {
       const note = document.getElementById('copy-note');
       try { await navigator.clipboard.writeText(PROMPT); note.textContent = '已複製'; }
@@ -8537,7 +8651,7 @@ window.SB_UNITS_B = [
     else showHub();
   }
   window.addEventListener('hashchange', route);
-  route();
+  if (!restoreSession()) route();
 })();
 </script>
 </body>

@@ -10,11 +10,11 @@
     id: 'quad-vertex', grade: '九下', title: '配方求頂點與最大最小值', unit: '二次函數（配方法）',
     pitch: '把 y = ax² + bx + c 配方成 y = a(x − h)² + k，頂點是 (h, k)；a > 0 開口向上有最小值，a < 0 開口向下有最大值。',
     kinds: {
-      not_divided: '提出 a 時 x 項沒有除以 a', pull_sign: '提出 a 時正負號錯', square_sign: '完全平方的正負號錯',
+      not_divided: '提出 a 時 x 項沒有除以 a', pull_sign: '提出 a 時正負號錯', not_half: '配方補的數沒有先取一半', square_sign: '完全平方的正負號錯',
       not_times_a: '減掉的平方數沒有乘 a', add_not_sub: '配方加的數沒有減回來', vertex_sign: '頂點坐標的正負號錯',
       open_dir: '開口方向判斷錯', max_min: '最大值、最小值搞反',
     },
-    stepLabels: { pull: '提出 a', square: '配方', vertex: '頂點', extreme: '開口與最大最小值' },
+    stepLabels: { pull: '提出 a', fill: '補平方項', square: '寫成完全平方', vertex: '頂點', extreme: '開口與最大最小值' },
     make: makeWith('quad-vertex', (rng) => {
       const a = pick(rng, [1, 1, -1, 2, -2, 3]), h = nz(rng, -5, 5), k = nz(rng, -9, 9);
       const b = -2 * a * h, c = a * h * h + k;
@@ -40,7 +40,18 @@
         }, rng));
       }
       steps.push(buildStep({
-        key: 'square', goal: `括號裡配成 (x ${sgn(-h)})²：加上再減去 ${h * h}${a === 1 ? '' : `，減去的 ${h * h} 拿到括號外要乘 ${num(a)}`}`,
+        key: 'fill', goal: `${a === 1 ? '' : '括號裡'}加上「x 係數一半的平方」，再減掉同一個數，式子才不會變`,
+        line: [`y = ${a === 1 ? '' : `${A}(`}x² ${tx(-2 * h)}`, { slot: 'm' }, { slot: 'n' }, ...[`${a === 1 ? '' : ') '}${c ? sgn(c) : ''}`.trim()].filter(Boolean)],
+        cards: [{ key: 'mm', text: `+ ${h * h}` }, { key: 'nn', text: `− ${h * h}` }, { key: 'mx', text: `+ ${4 * h * h}`, trap: 'not_half' }],
+        accept: [{ m: 'mm', n: 'nn' }, { m: 'nn', n: 'mm' }],
+        diagnose: [
+          { when: { m: 'mx' }, kind: 'not_half', fb: `x 的係數是 ${num(-2 * h)}，要先取一半（${num(-h)}）再平方，得 ${h * h}。` },
+          { when: { n: 'mx' }, kind: 'not_half', fb: `加上多少就要減掉多少；補的數是 ${num(-h)} 的平方，${h * h}。` },
+        ],
+        hints: [`x 的係數 ${num(-2 * h)} 取一半是 ${num(-h)}。`, `${num(-h)} 的平方是 ${h * h}。`, `加 ${h * h}，再減 ${h * h}。`],
+      }, rng));
+      steps.push(buildStep({
+        key: 'square', goal: `前三項寫成完全平方，剩下的常數合併${a === 1 ? '' : `（− ${h * h} 拿到括號外要乘 ${num(a)}）`}`,
         line: [`y = ${A}(x`, { slot: 'p' }, ')²', { slot: 'q' }],
         cards: [
           { key: 'pp', text: sgn(-h) }, { key: 'pw', text: sgn(h), trap: 'square_sign' },

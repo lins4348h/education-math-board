@@ -2,7 +2,7 @@
 // 圓心到直線的距離 d 和半徑 r 比：d < r 交兩點、d = r 相切、d > r 不相交；弦長 = 2√(r² − d²)；切線段長 = √(PO² − r²)。
 // 誘答卡來自「常數項漏掉」「判斷錯」「弦長忘了乘 2」「切線段長用加的」「圓心坐標的正負號」。
 (function () {
-  const { buildStep, makeWith, rnd, pick, nz, num, pn, op, lin } = SB.tools;
+  const { buildStep, makeWith, rnd, pick, nz, num, pn, op, lin, fracText } = SB.tools;
   const P = (x, y) => `(${num(x)}, ${num(y)})`;
   const SG = (n) => `${n < 0 ? '−' : '+'} ${Math.abs(n)}`;
   const SQ = (v, h) => (h === 0 ? `${v}²` : `(${v} ${op(-h)})²`);
@@ -11,8 +11,8 @@
   const pack = {
     id: 'circle-line', grade: '數B 第2冊', title: '圓與直線的關係', unit: '4-2 圓與直線的關係',
     pitch: '先算圓心到直線的距離 d，再和半徑 r 比；弦長 = 2√(r² − d²)；圓外一點的切線段長 = √(PO² − r²)。',
-    kinds: { no_c: '代入時漏了常數項', judge: 'd 和 r 的比較判斷錯', half: '弦長忘了乘 2', add_r: '切線段長用加的', sign: '坐標相減的正負號錯' },
-    stepLabels: { d: '圓心到直線的距離', judge: '比較 d 與 r', chord: '弦長', po: '點到圓心', tan: '切線段長' },
+    kinds: { no_c: '代入時漏了常數項', no_root: '分母忘了開根號', cmp: 'd 和 r 的大小比錯', judge: '圓與直線的關係判斷錯', half: '弦長忘了乘 2', add_r: '切線段長用加的', sign: '坐標相減的正負號錯' },
+    stepLabels: { num: '距離公式的分子', d: '圓心到直線的距離', judge: '比較 d 與 r', chord: '弦長', po: '點到圓心', tan: '切線段長' },
     make: makeWith('circle-line', (rng) => {
       const type = pick(rng, ['rel', 'chord', 'tangent']);
       const h = rnd(rng, -5, 5), k = rnd(rng, -5, 5);
@@ -49,32 +49,56 @@
       else [r, d, half] = pick(rng, [[5, 3, 4], [5, 4, 3], [13, 5, 12], [13, 12, 5], [10, 6, 8], [10, 8, 6]]);
       const s = pick(rng, [1, -1]), C = s * d * L - A * h - B * k;
       if (!C || Math.abs(C) > 99) return null;
-      const noC = Math.abs(A * h + B * k);
-      const s1 = buildStep({
-        key: 'd', goal: `圓心 ${P(h, k)} 代進直線：d = [frac:|ax₀ + by₀ + c||√(a² + b²)]`,
-        line: ['圓心到直線的距離 =', { frac: [['|', { slot: 'u' }, '|'], [`√(${pn(A)}² + ${B}²)`]] }, '=', { slot: 'v' }],
+      const noC = Math.abs(A * h + B * k), top = d * L;
+      if (noC === top) return null;
+      const s0 = buildStep({
+        key: 'num', goal: `圓心 ${P(h, k)} 代進直線的式子，取絕對值（距離公式的分子）`,
+        line: ['|', { slot: 'u' }, '| =', { slot: 'v' }],
         cards: [
           { key: 'uu', text: `${num(A)} × ${pn(h)} ${SG(B)} × ${pn(k)} ${SG(C)}` },
-          noC !== d * L && { key: 'ux', text: `${num(A)} × ${pn(h)} ${SG(B)} × ${pn(k)}`, trap: 'no_c' },
-          { key: 'vv', text: String(d) },
+          { key: 'ux', text: `${num(A)} × ${pn(h)} ${SG(B)} × ${pn(k)}`, trap: 'no_c' },
+          { key: 'vv', text: String(top) }, { key: 'vx', text: String(noC), trap: 'no_c' },
         ],
         accept: [{ u: 'uu', v: 'vv' }],
-        diagnose: [{ when: { u: 'ux' }, kind: 'no_c', fb: `常數項 ${num(C)} 也要放進絕對值裡。` }],
-        hints: ['d = [frac:|ax₀ + by₀ + c||√(a² + b²)]。', `分子 |${num(A * h + B * k + C)}|，分母 √${L * L} = ${L}。`, `d = ${d}。`],
+        diagnose: [
+          { when: { u: 'ux' }, kind: 'no_c', fb: `常數項 ${num(C)} 也要放進絕對值裡。` },
+          { when: { v: 'vx' }, kind: 'no_c', fb: `還要算常數項 ${num(C)}。` },
+        ],
+        hints: ['分子是 |ax₀ + by₀ + c|。', `x 代 ${num(h)}、y 代 ${num(k)}，常數項 ${num(C)} 也要。`, `|${num(A * h + B * k + C)}| = ${top}。`],
       }, rng);
-      if (!s1 || s1.cards.length < 3) return null;
+      const s1 = buildStep({
+        key: 'd', goal: '除以 √(a² + b²)，a、b 是 x、y 的係數',
+        line: ['圓心到直線的距離 =', { frac: [[String(top)], [{ slot: 'q' }]] }, '=', { slot: 'v' }],
+        cards: [
+          { key: 'qq', text: `√(${pn(A)}² + ${B}²)` }, { key: 'qx', text: `${pn(A)}² + ${B}²`, trap: 'no_root' },
+          { key: 'vv', text: String(d) }, { key: 'vx', text: d % L ? fracText(d, L) : String(d / L), trap: 'no_root' },
+        ],
+        accept: [{ q: 'qq', v: 'vv' }],
+        diagnose: [
+          { when: { q: 'qx' }, kind: 'no_root', fb: '分母是 √(a² + b²)，要開根號。' },
+          { when: { v: 'vx' }, kind: 'no_root', fb: `分母是 √${L * L} = ${L}，不是 ${L * L}。` },
+        ],
+        hints: ['分母是 √(a² + b²)。', `√${L * L} = ${L}。`, `${top} ÷ ${L} = ${d}。`],
+      }, rng);
+      if (!s0 || !s1) return null;
       const story0 = `圓 ${circ(h, k, r)} 與直線 ${lin([[A, 'x'], [B, 'y'], [C, '']])} = 0`;
       if (type === 'rel') {
-        const R = [`${d} < ${r}，相交於兩點`, `${d} = ${r}，相切`, `${d} > ${r}，不相交`], i = d < r ? 0 : d === r ? 1 : 2;
+        const i = d < r ? 0 : d === r ? 1 : 2, CM = ['<', '=', '>'], RL = ['相交於兩點', '相切', '不相交'];
         const s2 = buildStep({
-          key: 'judge', goal: 'd < r 相交兩點、d = r 相切、d > r 不相交',
-          line: [{ slot: 'j' }],
-          cards: R.map((t, j) => (j === i ? { key: 'ok', text: t } : { key: 'w' + j, text: t, trap: 'judge' })),
-          accept: [{ j: 'ok' }],
-          diagnose: R.map((t, j) => j !== i && { when: { j: 'w' + j }, kind: 'judge', fb: `d = ${d}、r = ${r}，${d < r ? 'd 比 r 小' : d === r ? '一樣大' : 'd 比 r 大'}。` }).filter(Boolean),
-          hints: ['比較 d 和 r。', `d = ${d}、r = ${r}。`, R[i] + '。'],
+          key: 'judge', goal: `距離 d = ${d}、半徑 r = ${r}：先比大小，再判斷關係`,
+          line: [String(d), { slot: 's' }, `${r}，所以`, { slot: 'j' }],
+          cards: [
+            ...CM.map((t, j) => ({ key: 's' + j, text: t, trap: j === i ? undefined : 'cmp' })),
+            ...RL.map((t, j) => ({ key: 'j' + j, text: t, trap: j === i ? undefined : 'judge' })),
+          ],
+          accept: [{ s: 's' + i, j: 'j' + i }],
+          diagnose: [
+            { when: { s: [0, 1, 2].filter((j) => j !== i).map((j) => 's' + j) }, kind: 'cmp', fb: `d = ${d}、r = ${r}，${d < r ? 'd 比 r 小' : d === r ? '兩個一樣大' : 'd 比 r 大'}。` },
+            { when: { j: [0, 1, 2].filter((j) => j !== i).map((j) => 'j' + j) }, kind: 'judge', fb: ['圓心離直線比半徑近，直線會穿過圓。', '圓心離直線剛好是半徑，直線只碰到圓一點。', '圓心離直線比半徑遠，直線碰不到圓。'][i] },
+          ],
+          hints: ['想像直線離圓心多遠：比半徑近、剛好，還是比較遠？', 'd < r 相交於兩點，d = r 相切，d > r 不相交。', `${d} ${CM[i]} ${r}，${RL[i]}。`],
         }, rng);
-        return { stem: [], story: `判斷${story0} 的關係。`, params: { type }, answer: { identity: true }, answerText: ['相交於兩點', '相切', '不相交'][i], steps: [s1, s2] };
+        return { stem: [], story: `判斷${story0} 的關係。`, params: { type }, answer: { identity: true }, answerText: RL[i], steps: [s0, s1, s2] };
       }
       const s2 = buildStep({
         key: 'chord', goal: '圓心到弦的垂線平分弦：半弦長 = √(r² − d²)',
@@ -90,7 +114,7 @@
         ],
         hints: ['半徑、d、半弦長是直角三角形。', `半弦長 = √(${r * r} − ${d * d}) = ${half}。`, `弦長 = ${2 * half}。`],
       }, rng);
-      return { stem: [], story: `${story0} 相交，求弦長。`, params: { type }, answer: { identity: true }, answerText: String(2 * half), steps: [s1, s2] };
+      return { stem: [], story: `${story0} 相交，求弦長。`, params: { type }, answer: { identity: true }, answerText: String(2 * half), steps: [s0, s1, s2] };
     }),
   };
 

@@ -8,7 +8,7 @@
   const pack = {
     id: 'expect', grade: '數B 第4冊', title: '期望值', unit: '2-3 期望值',
     pitch: '期望值 = 每個值乘上它的機率再相加；彩券要扣掉買的錢，期望值是 0 才公平。',
-    kinds: { no_weight: '沒有乘機率，直接平均', no_cost: '忘了扣掉成本', judge: '有利、不利判斷錯' },
+    kinds: { no_weight: '沒有乘機率，直接平均', no_cost: '忘了扣掉成本', cmp: '期望值和 0 的大小比錯', judge: '有利、不利判斷錯' },
     stepLabels: { sum: '值 × 機率再相加', net: '扣掉成本', judge: '判斷公平' },
     make: makeWith('expect', (rng) => {
       const type = pick(rng, ['table', 'lottery']);
@@ -47,15 +47,20 @@
         diagnose: [{ when: { v: 'vx' }, kind: 'no_cost', fb: `${W} × [frac:1|${D}] = ${c + dl}，還要扣掉 ${c} 元成本。` }],
         hints: ['淨期望值 = 獎金 × 中獎機率 − 成本。', `${W} × [frac:1|${D}] = ${c + dl}。`, `${c + dl} − ${c} = ${num(dl)}。`],
       }, rng);
-      const say = (v) => (v < 0 ? `${num(v)} < 0，對買的人不利` : v > 0 ? `${v} > 0，對買的人有利` : '0 = 0，公平');
-      const wrong = dl < 0 ? `${num(dl)} > 0，對買的人有利` : dl > 0 ? `${dl} < 0，對買的人不利` : '0 < 0，對買的人不利';
+      const i = dl < 0 ? 0 : dl === 0 ? 1 : 2, CM = ['<', '=', '>'], SAY = ['對買的人不利', '公平', '對買的人有利'];
       const s2 = buildStep({
-        key: 'judge', goal: '期望值 = 0 公平；小於 0 對買的人不利',
-        line: [{ slot: 'j' }],
-        cards: [{ key: 'ok', text: say(dl) }, { key: 'w', text: wrong, trap: 'judge' }],
-        accept: [{ j: 'ok' }],
-        diagnose: [{ when: { j: 'w' }, kind: 'judge', fb: `期望值是 ${num(dl)}，${dl < 0 ? '平均每買一張會虧錢' : dl > 0 ? '平均每買一張會賺錢' : '不賺也不虧'}。` }],
-        hints: ['看期望值的正負。', `期望值是 ${num(dl)}。`, say(dl) + '。'],
+        key: 'judge', goal: `期望值是 ${num(dl)}：先和 0 比，再判斷公不公平`,
+        line: [num(dl), { slot: 's' }, '0，所以', { slot: 'j' }],
+        cards: [
+          ...CM.map((t, j) => ({ key: 's' + j, text: t, trap: j === i ? undefined : 'cmp' })),
+          ...SAY.map((t, j) => ({ key: 'j' + j, text: t, trap: j === i ? undefined : 'judge' })),
+        ],
+        accept: [{ s: 's' + i, j: 'j' + i }],
+        diagnose: [
+          { when: { s: [0, 1, 2].filter((j) => j !== i).map((j) => 's' + j) }, kind: 'cmp', fb: `${num(dl)} ${dl < 0 ? '是負數，比 0 小' : '和 0 一樣大'}。` },
+          { when: { j: [0, 1, 2].filter((j) => j !== i).map((j) => 'j' + j) }, kind: 'judge', fb: `期望值是 ${num(dl)}，${dl < 0 ? '平均每買一張會虧錢' : '平均不賺也不虧'}。` },
+        ],
+        hints: ['期望值是平均每買一張賺或虧多少。', '小於 0 對買的人不利，等於 0 公平，大於 0 對買的人有利。', `${num(dl)} ${CM[i]} 0，${SAY[i]}。`],
       }, rng);
       return {
         stem: [], story: `一種彩券每張 ${c} 元，共發行 ${D} 張，只有 1 張中獎，獎金 ${W} 元。買一張的期望值（扣掉成本）是多少？公平嗎？`,

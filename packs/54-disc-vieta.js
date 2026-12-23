@@ -5,12 +5,13 @@
   const { buildStep, makeWith, rnd, pick, nz, num, pn, gcd, fracText, lin } = SB.tools;
   const Q = (n, d) => { const g = gcd(n, d) || 1; n /= g; d /= g; if (d < 0) { n = -n; d = -d; } return d === 1 ? num(n) : fracText(n, d); };
   const JUDGE = { pos: 'D > 0，有兩個相異實根', zero: 'D = 0，有兩個相等實根（重根）', neg: 'D < 0，沒有實根' };
+  const ROOTS = { pos: '有兩個相異實根', zero: '有兩個相等實根（重根）', neg: '沒有實根' };
 
   const pack = {
     id: 'disc-vieta', grade: '數B 第3冊', title: '判別式、根與係數的關係', unit: '2-2 一元二次方程式',
     pitch: '判別式 D = b² − 4ac 看根的情形；兩根和 = −b ÷ a、兩根積 = c ÷ a，不必解出根。',
     kinds: {
-      neg_sq: '負數的平方沒加括號', sign_4ac: '−4ac 的正負號錯', judge: '根的情形判斷錯',
+      neg_sq: '負數的平方沒加括號', sign_4ac: '−4ac 的正負號錯', cmp: 'D 和 0 的大小比錯', judge: '根的情形判斷錯',
       sum_sign: '兩根和忘了負號', prod_sign: '兩根積多了負號', plus_2ab: 'α² + β² 寫成加 2αβ',
     },
     stepLabels: { D: '算判別式', judge: '判斷根的情形', vieta: '兩根和與兩根積', sq: '代入公式' },
@@ -38,13 +39,20 @@
           hints: ['D = b² − 4ac。', `${pn(b)}² = ${b * b}，4 × ${a} × ${pn(c)} = ${num(4 * a * c)}。`, `D = ${num(D)}。`],
         }, rng);
         if (!s1 || s1.cards.length < 3) return null;
+        const KS = ['pos', 'zero', 'neg'], CM = { pos: '>', zero: '=', neg: '<' };
         const s2 = buildStep({
-          key: 'judge', goal: 'D 的正負決定根的情形',
-          line: [{ slot: 'j' }],
-          cards: Object.entries(JUDGE).map(([k, t]) => ({ key: k, text: t, ...(k === want ? {} : { trap: 'judge' }) })),
-          accept: [{ j: want }],
-          diagnose: Object.keys(JUDGE).filter((k) => k !== want).map((k) => ({ when: { j: k }, kind: 'judge', fb: `D = ${num(D)}，${D > 0 ? '大於' : D < 0 ? '小於' : '等於'} 0。` })),
-          hints: ['D > 0 兩相異實根，D = 0 重根，D < 0 沒有實根。', `D = ${num(D)}。`, `${JUDGE[want]}。`],
+          key: 'judge', goal: `D = ${num(D)}：先和 0 比大小，再判斷根的情形`,
+          line: ['D', { slot: 's' }, '0，所以', { slot: 'j' }],
+          cards: [
+            ...KS.map((k) => ({ key: 's' + k, text: CM[k], trap: k === want ? undefined : 'cmp' })),
+            ...KS.map((k) => ({ key: 'j' + k, text: ROOTS[k], trap: k === want ? undefined : 'judge' })),
+          ],
+          accept: [{ s: 's' + want, j: 'j' + want }],
+          diagnose: [
+            { when: { s: KS.filter((k) => k !== want).map((k) => 's' + k) }, kind: 'cmp', fb: `D = ${num(D)}，${D > 0 ? '比 0 大' : D < 0 ? '比 0 小' : '和 0 一樣大'}。` },
+            { when: { j: KS.filter((k) => k !== want).map((k) => 'j' + k) }, kind: 'judge', fb: '公式解裡有 √D：D 是正的有兩個不同的值，是 0 只有一個值，是負的沒有實數。' },
+          ],
+          hints: ['公式解裡有 √D，想想 D 是正的、0、負的會怎樣。', 'D > 0 兩相異實根，D = 0 重根，D < 0 沒有實根。', `D ${CM[want]} 0，${ROOTS[want]}。`],
         }, rng);
         return { stem: [], story: `判斷方程式 ${eq} 的根的情形。`, params: { type }, answer: { identity: true, names: { D } }, answerText: JUDGE[want], steps: [s1, s2] };
       }

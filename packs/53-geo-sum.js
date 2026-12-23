@@ -9,8 +9,8 @@
   const pack = {
     id: 'geo-sum', grade: '數B 第3冊', title: '等比級數求和', unit: '1-2 等比數列與等比級數',
     pitch: 'Sₙ = a₁(rⁿ − 1) ÷ (r − 1)：分子是 rⁿ（n 次方，不是 n − 1 次方）。',
-    kinds: { used_diff: '公比用相減', n_minus1: '次方寫成 n − 1', sign_mix: '分子分母的寫法混用', power_first: '先把首項和公比相乘再次方' },
-    stepLabels: { ratio: '求公比', sum: '代公式' },
+    kinds: { used_diff: '公比用相減', n_minus1: '次方寫成 n − 1', sign_mix: '分子分母的寫法混用', pow_mul: '次方算成相乘', pow_sign: '負數次方的正負號錯', no_minus1: '忘了減 1', power_first: '先把首項和公比相乘再次方' },
+    stepLabels: { ratio: '求公比', pow: '算次方', sum: '代公式', calc: '算出總和' },
     make: makeWith('geo-sum', (rng) => {
       const type = pick(rng, ['seq', 'given']);
       const a1 = nz(rng, -4, 4), r = pick(rng, [2, 3, -2, -3, 2, 3]), n = rnd(rng, 4, 7);
@@ -32,24 +32,46 @@
       } else story = `等比數列的首項 a₁ = ${num(a1)}、公比 r = ${num(r)}，求前 ${n} 項的和 S${SUB(n)}。`;
       const L = lead(a1);
       const u1 = `${L}(${pn(r)}^${n} − 1)`, v1 = `${num(r)} − 1`, u2 = `${L}(1 − ${pn(r)}^${n})`, v2 = `1 − ${pn(r)}`;
-      const un = `${L}(${pn(r)}^${n - 1} − 1)`, pf = ((a1 * r) ** n - 1) / (r - 1);
+      const un = `${L}(${pn(r)}^${n - 1} − 1)`, pf = ((a1 * r) ** n - 1) / (r - 1), R = r ** n;
       steps.push(buildStep({
-        key: 'sum', goal: `Sₙ = a₁(rⁿ − 1) ÷ (r − 1)，n = ${n}`,
-        line: [`S${SUB(n)} =`, { frac: [[{ slot: 'u' }], [{ slot: 'v' }]] }, '=', { slot: 's' }],
-        cards: [
-          { key: 'u1', text: u1 }, { key: 'v1', text: v1 }, { key: 'u2', text: u2 }, { key: 'v2', text: v2 },
-          { key: 'un', text: un, trap: 'n_minus1' },
-          { key: 'ss', text: num(S) },
-          Number.isInteger(pf) && pf !== S && Math.abs(pf) < 1e6 && a1 !== 1 && { key: 'sp', text: num(pf), trap: 'power_first' },
+        key: 'pow', goal: `先算公比的 ${n} 次方（n 是項數）`,
+        line: [`${pn(r)}^${n} =`, { slot: 'p' }],
+        cards: [{ key: 'pp', text: num(R) }, { key: 'pm', text: num(r * n), trap: 'pow_mul' }, r < 0 && { key: 'ps', text: num(-R), trap: 'pow_sign' }],
+        accept: [{ p: 'pp' }],
+        diagnose: [
+          { when: { p: 'pm' }, kind: 'pow_mul', fb: `${n} 次方是 ${n} 個 ${pn(r)} 相乘，不是乘以 ${n}。` },
+          { when: { p: 'ps' }, kind: 'pow_sign', fb: `${n} 個負數相乘，${n} 是${n % 2 ? '奇數，結果是負的' : '偶數，結果是正的'}。` },
         ],
-        accept: [{ u: 'u1', v: 'v1', s: 'ss' }, { u: 'u2', v: 'v2', s: 'ss' }],
+        hints: [`${n} 個 ${pn(r)} 連乘。`, `${pn(r)}^${n - 1} = ${num(r ** (n - 1))}，再乘一次 ${pn(r)}。`, `= ${num(R)}。`],
+      }, rng));
+      steps.push(buildStep({
+        key: 'sum', goal: `代公式：Sₙ = a₁(rⁿ − 1) ÷ (r − 1)，n = ${n}`,
+        line: [`S${SUB(n)} =`, { frac: [[{ slot: 'u' }], [{ slot: 'v' }]] }],
+        cards: [{ key: 'u1', text: u1 }, { key: 'v1', text: v1 }, { key: 'u2', text: u2 }, { key: 'v2', text: v2 }, { key: 'un', text: un, trap: 'n_minus1' }],
+        accept: [{ u: 'u1', v: 'v1' }, { u: 'u2', v: 'v2' }],
         diagnose: [
           { when: { u: 'un' }, kind: 'n_minus1', fb: `求和公式裡是 r 的 ${n} 次方（項數），不是 ${n - 1} 次方。` },
           { when: { u: 'u1', v: 'v2' }, kind: 'sign_mix', fb: '分子寫 rⁿ − 1，分母就要寫 r − 1；兩種寫法不能混用。' },
           { when: { u: 'u2', v: 'v1' }, kind: 'sign_mix', fb: '分子寫 1 − rⁿ，分母就要寫 1 − r；兩種寫法不能混用。' },
-          { when: { s: 'sp' }, kind: 'power_first', fb: `先算 ${pn(r)}^${n} = ${num(r ** n)}，再乘首項。` },
         ],
-        hints: ['Sₙ = a₁(rⁿ − 1) ÷ (r − 1)。', `${pn(r)}^${n} = ${num(r ** n)}，分母 ${num(r)} − 1 = ${num(r - 1)}。`, `S${SUB(n)} = ${num(S)}。`],
+        hints: ['Sₙ = a₁(rⁿ − 1) ÷ (r − 1)。', `a₁ = ${num(a1)}、r = ${num(r)}、n = ${n}。`, `分子 ${u1}，分母 ${v1}。`],
+      }, rng));
+      // 算出 S：首項 × (rⁿ − 1) ÷ (r − 1)。答案剛好等於 rⁿ − 1 時，括號裡的數先寫好（不然兩張卡會一樣）
+      const same = S === R - 1, pre = a1 === 1 ? '' : `${num(a1)} ×`;
+      steps.push(buildStep({
+        key: 'calc', goal: `把 ${pn(r)}^${n} = ${num(R)} 代進去，算出 S${SUB(n)}`,
+        line: [`S${SUB(n)} =`, { frac: [same ? [pre ? `${pre} ${pn(R - 1)}` : num(R - 1)] : [...(pre ? [pre] : []), { slot: 'p' }], [num(r - 1)]] }, '=', { slot: 's' }],
+        cards: [
+          !same && { key: 'pp', text: pre ? pn(R - 1) : num(R - 1) }, { key: 'pn', text: pre && !same ? pn(R) : num(R), trap: 'no_minus1' },
+          { key: 'ss', text: num(S) },
+          Number.isInteger(pf) && pf !== S && Math.abs(pf) < 1e6 && a1 !== 1 && { key: 'sp', text: num(pf), trap: 'power_first' },
+        ],
+        accept: [same ? { s: 'ss' } : { p: 'pp', s: 'ss' }],
+        diagnose: [
+          { when: same ? { s: 'pn' } : { p: 'pn' }, kind: 'no_minus1', fb: `${num(R)} 還要減 1，是 ${num(R - 1)}。` },
+          { when: { s: 'sp' }, kind: 'power_first', fb: `次方只算在公比上：先算 ${pn(r)}^${n} = ${num(R)}，再乘首項。` },
+        ],
+        hints: [`括號裡是 ${num(R)} − 1。`, `分子 ${pre ? `${pre} ${pn(R - 1)}` : num(R - 1)}，分母 ${num(r - 1)}。`, `S${SUB(n)} = ${num(S)}。`],
       }, rng));
       return { stem: [], story, params: { type, a1, r, n }, answer: { identity: true }, answerText: `S${SUB(n)} = ${num(S)}`, steps };
     }),

@@ -10,7 +10,7 @@
     id: 'prob', grade: '數B 第4冊', title: '古典機率、餘事件', unit: '2-2 機率',
     pitch: 'P(A) = n(A) ÷ n(S)；兩顆骰子 (1, 2) 和 (2, 1) 不一樣；「至少一次」先算「一次都沒有」再用 1 去減。',
     kinds: { add_ss: '樣本空間用加的', order: '把 (1, 2) 和 (2, 1) 當成同一種', one_ball: '只算了一顆球', pow_mul: '次方算成相乘', no_comp: '忘了用 1 去減' },
-    stepLabels: { ss: '樣本空間', prob: '算機率', none: '一次都沒有', comp: '餘事件' },
+    stepLabels: { ss: '樣本空間', cnt: '數有幾種情形', prob: '算機率', none: '一次都沒有', comp: '餘事件' },
     make: makeWith('prob', (rng) => {
       const type = pick(rng, ['dice', 'balls', 'comp']);
       if (type === 'dice') {
@@ -27,23 +27,41 @@
           hints: ['乘法原理。', '6 × 6。', 'n(S) = 36。'],
         }, rng);
         const pairs = []; for (let i = 1; i <= 6; i++) if (s - i >= 1 && s - i <= 6) pairs.push(`(${i}, ${s - i})`);
-        const reduced = gcd(c, 36) > 1;
+        if (un === c) return null;
+        const sC = buildStep({
+          key: 'cnt', goal: `把點數和是 ${s} 的情形全部列出來，再數有幾種`,
+          line: ['有', { slot: 'l' }, { br: true }, 'n(A) =', { slot: 'n' }],
+          cards: [
+            { key: 'll', text: pairs.join('、') }, { key: 'lx', text: pairs.slice(0, un).join('、'), trap: 'order' },
+            { key: 'nn', text: String(c) }, { key: 'nx', text: String(un), trap: 'order' },
+          ],
+          accept: [{ l: 'll', n: 'nn' }],
+          diagnose: [
+            { when: { l: 'lx' }, kind: 'order', fb: '兩顆骰子不一樣，前後對調是另一種情形，例如 (1, 2) 和 (2, 1)。' },
+            { when: { n: 'nx' }, kind: 'order', fb: `前後對調的也要算，共有 ${c} 種。` },
+          ],
+          hints: ['第一顆從 1 開始，一個一個試到 6。', '兩個數前後對調，算另一種。', `共 ${c} 種。`],
+        }, rng);
+        const reduced = gcd(c, 36) > 1, vo = Q(un, 36), vs = `[frac:${c}|12]`;
         const s2 = buildStep({
-          key: 'prob', goal: `點數和 ${s}：${pairs.join('、')}`,
+          key: 'prob', goal: `P(A) = n(A) ÷ n(S)${reduced ? '，再約分' : ''}`,
           line: reduced ? ['P(A) =', { slot: 'u' }, '=', { slot: 'v' }] : ['P(A) =', { slot: 'v' }],
           cards: [
             reduced && { key: 'uu', text: `[frac:${c}|36]` }, reduced && { key: 'uo', text: `[frac:${un}|36]`, trap: 'order' },
-            { key: 'vv', text: Q(c, 36) }, { key: 'vo', text: Q(un, 36), trap: 'order' },
+            { key: 'sx', text: vs, trap: 'add_ss' },
+            { key: 'vv', text: Q(c, 36) }, !(reduced && vo === `[frac:${un}|36]`) && { key: 'vo', text: vo, trap: 'order' },
           ],
           accept: [reduced ? { u: 'uu', v: 'vv' } : { v: 'vv' }],
           diagnose: [
-            { when: { u: 'uo' }, kind: 'order', fb: '兩顆骰子不一樣，(1, 2) 和 (2, 1) 是兩種結果。' },
-            { when: { v: 'vo' }, kind: 'order', fb: `共有 ${c} 種：${pairs.join('、')}。` },
+            { when: { u: 'uo' }, kind: 'order', fb: `上一步數出來是 ${c} 種，不是 ${un} 種。` },
+            reduced && { when: { u: 'sx' }, kind: 'add_ss', fb: '樣本空間是 6 × 6 = 36 種，不是 12 種。' },
+            !reduced && { when: { v: 'sx' }, kind: 'add_ss', fb: '樣本空間是 6 × 6 = 36 種，不是 12 種。' },
+            { when: { v: 'vo' }, kind: 'order', fb: `n(A) = ${c}，不是 ${un}。` },
           ],
-          hints: ['把點數和是 ' + s + ' 的情形都列出來。', `共 ${c} 種。`, `P(A) = ${reduced ? `[frac:${c}|36] = ` : ''}${Q(c, 36)}。`],
+          hints: ['P(A) = n(A) ÷ n(S)。', `n(A) = ${c}，n(S) = 36。`, `P(A) = ${reduced ? `[frac:${c}|36] = ` : ''}${Q(c, 36)}。`],
         }, rng);
-        if (!s2 || un === c) return null;
-        return { stem: [], story: `同時擲兩顆骰子，點數和是 ${s} 的機率是多少？`, params: { type }, answer: { identity: true }, answerText: Q(c, 36), steps: [s1, s2] };
+        if (!sC || !s2) return null;
+        return { stem: [], story: `同時擲兩顆骰子，點數和是 ${s} 的機率是多少？`, params: { type }, answer: { identity: true }, answerText: Q(c, 36), steps: [s1, sC, s2] };
       }
 
       if (type === 'balls') {

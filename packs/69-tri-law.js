@@ -94,16 +94,27 @@
           hints: ['c² = a² + b² − 2ab cos C。', `cos ${C}° = ${txt(COS(C))}。`, `= ${N}。`],
         }, rng);
         if (!s1 || s1.cards.length < 3) return null;
-        const r = T(1, 1, N), steps = [s1];
-        if (txt(r) !== `√${N}`) steps.push(buildStep({
-          key: 'root', goal: '開根號，化成最簡根式',
-          line: [`AB = √${N} =`, { slot: 'v' }],
-          cards: [{ key: 'vv', text: txt(r) }, { key: 'vn', text: String(N), trap: 'no_root' }],
+        // 開根號：能化簡就化簡；不能化簡也要做到 AB = √N（題目問的是 AB，不是 AB²）
+        const r = T(1, 1, N), simp = txt(r) !== `√${N}`, [ro, ri] = SQF(N);
+        const s2 = buildStep({
+          key: 'root', goal: simp ? '開根號，化成最簡根式' : '題目求的是 AB，還要開根號',
+          line: simp ? [`AB = √${N} =`, { slot: 'v' }] : ['AB =', { slot: 'v' }],
+          cards: [
+            { key: 'vv', text: txt(r) }, { key: 'vn', text: String(N), trap: 'no_root' },
+            simp && ri > 1 && { key: 'vk', text: `${ro * ro}√${ri}`, trap: 'no_root' },
+            !simp && C !== 90 && { key: 'vm', text: `√${M}`, trap: 'no_cos' },
+          ],
           accept: [{ v: 'vv' }],
-          diagnose: [{ when: { v: 'vn' }, kind: 'no_root', fb: `${N} 是 AB²，還要開根號。` }],
-          hints: ['AB = √AB²。', `√${N}。`, `= ${txt(r)}。`],
-        }, rng));
-        return { stem: [], story: `△ABC 中，BC = ${a}、AC = ${b}、∠C = ${C}°，求 AB。`, params: { type }, answer: { identity: true }, answerText: `AB = ${RT(N)}`, steps };
+          diagnose: [
+            { when: { v: 'vn' }, kind: 'no_root', fb: `${N} 是 AB²，還要開根號。` },
+            { when: { v: 'vk' }, kind: 'no_root', fb: `√${ro * ro} = ${ro}，拿到根號外面是 ${ro}，不是 ${ro * ro}。` },
+            { when: { v: 'vm' }, kind: 'no_cos', fb: `上一步算出 AB² = ${N}，不是 ${M}。` },
+          ],
+          hints: ['AB = √AB²。', `AB² = ${N}。`, `AB = ${txt(r)}。`],
+        }, rng);
+        if (!s2) return null;
+        const steps = [s1, s2];
+        return { stem: [], story: `△ABC 中，BC = ${a}、AC = ${b}、∠C = ${C}°，求 AB。`, params: { type }, answer: { identity: true, names: { AB: Math.sqrt(N) } }, answerText: `AB = ${RT(N)}`, steps };
       }
       // cosA：已知三邊求角
       const C = pick(rng, [60, 120]), a = rnd(rng, 2, 16), b = rnd(rng, 2, 16), N = a * a + b * b + (C === 60 ? -a * b : a * b), c = Math.round(Math.sqrt(N));

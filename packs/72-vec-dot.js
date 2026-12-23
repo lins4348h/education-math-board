@@ -14,8 +14,8 @@
   const pack = {
     id: 'vec-dot', grade: '數B 第2冊', title: '向量的內積', unit: '3-3 向量的內積',
     pitch: '內積 = x 乘 x 加 y 乘 y，算出來是一個數；cos θ = 內積 ÷ 兩個長度相乘；垂直時內積是 0。',
-    kinds: { cross: 'x 和 y 交叉相乘', sign: 'cos 的正負號（銳角、鈍角）錯', move_sign: '移項沒變號' },
-    stepLabels: { dot: '算內積', cos: '求 cos θ', ang: '求夾角', perp: '內積 = 0' },
+    kinds: { cross: 'x 和 y 交叉相乘', sign: 'cos 的正負號（銳角、鈍角）錯', no_root: '長度忘了開根號', move_sign: '移項沒變號' },
+    stepLabels: { dot: '算內積', len: '算長度', cos: '求 cos θ', ang: '求夾角', perp: '內積 = 0' },
     make: makeWith('vec-dot', (rng) => {
       const type = pick(rng, ['dot', 'angle', 'perp']);
       if (type === 'dot') {
@@ -49,12 +49,26 @@
           hints: ['x₁x₂ + y₁y₂。', `${dotT(a, b)}。`, `= ${num(d)}。`],
         }, rng);
         const cv = th === 45 ? '[frac:√2|2]' : '−[frac:√2|2]', cx = th === 45 ? '−[frac:√2|2]' : '[frac:√2|2]';
+        const La = RT(A2), Lb = RT(B2), SS = (w) => `√(${pn(w[0])}² + ${pn(w[1])}²)`;
+        const ta = ![La, Lb].includes(String(A2)), tb = ![La, Lb].includes(String(B2)) && A2 !== B2;
+        const sL = buildStep({
+          key: 'len', goal: '算兩個向量的長度，根號要化簡',
+          line: [`|a⃗| = ${SS(a)} =`, { slot: 'a' }, { br: true }, `|b⃗| = ${SS(b)} =`, { slot: 'b' }],
+          cards: [{ key: 'aa', text: La }, { key: 'bb', text: Lb }, ta && { key: 'ax', text: String(A2), trap: 'no_root' }, tb && { key: 'bx', text: String(B2), trap: 'no_root' }],
+          accept: [{ a: 'aa', b: 'bb' }],
+          diagnose: [
+            { when: { a: 'ax' }, kind: 'no_root', fb: `${A2} 是長度的平方，還要開根號。` },
+            { when: { b: 'bx' }, kind: 'no_root', fb: `${B2} 是長度的平方，還要開根號。` },
+          ],
+          hints: ['長度 = √(x² + y²)。', `|a⃗| = √${A2}，|b⃗| = √${B2}。`, `|a⃗| = ${La}，|b⃗| = ${Lb}。`],
+        }, rng);
+        if (!sL) return null;
         const s2 = buildStep({
-          key: 'cos', goal: `cos θ = 內積 ÷ (|a⃗| × |b⃗|)；|a⃗| = ${RT(A2)}、|b⃗| = ${RT(B2)}`,
+          key: 'cos', goal: 'cos θ = 內積 ÷ 兩個長度相乘',
           line: ['cos θ =', { slot: 'u' }, '=', { slot: 'v' }],
-          cards: [{ key: 'uu', text: `[frac:${num(d)}|${RT(A2)} × ${RT(B2)}]` }, { key: 'vv', text: cv }, { key: 'vx', text: cx, trap: 'sign' }],
+          cards: [{ key: 'uu', text: `[frac:${num(d)}|${La} × ${Lb}]` }, { key: 'ux', text: `[frac:${num(d)}|${A2} × ${B2}]`, trap: 'no_root' }, { key: 'vv', text: cv }, { key: 'vx', text: cx, trap: 'sign' }],
           accept: [{ u: 'uu', v: 'vv' }],
-          diagnose: [{ when: { v: 'vx' }, kind: 'sign', fb: `內積是${d > 0 ? '正' : '負'}的，cos θ 也是${d > 0 ? '正' : '負'}的。` }],
+          diagnose: [{ when: { u: 'ux' }, kind: 'no_root', fb: '分母是兩個長度相乘，長度要開根號。' }, { when: { v: 'vx' }, kind: 'sign', fb: `內積是${d > 0 ? '正' : '負'}的，cos θ 也是${d > 0 ? '正' : '負'}的。` }],
           hints: ['cos θ = [frac:a⃗ · b⃗|(|a⃗||b⃗|)]。', `[frac:${num(d)}|${RT(A2)} × ${RT(B2)}]。`, `= ${cv}。`],
         }, rng);
         const s3 = buildStep({
@@ -65,7 +79,7 @@
           diagnose: [{ when: { v: 'vx' }, kind: 'sign', fb: `cos ${180 - th}° = ${cx}，正負號不對。` }],
           hints: ['cos 45° = [frac:√2|2]、cos 135° = −[frac:√2|2]。', `cos θ = ${cv}。`, `θ = ${th}°。`],
         }, rng);
-        return { stem: [], story: `a⃗ = ${P(...a)}、b⃗ = ${P(...b)}，求 a⃗ 與 b⃗ 的夾角 θ。`, params: { type }, answer: { identity: true }, answerText: `θ = ${th}°`, steps: [s1, s2, s3] };
+        return { stem: [], story: `a⃗ = ${P(...a)}、b⃗ = ${P(...b)}，求 a⃗ 與 b⃗ 的夾角 θ。`, params: { type }, answer: { identity: true }, answerText: `θ = ${th}°`, steps: [s1, sL, s2, s3] };
       }
       // perp：a⃗ = (a1, a2) ⊥ b⃗ = (k, b2)
       const a1 = nz(rng, -5, 5), b2 = nz(rng, -6, 6), t = nz(rng, -4, 4), a2 = a1 * t, k = -a2 * b2 / a1;

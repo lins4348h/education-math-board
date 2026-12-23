@@ -5838,12 +5838,16 @@
       const quad = lin([[1, 'x²'], [c, 'x'], [-T, '']]);
       const sF = buildStep({
         key: 'fac', goal: `乘開並移項成 ${quad} = 0，再因式分解`,
-        line: [`${quad} = (x`, { slot: 'p' }, ')(x', { slot: 'q' }, ') = 0'],
-        cards: [{ key: 'pp', text: op2(r) }, { key: 'qq', text: op2(r2) }, { key: 'px', text: op2(-r), trap: 'fac_sign' }, { key: 'qx', text: op2(-r2), trap: 'fac_sign' }],
-        accept: [{ p: 'pp', q: 'qq' }, { p: 'qq', q: 'pp' }],
+        line: [`${quad} =`, { slot: 'f' }, '= 0'],
+        cards: [
+          { key: 'ff', text: `(x ${op2(r)})(x ${op2(r2)})` },
+          { key: 'fx', text: `(x ${op2(-r)})(x ${op2(-r2)})`, trap: 'fac_sign' },
+          { key: 'fp', text: `(x + ${r})(x + ${-r2})`, trap: 'fac_sign' },
+        ],
+        accept: [{ f: 'ff' }],
         diagnose: [
-          { when: { p: ['px', 'qx'] }, kind: 'fac_sign', fb: `兩個數相乘要是 ${num(-T)}、相加要是 ${num(c)}，再看一次正負號。` },
-          { when: { q: ['qx', 'px'] }, kind: 'fac_sign', fb: `兩個數相乘要是 ${num(-T)}、相加要是 ${num(c)}，再看一次正負號。` },
+          { when: { f: 'fx' }, kind: 'fac_sign', fb: `正負號反了：兩個數相加要是 ${num(c)}，這組相加是 ${num(-c)}。` },
+          { when: { f: 'fp' }, kind: 'fac_sign', fb: `常數項是 ${num(-T)}，兩個數要一正一負。` },
         ],
         hints: [`找兩個數，相乘 ${num(-T)}、相加 ${num(c)}。`, `兩個數是 ${num(-r)} 和 ${num(-r2)}。`, `(x ${op2(r)})(x ${op2(r2)}) = 0。`],
       }, rng);

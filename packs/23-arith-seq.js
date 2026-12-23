@@ -7,7 +7,7 @@
   const pack = {
     id: 'arith-seq', grade: '八下', title: '等差數列', unit: '數列與級數（等差數列）',
     pitch: '後一項減前一項是公差；從第 1 項走到第 n 項，只加了 n − 1 次公差。',
-    kinds: {
+    kinds: { first_as_d: '把首項當成公差', diff_add: '相減算成相加',
       diff_order: '公差用前一項減後一項', n_not_minus1: '加了 n 次公差（應該是 n − 1 次）',
       order_ops: '先加再乘（沒有先乘除後加減）', move_sign: '移項沒有變號',
     },
@@ -22,9 +22,9 @@
         const s1 = buildStep({
           key: 'diff', goal: '公差 = 後一項 − 前一項',
           line: [`公差 = ${num(a1 + d)} − ${pn(a1)} =`, { slot: 'd' }],
-          cards: [{ key: 'dd', text: num(d) }, { key: 'dw', text: num(-d), trap: 'diff_order' }],
+          cards: [a1 !== 0 && a1 !== -d && { key: 'da', text: num(2 * a1 + d), trap: 'diff_add' }, { key: 'dd', text: num(d) }, { key: 'dw', text: num(-d), trap: 'diff_order' }],
           accept: [{ d: 'dd' }],
-          diagnose: [{ when: { d: 'dw' }, kind: 'diff_order', fb: `公差是「後一項 − 前一項」：${num(a1 + d)} − ${pn(a1)} = ${num(d)}。數列${d > 0 ? '越來越大，公差是正的' : '越來越小，公差是負的'}。` }],
+          diagnose: [{ when: { d: 'da' }, kind: 'diff_add', fb: `公差是相減：${num(a1 + d)} − ${pn(a1)} = ${num(d)}，不是相加。` }, { when: { d: 'dw' }, kind: 'diff_order', fb: `公差是「後一項 − 前一項」：${num(a1 + d)} − ${pn(a1)} = ${num(d)}。數列${d > 0 ? '越來越大，公差是正的' : '越來越小，公差是負的'}。` }],
           hints: ['用第 2 項減第 1 項。', `${num(a1 + d)} − ${pn(a1)}。`, `公差是 ${num(d)}。`],
         }, rng);
         const s2 = buildStep({
@@ -58,9 +58,9 @@
         const s1 = buildStep({
           key: 'eq', goal: `第 ${n} 項 = 首項 + (${n} − 1) × 公差，公差設為 d`,
           line: [`${num(a1)} +`, { slot: 'k' }, `d = ${num(an)}`],
-          cards: [{ key: 'kk', text: String(n - 1) }, { key: 'kn', text: String(n), trap: 'n_not_minus1' }],
+          cards: [{ key: 'km', text: String(n - 2), trap: 'n_not_minus1' }, { key: 'kk', text: String(n - 1) }, { key: 'kn', text: String(n), trap: 'n_not_minus1' }],
           accept: [{ k: 'kk' }],
-          diagnose: [{ when: { k: 'kn' }, kind: 'n_not_minus1', fb: `第 ${n} 項是首項加 ${n - 1} 次公差，不是 ${n} 次。` }],
+          diagnose: [{ when: { k: 'km' }, kind: 'n_not_minus1', fb: `中間隔著 ${n - 2} 個數，但從第 1 項走到第 ${n} 項要走 ${n - 1} 步。` }, { when: { k: 'kn' }, kind: 'n_not_minus1', fb: `第 ${n} 項是首項加 ${n - 1} 次公差，不是 ${n} 次。` }],
           hints: [`第 ${n} 項加了幾次公差？`, '第 2 項加 1 次、第 3 項加 2 次……', `是 ${n - 1}d。`],
         }, rng);
         const s2 = buildStep({
@@ -85,9 +85,9 @@
       const s1 = buildStep({
         key: 'eq', goal: '設是第 n 項：首項 + (n − 1) × 公差 = 這個數',
         line: [`${num(a1)} + (n − 1) ×`, { slot: 'd' }, `= ${num(v)}`],
-        cards: [{ key: 'dd', text: pn(d) }, { key: 'dw', text: pn(-d), trap: 'diff_order' }],
+        cards: [a1 !== d && a1 !== -d && { key: 'da', text: pn(a1), trap: 'first_as_d' }, { key: 'dd', text: pn(d) }, { key: 'dw', text: pn(-d), trap: 'diff_order' }],
         accept: [{ d: 'dd' }],
-        diagnose: [{ when: { d: 'dw' }, kind: 'diff_order', fb: `公差是「後一項 − 前一項」：${num(a1 + d)} − ${pn(a1)} = ${num(d)}。` }],
+        diagnose: [{ when: { d: 'da' }, kind: 'first_as_d', fb: `${num(a1)} 是首項；公差是 ${num(a1 + d)} − ${pn(a1)} = ${num(d)}。` }, { when: { d: 'dw' }, kind: 'diff_order', fb: `公差是「後一項 − 前一項」：${num(a1 + d)} − ${pn(a1)} = ${num(d)}。` }],
         hints: ['先求公差。', `${num(a1 + d)} − ${pn(a1)}。`, `公差是 ${num(d)}。`],
       }, rng);
       const s2 = buildStep({
@@ -103,9 +103,9 @@
       const s3 = buildStep({
         key: 'count', goal: 'n − 1 移項：−1 移到右邊要變號',
         line: ['n =', { slot: 'n' }],
-        cards: [{ key: 'nn', text: String(n) }, { key: 'nw', text: String(n - 2), trap: 'move_sign' }],
+        cards: [{ key: 'ns', text: String(n - 1), trap: 'move_sign' }, { key: 'nn', text: String(n) }, { key: 'nw', text: String(n - 2), trap: 'move_sign' }],
         accept: [{ n: 'nn' }],
-        diagnose: [{ when: { n: 'nw' }, kind: 'move_sign', fb: `n − 1 = ${n - 1}，−1 移到右邊變成 +1：n = ${n - 1} + 1。` }],
+        diagnose: [{ when: { n: 'ns' }, kind: 'move_sign', fb: `${n - 1} 是 n − 1 的值，還要再加 1 才是 n。` }, { when: { n: 'nw' }, kind: 'move_sign', fb: `n − 1 = ${n - 1}，−1 移到右邊變成 +1：n = ${n - 1} + 1。` }],
         hints: ['−1 移到右邊要變號。', `n = ${n - 1} + 1。`, `n = ${n}。`],
       }, rng);
       return { stem: [], story: `等差數列 ${terms} 的第幾項是 ${num(v)}？`, params: { type, a1, d, n }, answer: { vars: { n } }, answerText: `第 ${n} 項`, steps: [s1, s2, s3] };

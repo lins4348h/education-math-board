@@ -30,7 +30,7 @@
   const pack = {
     id: 'chord', grade: '九上', title: '弦心距與切線長', unit: '圓（點、直線與圓）',
     pitch: '弦心距垂直平分弦、切線垂直半徑，都會出現直角三角形：先找斜邊，再用畢氏定理。',
-    kinds: {
+    kinds: { double_sq: '兩倍算成平方',
       hyp_wrong: '直角三角形的斜邊找錯', no_half: '弦長沒有除以 2', pyth_add: '平方相加（應該是斜邊² − 股²）',
       sub_square: '先相減再平方', no_sqrt: '沒有開根號', half_not_root: '開根號當成除以 2', no_double: '半弦忘了乘 2',
     },
@@ -82,9 +82,9 @@
           buildStep({
             key: 'half', goal: '弦心距垂直平分弦：AM 是弦長的一半',
             line: [`AM = ${2 * a} ÷ 2 =`, { slot: 'h' }],
-            cards: [{ key: 'hh', text: String(a) }, { key: 'hw', text: String(2 * a), trap: 'no_half' }],
+            cards: [{ key: 'h4', text: String(4 * a), trap: 'no_half' }, { key: 'hh', text: String(a) }, { key: 'hw', text: String(2 * a), trap: 'no_half' }],
             accept: [{ h: 'hh' }],
-            diagnose: [{ when: { h: 'hw' }, kind: 'no_half', fb: `M 是 AB 的中點，AM 只有弦長的一半：${2 * a} ÷ 2 = ${a}。` }],
+            diagnose: [{ when: { h: 'h4' }, kind: 'no_half', fb: `一半是除以 2，不是乘 2：${2 * a} ÷ 2 = ${a}。` }, { when: { h: 'hw' }, kind: 'no_half', fb: `M 是 AB 的中點，AM 只有弦長的一半：${2 * a} ÷ 2 = ${a}。` }],
             hints: ['OM 垂直平分 AB。', 'AM 是 AB 的一半。', `AM = ${a}。`],
           }, rng),
           pyth('OM²', c, a), root('OM', b * b, b),
@@ -97,9 +97,9 @@
           buildStep({
             key: 'double', goal: 'M 是 AB 的中點，AB = AM × 2',
             line: [`AB = ${b} × 2 =`, { slot: 'l' }],
-            cards: [{ key: 'll', text: String(2 * b) }, { key: 'lw', text: String(b), trap: 'no_double' }],
+            cards: [b !== 2 && { key: 'l2', text: String(b * b), trap: 'double_sq' }, { key: 'll', text: String(2 * b) }, { key: 'lw', text: String(b), trap: 'no_double' }],
             accept: [{ l: 'll' }],
-            diagnose: [{ when: { l: 'lw' }, kind: 'no_double', fb: `算出來的 ${b} 是 AM，只有半條弦：AB = ${b} × 2。` }],
+            diagnose: [{ when: { l: 'l2' }, kind: 'double_sq', fb: `${b} × 2 是兩倍，不是 ${b} 的平方。` }, { when: { l: 'lw' }, kind: 'no_double', fb: `算出來的 ${b} 是 AM，只有半條弦：AB = ${b} × 2。` }],
             hints: ['剛剛算的是 AM。', 'AB 是 AM 的幾倍？', `AB = ${2 * b}。`],
           }, rng),
         ];

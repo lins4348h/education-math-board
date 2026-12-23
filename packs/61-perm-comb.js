@@ -57,9 +57,9 @@
         const s1 = buildStep({
           key: 'choose', goal: `每一${ctx[1].slice(0, 1)}都有 ${n} 種選擇，可以重複`,
           line: ['方法數 =', { slot: 'f' }],
-          cards: [{ key: 'ff', text: `${n}^${k}` }, { key: 'fs', text: `${k}^${n}`, trap: 'base_exp' }, k <= n && { key: 'fp', text: `P(${n}, ${k})`, trap: 'perm_comb' }],
+          cards: [k > n && n * k !== n ** k && { key: 'fm', text: `${n} × ${k}`, trap: 'pow_mul' }, { key: 'ff', text: `${n}^${k}` }, { key: 'fs', text: `${k}^${n}`, trap: 'base_exp' }, k <= n && { key: 'fp', text: `P(${n}, ${k})`, trap: 'perm_comb' }],
           accept: [{ f: 'ff' }],
-          diagnose: [
+          diagnose: [{ when: { f: 'fm' }, kind: 'pow_mul', fb: `每一${ctx[1].slice(0, 1)}都有 ${n} 種，要連乘 ${k} 次：${n}^${k}。` }, 
             { when: { f: 'fs' }, kind: 'base_exp', fb: `看「誰在選」：${k} ${ctx[1]}，每一${ctx[1].slice(0, 1)}有 ${n} 種 → ${n} × ${n} × …（${k} 個）。` },
             { when: { f: 'fp' }, kind: 'perm_comb', fb: '可以重複選同一個，每次都有 ' + n + ' 種，不是越選越少。' },
           ],
@@ -68,9 +68,9 @@
         const s2 = buildStep({
           key: 'calc', goal: `${k} 個 ${n} 相乘`,
           line: [`${n}^${k} =`, { slot: 'v' }],
-          cards: [{ key: 'vv', text: String(n ** k) }, n * k !== n ** k && { key: 'vm', text: String(n * k), trap: 'pow_mul' }],
+          cards: [k ** n !== n ** k && k ** n !== n * k && k ** n < 1e6 && { key: 'vs', text: String(k ** n), trap: 'base_exp' }, { key: 'vv', text: String(n ** k) }, n * k !== n ** k && { key: 'vm', text: String(n * k), trap: 'pow_mul' }],
           accept: [{ v: 'vv' }],
-          diagnose: [{ when: { v: 'vm' }, kind: 'pow_mul', fb: `${n}^${k} 是 ${k} 個 ${n} 相乘，不是 ${n} × ${k}。` }],
+          diagnose: [{ when: { v: 'vs' }, kind: 'base_exp', fb: `是 ${n} 的 ${k} 次方，不是 ${k} 的 ${n} 次方。` }, { when: { v: 'vm' }, kind: 'pow_mul', fb: `${n}^${k} 是 ${k} 個 ${n} 相乘，不是 ${n} × ${k}。` }],
           hints: [`${Array(k).fill(n).join(' × ')}。`, `${n} × ${n} = ${n * n}。`, `= ${n ** k}。`],
         }, rng);
         return { stem: [], story: `${ctx[0]}，共有幾${ctx[2]}？`, params: { type }, answer: { identity: true }, answerText: `${n ** k} ${ctx[2]}`, steps: [s1, s2] };
@@ -82,9 +82,9 @@
       const s1 = buildStep({
         key: 'choose', goal: '只選出來、不排順序 → 組合',
         line: ['方法數 =', { slot: 'f' }],
-        cards: [{ key: 'ff', text: `C(${n}, ${k})` }, { key: 'fp', text: `P(${n}, ${k})`, trap: 'perm_comb' }],
+        cards: [{ key: 'fr', text: `${n}^${k}`, trap: 'base_exp' }, { key: 'ff', text: `C(${n}, ${k})` }, { key: 'fp', text: `P(${n}, ${k})`, trap: 'perm_comb' }],
         accept: [{ f: 'ff' }],
-        diagnose: [{ when: { f: 'fp' }, kind: 'perm_comb', fb: '選到同一組，順序不同也是同一種 → 不排順序，用 C。' }],
+        diagnose: [{ when: { f: 'fr' }, kind: 'base_exp', fb: '同一個不能重複選，也不排順序。' }, { when: { f: 'fp' }, kind: 'perm_comb', fb: '選到同一組，順序不同也是同一種 → 不排順序，用 C。' }],
         hints: ['有沒有順序？', '選到同一組就算同一種 → 組合 C。', `C(${n}, ${k})。`],
       }, rng);
       const s2 = buildStep({

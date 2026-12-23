@@ -8,7 +8,7 @@
   const pack = {
     id: 'expect', grade: '數B 第4冊', title: '期望值', unit: '2-3 期望值',
     pitch: '期望值 = 每個值乘上它的機率再相加；彩券要扣掉買的錢，期望值是 0 才公平。',
-    kinds: { no_weight: '沒有乘機率，直接平均', no_cost: '忘了扣掉成本', cmp: '期望值和 0 的大小比錯', judge: '有利、不利判斷錯' },
+    kinds: { no_prize: '只算成本，漏了獎金', no_weight: '沒有乘機率，直接平均', no_cost: '忘了扣掉成本', cmp: '期望值和 0 的大小比錯', judge: '有利、不利判斷錯' },
     stepLabels: { sum: '值 × 機率再相加', net: '扣掉成本', judge: '判斷公平' },
     make: makeWith('expect', (rng) => {
       const type = pick(rng, ['table', 'lottery']);
@@ -42,9 +42,9 @@
       const s1 = buildStep({
         key: 'net', goal: `中獎的期望獎金，再扣掉買彩券的 ${c} 元`,
         line: [`E = ${W} × [frac:1|${D}] − ${c} =`, { slot: 'v' }],
-        cards: [{ key: 'vv', text: num(dl) }, { key: 'vx', text: String(c + dl), trap: 'no_cost' }],
+        cards: [{ key: 'vc', text: num(-c), trap: 'no_prize' }, { key: 'vv', text: num(dl) }, { key: 'vx', text: String(c + dl), trap: 'no_cost' }],
         accept: [{ v: 'vv' }],
-        diagnose: [{ when: { v: 'vx' }, kind: 'no_cost', fb: `${W} × [frac:1|${D}] = ${c + dl}，還要扣掉 ${c} 元成本。` }],
+        diagnose: [{ when: { v: 'vc' }, kind: 'no_prize', fb: `還要加上中獎的期望獎金 ${W} × [frac:1|${D}] = ${c + dl}。` }, { when: { v: 'vx' }, kind: 'no_cost', fb: `${W} × [frac:1|${D}] = ${c + dl}，還要扣掉 ${c} 元成本。` }],
         hints: ['淨期望值 = 獎金 × 中獎機率 − 成本。', `${W} × [frac:1|${D}] = ${c + dl}。`, `${c + dl} − ${c} = ${num(dl)}。`],
       }, rng);
       const i = dl < 0 ? 0 : dl === 0 ? 1 : 2, CM = ['<', '=', '>'], SAY = ['對買的人不利', '公平', '對買的人有利'];

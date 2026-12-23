@@ -7,7 +7,7 @@
   const pack = {
     id: 'poly-div', grade: '八上', title: '多項式的除法', unit: '乘法公式與多項式（多項式的除法）',
     pitch: '長除法：商的每一項乘回除式，再用減的；減的時候每一項都要變號。最後用「被除式 = 除式 × 商式 + 餘式」檢查。',
-    kinds: { sub_sign: '相減時沒有每一項都變號', rem_sign: '餘式的正負號錯' },
+    kinds: { rev_sub: '相減的順序反了', sub_sign: '相減時沒有每一項都變號', rem_sign: '餘式的正負號錯' },
     stepLabels: { q1: '第一次相減', q2: '第二次相減', result: '寫出商式與餘式' },
     make: makeWith('poly-div', (rng) => {
       const p = nz(rng, -6, 6), q = nz(rng, -7, 7), r = rnd(rng, -6, 6);
@@ -17,17 +17,17 @@
       const s1 = buildStep({
         key: 'q1', goal: `商的第一項：x² ÷ x = x。x × (${divisor}) = ${lin([[1, 'x²'], [p, 'x']])}，再用減的`,
         line: [`(${lin([[1, 'x²'], [b, 'x']])}) − (${lin([[1, 'x²'], [p, 'x']])}) =`, { slot: 'v' }],
-        cards: [{ key: 'vv', text: term(q, 'x') }, { key: 'vw', text: term(b + p, 'x'), trap: 'sub_sign' }],
+        cards: [{ key: 'vr', text: term(-q, 'x'), trap: 'rev_sub' }, { key: 'vv', text: term(q, 'x') }, { key: 'vw', text: term(b + p, 'x'), trap: 'sub_sign' }],
         accept: [{ v: 'vv' }],
-        diagnose: [{ when: { v: 'vw' }, kind: 'sub_sign', fb: `減掉 ${term(p, 'x')}，等於加上 ${term(-p, 'x')}：${num(b)} − ${pn(p)} = ${num(q)}。` }],
+        diagnose: [{ when: { v: 'vr' }, kind: 'rev_sub', fb: `是前面減後面：${num(b)} − ${pn(p)} = ${num(q)}，順序不能反。` }, { when: { v: 'vw' }, kind: 'sub_sign', fb: `減掉 ${term(p, 'x')}，等於加上 ${term(-p, 'x')}：${num(b)} − ${pn(p)} = ${num(q)}。` }],
         hints: ['x² 會減掉，只剩 x 項。', `${term(b, 'x')} − (${term(p, 'x')})。`, `${num(b)} − ${pn(p)} = ${num(q)}，是 ${term(q, 'x')}。`],
       }, rng);
       const s2 = buildStep({
         key: 'q2', goal: `商的第二項：${term(q, 'x')} ÷ x = ${num(q)}。${pn(q)} × (${divisor}) = ${lin([[q, 'x'], [q * p, '']])}，再用減的`,
         line: [`(${lin([[q, 'x'], [c, '']])}) − (${lin([[q, 'x'], [q * p, '']])}) =`, { slot: 'v' }],
-        cards: [{ key: 'vv', text: num(r) }, { key: 'vw', text: num(c + q * p), trap: 'sub_sign' }],
+        cards: [r !== 0 && { key: 'vr', text: num(-r), trap: 'rev_sub' }, { key: 'vv', text: num(r) }, { key: 'vw', text: num(c + q * p), trap: 'sub_sign' }],
         accept: [{ v: 'vv' }],
-        diagnose: [{ when: { v: 'vw' }, kind: 'sub_sign', fb: `常數項也要變號：${num(c)} − ${pn(q * p)} = ${num(r)}。` }],
+        diagnose: [{ when: { v: 'vr' }, kind: 'rev_sub', fb: `是前面減後面：${num(c)} − ${pn(q * p)} = ${num(r)}，順序不能反。` }, { when: { v: 'vw' }, kind: 'sub_sign', fb: `常數項也要變號：${num(c)} − ${pn(q * p)} = ${num(r)}。` }],
         hints: ['x 項會減掉，只剩常數。', `${num(c)} − ${pn(q * p)}。`, `餘式是 ${num(r)}。`],
       }, rng);
       const s3 = buildStep({

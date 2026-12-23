@@ -9,6 +9,7 @@
     id: 'quartile', grade: '九下', title: '四分位數', unit: '統計（四分位數與四分位距）',
     pitch: '先找中位數 Q₂，把資料分成前半部和後半部；前半部的中位數是 Q₁，後半部的中位數是 Q₃。',
     kinds: {
+      median_confused: '和中位數搞混',
       position_wrong: '中間的位置數錯', mid_range: '用最大值和最小值的平均當中位數', odd_average: '奇數筆也取平均（中間只有一個）',
       range_confused: '四分位距和全距搞混',
     },
@@ -63,9 +64,9 @@
       const s4 = buildStep({
         key: 'iqr', goal: '四分位距 = Q₃ − Q₁',
         line: [`四分位距 = ${r3.Q} − ${r1.Q} =`, { slot: 'v' }],
-        cards: [{ key: 'vv', text: fmt(iqr) }, { key: 'vr', text: fmt(range), trap: 'range_confused' }],
+        cards: [{ key: 'vv', text: fmt(iqr) }, r2.Q !== iqr && r2.Q !== range && { key: 'v2', text: fmt(r2.Q), trap: 'median_confused' }, { key: 'vr', text: fmt(range), trap: 'range_confused' }],
         accept: [{ v: 'vv' }],
-        diagnose: [{ when: { v: 'vr' }, kind: 'range_confused', fb: `${range} 是全距（最大值 − 最小值）。四分位距是 Q₃ − Q₁。` }],
+        diagnose: [{ when: { v: 'v2' }, kind: 'median_confused', fb: `${fmt(r2.Q)} 是 Q₂（中位數）。四分位距是 Q₃ − Q₁。` }, { when: { v: 'vr' }, kind: 'range_confused', fb: `${range} 是全距（最大值 − 最小值）。四分位距是 Q₃ − Q₁。` }],
         hints: ['四分位距只看中間一半的資料。', `Q₃ = ${r3.Q}，Q₁ = ${r1.Q}。`, `${r3.Q} − ${r1.Q} = ${iqr}。`],
       }, rng);
       return {

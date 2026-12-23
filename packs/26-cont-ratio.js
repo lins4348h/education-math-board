@@ -9,7 +9,7 @@
   const pack = {
     id: 'cont-ratio', grade: '九上', title: '連比與連比例式', unit: '相似形（連比）',
     pitch: '兩個比的共同項要先化成一樣（取最小公倍數）；連比例式設成 2k、3k、5k 再代入。',
-    kinds: {
+    kinds: { coef_miss: '漏加一項',
       not_unify: '共同項沒有化成一樣就接起來', add_scale: '擴大時用加的（應該前後項同乘）', lcm_wrong: '最小公倍數算錯',
       sub_not_div: '求 k 用減的', equal_split: '平均分成三份（沒有照比例）',
       coef_mul: 'k 的係數用相乘（應該相加）', k_add: '2k 當成 2 + k',
@@ -24,12 +24,12 @@
         const s1 = buildStep({
           key: 'lcm', goal: `兩個比都有 b，b 一個是 ${b1}、一個是 ${b2}：先化成一樣`,
           line: [`${b1} 和 ${b2} 的最小公倍數是`, { slot: 'L' }],
-          cards: [
+          cards: [{ key: 'Lg', text: String(gcd(b1, b2)), trap: 'lcm_wrong' }, 
             { key: 'LL', text: String(L) }, { key: 'Ls', text: String(b1 + b2), trap: 'lcm_wrong' },
             b1 * b2 !== L && { key: 'Lp', text: String(b1 * b2), trap: 'lcm_wrong' },
           ],
           accept: [{ L: 'LL' }],
-          diagnose: [
+          diagnose: [{ when: { L: 'Lg' }, kind: 'lcm_wrong', fb: `${gcd(b1, b2)} 是最大公因數；這裡要的是兩個數都能整除的最小公倍數。` }, 
             { when: { L: 'Ls' }, kind: 'lcm_wrong', fb: `公倍數要能被 ${b1} 和 ${b2} 整除，不是相加。` },
             { when: { L: 'Lp' }, kind: 'lcm_wrong', fb: `${b1 * b2} 是公倍數，但不是最小的：${L} 就可以被 ${b1} 和 ${b2} 整除。` },
           ],
@@ -87,17 +87,17 @@
       const s1 = buildStep({
         key: 'setk', goal: `設 a = ${term(p, 'k')}、b = ${term(q, 'k')}、c = ${term(r, 'k')}，代入 a + b + c = ${T}`,
         line: [`${term(p, 'k')} + ${term(q, 'k')} + ${term(r, 'k')} =`, { slot: 's' }, `k = ${T}`],
-        cards: [{ key: 'ss', text: String(P) }, { key: 'sm', text: String(p * q * r), trap: 'coef_mul' }],
+        cards: [p + q !== p * q * r && { key: 's2', text: String(p + q), trap: 'coef_miss' }, { key: 'ss', text: String(P) }, { key: 'sm', text: String(p * q * r), trap: 'coef_mul' }],
         accept: [{ s: 'ss' }],
-        diagnose: [{ when: { s: 'sm' }, kind: 'coef_mul', fb: `同類項相加：${p} + ${q} + ${r} = ${P}，所以是 ${P}k。` }],
+        diagnose: [{ when: { s: 's2' }, kind: 'coef_miss', fb: `三項都要加，還少了 ${term(r, 'k')}。` }, { when: { s: 'sm' }, kind: 'coef_mul', fb: `同類項相加：${p} + ${q} + ${r} = ${P}，所以是 ${P}k。` }],
         hints: ['把三個 k 的係數加起來。', `${p} + ${q} + ${r}。`, `是 ${P}k。`],
       }, rng);
       const s2 = buildStep({
         key: 'k', goal: `${P}k = ${T}，兩邊同除以 ${P}`,
         line: ['k =', { slot: 'k' }],
-        cards: [{ key: 'kk', text: String(k) }, { key: 'kw', text: String(T - P), trap: 'sub_not_div' }],
+        cards: [T % 3 === 0 && T / 3 !== k && T / 3 !== T - P && { key: 'k3', text: String(T / 3), trap: 'equal_split' }, T % 3 !== 0 && { key: 'km', text: String(T * P), trap: 'sub_not_div' }, { key: 'kk', text: String(k) }, { key: 'kw', text: String(T - P), trap: 'sub_not_div' }],
         accept: [{ k: 'kk' }],
-        diagnose: [{ when: { k: 'kw' }, kind: 'sub_not_div', fb: `${P}k 是 ${P} 乘 k，要用除的：${T} ÷ ${P} = ${k}。` }],
+        diagnose: [{ when: { k: 'km' }, kind: 'sub_not_div', fb: `要用除的把 ${P} 消掉，不是再乘 ${P}。` }, { when: { k: 'k3' }, kind: 'equal_split', fb: `三個數不一樣大，不能平分成 3 份；全部是 ${P} 份，要除以 ${P}。` }, { when: { k: 'kw' }, kind: 'sub_not_div', fb: `${P}k 是 ${P} 乘 k，要用除的：${T} ÷ ${P} = ${k}。` }],
         hints: [`${P}k = ${T}。`, `${T} ÷ ${P}。`, `k = ${k}。`],
       }, rng);
       const eq = T % 3 === 0 ? T / 3 : null;

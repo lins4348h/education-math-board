@@ -12,7 +12,7 @@
   const pack = {
     id: 'vec-coord', grade: '數B 第2冊', title: '向量的坐標運算', unit: '3-2 向量的坐標表示',
     pitch: 'AB⃗ = 終點 − 起點；向量的加減、倍數每個分量分開算；長度 = √(x² + y²)；平行就是分量成比例。',
-    kinds: { start_end: '起點減終點（減反了）', sub_sign: '減法的正負號錯', len_add: '長度直接把分量相加', ratio_swap: '比例式的分量放錯' },
+    kinds: { swap_xy: 'x、y 分量對調', start_end: '起點減終點（減反了）', sub_sign: '減法的正負號錯', len_add: '長度直接把分量相加', ratio_swap: '比例式的分量放錯' },
     stepLabels: { ab: '終點 − 起點', lin: '分量分開算', len: '求長度', unit: '除以長度', par: '分量成比例' },
     make: makeWith('vec-coord', (rng) => {
       const type = pick(rng, ['ab', 'lin', 'len', 'par', 'unit']);
@@ -80,9 +80,9 @@
         const s2 = buildStep({
           key: 'unit', goal: `和 a⃗ 同方向的單位向量 = a⃗ ÷ |a⃗|`,
           line: [`(${num(x)} ÷ ${L}, ${num(y)} ÷ ${L}) =`, { slot: 'v' }],
-          cards: [{ key: 'vv', text: `(${Q(x, L)}, ${Q(y, L)})` }, { key: 'vx', text: `(${Q(x, S)}, ${Q(y, S)})`, trap: 'len_add' }],
+          cards: [x !== y && { key: 'vs', text: `(${Q(y, L)}, ${Q(x, L)})`, trap: 'swap_xy' }, { key: 'vv', text: `(${Q(x, L)}, ${Q(y, L)})` }, { key: 'vx', text: `(${Q(x, S)}, ${Q(y, S)})`, trap: 'len_add' }],
           accept: [{ v: 'vv' }],
-          diagnose: [{ when: { v: 'vx' }, kind: 'len_add', fb: `要除以長度 ${L}，不是分量相加的 ${S}。` }],
+          diagnose: [{ when: { v: 'vs' }, kind: 'swap_xy', fb: 'x 分量放前面、y 分量放後面，不要對調。' }, { when: { v: 'vx' }, kind: 'len_add', fb: `要除以長度 ${L}，不是分量相加的 ${S}。` }],
           hints: ['單位向量長度是 1。', `每個分量除以 ${L}。`, `(${Q(x, L)}, ${Q(y, L)})。`],
         }, rng);
         return { stem: [], story: `a⃗ = ${P(x, y)}，求和 a⃗ 同方向的單位向量。`, params: { type }, answer: { identity: true }, answerText: `(${Q(x, L)}, ${Q(y, L)})`, steps: [s1, s2] };

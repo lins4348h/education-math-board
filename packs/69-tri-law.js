@@ -28,7 +28,7 @@
   const pack = {
     id: 'tri-law', grade: '數B 第2冊', title: '正弦定理、餘弦定理、面積', unit: '2-1 正弦定理與餘弦定理',
     pitch: '兩邊夾一角：面積 = 1/2 × a × b × sin C、第三邊用餘弦定理；兩角一邊用正弦定理；三邊求角用 cos C = (a² + b² − c²) ÷ 2ab。',
-    kinds: { no_half: '面積忘了乘 1/2', use_cos: '面積用了 cos', angle_swap: '正弦定理的角放錯', no_cos: '餘弦定理漏了 − 2ab cos C', no_root: '忘了開根號', side_swap: '餘弦定理的對邊放錯', sign: 'cos 的正負號錯' },
+    kinds: { angle_mix: '特別角的值記錯', no_half: '面積忘了乘 1/2', use_cos: '面積用了 cos', angle_swap: '正弦定理的角放錯', no_cos: '餘弦定理漏了 − 2ab cos C', no_root: '忘了開根號', side_swap: '餘弦定理的對邊放錯', sign: 'cos 的正負號錯' },
     stepLabels: { area: '面積公式', sine: '正弦定理', cos2: '餘弦定理', root: '開根號', cosC: '求 cos C', ang: '求角' },
     make: makeWith('tri-law', (rng) => {
       const type = pick(rng, ['area', 'sine', 'cos3', 'cosA']);
@@ -138,9 +138,9 @@
       const s2 = buildStep({
         key: 'ang', goal: 'cos 是正的是銳角、負的是鈍角',
         line: ['所以 ∠C =', { slot: 'v' }],
-        cards: [{ key: 'vv', text: `${C}°` }, { key: 'vx', text: `${180 - C}°`, trap: 'sign' }],
+        cards: [{ key: 'vm', text: `${C === 60 ? 30 : 150}°`, trap: 'angle_mix' }, { key: 'vv', text: `${C}°` }, { key: 'vx', text: `${180 - C}°`, trap: 'sign' }],
         accept: [{ v: 'vv' }],
-        diagnose: [{ when: { v: 'vx' }, kind: 'sign', fb: `cos ${180 - C}° = ${C === 60 ? '−' : ''}[frac:1|2]，跟算出來的不一樣。` }],
+        diagnose: [{ when: { v: 'vm' }, kind: 'angle_mix', fb: 'cos 30° = [frac:√3|2]；[frac:1|2] 是 60° 的值。' }, { when: { v: 'vx' }, kind: 'sign', fb: `cos ${180 - C}° = ${C === 60 ? '−' : ''}[frac:1|2]，跟算出來的不一樣。` }],
         hints: ['cos 60° = [frac:1|2]、cos 120° = −[frac:1|2]。', `cos C = ${C === 60 ? '' : '−'}[frac:1|2]。`, `∠C = ${C}°。`],
       }, rng);
       return { stem: [], story: `△ABC 中，BC = ${a}、AC = ${b}、AB = ${c}，求 ∠C。`, params: { type }, answer: { identity: true }, answerText: `∠C = ${C}°`, steps: [s1, s2] };

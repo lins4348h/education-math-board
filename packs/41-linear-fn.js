@@ -49,9 +49,9 @@
       const s3 = buildStep({
         key: 'b', goal: `把 a = ${num(a)} 代回第一式，求 b`,
         line: [`${num(y1)} = ${num(x1)} × ${pn(a)} + b，b =`, { slot: 'b' }],
-        cards: [{ key: 'bb', text: num(b) }, y1 + x1 * a !== b && { key: 'bw', text: num(y1 + x1 * a), trap: 'move_sign' }],
+        cards: [b !== 0 && y1 !== 0 && { key: 'bn', text: num(-b), trap: 'move_sign' }, { key: 'bb', text: num(b) }, y1 + x1 * a !== b && { key: 'bw', text: num(y1 + x1 * a), trap: 'move_sign' }],
         accept: [{ b: 'bb' }],
-        diagnose: [{ when: { b: 'bw' }, kind: 'move_sign', fb: `${num(x1 * a)} 移到左邊要變號：b = ${num(y1)} − ${pn(x1 * a)} = ${num(b)}。` }],
+        diagnose: [{ when: { b: 'bn' }, kind: 'move_sign', fb: `b = ${num(y1)} − ${pn(x1 * a)} = ${num(b)}，順序不能反。` }, { when: { b: 'bw' }, kind: 'move_sign', fb: `${num(x1 * a)} 移到左邊要變號：b = ${num(y1)} − ${pn(x1 * a)} = ${num(b)}。` }],
         hints: [`${num(x1)} × ${pn(a)} = ${num(x1 * a)}。`, `${num(y1)} = ${num(x1 * a)} + b。`, `b = ${num(b)}。`],
       }, rng);
       const ans = lin([[a, 'x'], [b, '']]), sw = lin([[b, 'x'], [a, '']]);

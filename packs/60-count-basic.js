@@ -9,7 +9,7 @@
   const pack = {
     id: 'count-basic', grade: '數B 第4冊', title: '階乘與正因數的個數', unit: '1-1 乘法原理',
     pitch: 'n! ÷ m! 只剩上面多出來的幾項相乘；正因數個數 = 每個次方加 1 再相乘。',
-    kinds: { fact_sub: '階乘相除當成相減的階乘', fac_swap: '質因數的次方寫反', no_plus1: '次方忘了加 1' },
+    kinds: { not_prime: '沒有分解到質數', fact_sub: '階乘相除當成相減的階乘', fac_swap: '質因數的次方寫反', no_plus1: '次方忘了加 1' },
     stepLabels: { cancel: '消去相同的部分', fac: '質因數分解', count: '次方加 1 相乘' },
     make: makeWith('count-basic', (rng) => {
       const type = pick(rng, ['fact', 'div']);
@@ -40,9 +40,9 @@
       const s1 = buildStep({
         key: 'fac', goal: '質因數分解',
         line: [`${N} =`, { slot: 'f' }],
-        cards: [{ key: 'ff', text: `${PW(p, a)} × ${PW(q, b)}` }, { key: 'fs', text: `${PW(p, b)} × ${PW(q, a)}`, trap: 'fac_swap' }],
+        cards: [{ key: 'fc', text: `${p ** a} × ${q ** b}`, trap: 'not_prime' }, { key: 'ff', text: `${PW(p, a)} × ${PW(q, b)}` }, { key: 'fs', text: `${PW(p, b)} × ${PW(q, a)}`, trap: 'fac_swap' }],
         accept: [{ f: 'ff' }],
-        diagnose: [{ when: { f: 'fs' }, kind: 'fac_swap', fb: `${N} 一直除以 ${p}，可以除 ${a} 次。` }],
+        diagnose: [{ when: { f: 'fc' }, kind: 'not_prime', form: true, fb: `${a > 1 ? p ** a : q ** b} 不是質數，還要再分解。` }, { when: { f: 'fs' }, kind: 'fac_swap', fb: `${N} 一直除以 ${p}，可以除 ${a} 次。` }],
         hints: [`先一直除以 ${p}。`, `${p} 可以除 ${a} 次，剩下 ${q ** b}。`, `${N} = ${PW(p, a)} × ${PW(q, b)}。`],
       }, rng);
       const s2 = buildStep({

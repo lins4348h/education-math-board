@@ -11,7 +11,7 @@
   const pack = {
     id: 'log-eq', grade: '數B 第3冊', title: '對數方程式', unit: '4-4 對數函數及其圖形',
     pitch: 'log_b E = k 就是 E = bᵏ；兩個 log 相加先合併成真數相乘，解完一定要檢查真數大於 0。',
-    kinds: { def_swap: '底數和次方對調', log_add: 'log 相加變成真數相加', fac_sign: '因式分解的正負號錯', root_sign: '根的正負號錯', no_check: '沒有檢查真數要大於 0', move_sign: '移項沒變號' },
+    kinds: { pow_mul: '次方寫成相乘', mult_first: '只乘到第一項', no_div: '忘了除以係數', def_swap: '底數和次方對調', log_add: 'log 相加變成真數相加', fac_sign: '因式分解的正負號錯', root_sign: '根的正負號錯', no_check: '沒有檢查真數要大於 0', move_sign: '移項沒變號' },
     stepLabels: { def: '用定義改寫', merge: '合併成一個 log', fac: '因式分解', roots: '求出兩根', check: '檢查真數', solve: '解出 x' },
     make: makeWith('log-eq', (rng) => {
       const type = pick(rng, ['def', 'merge']);
@@ -37,9 +37,9 @@
         const s2 = buildStep({
           key: 'solve', goal: '解一元一次方程式',
           line: ['x =', { slot: 'x' }],
-          cards: [{ key: 'xx', text: Q(T - q, p) }, { key: 'xw', text: Q(T + q, p), trap: 'move_sign' }],
+          cards: [p !== 1 && T - q !== 0 && (T + q) / p !== T - q && { key: 'xd', text: num(T - q), trap: 'no_div' }, { key: 'xx', text: Q(T - q, p) }, { key: 'xw', text: Q(T + q, p), trap: 'move_sign' }],
           accept: [{ x: 'xx' }],
-          diagnose: [{ when: { x: 'xw' }, kind: 'move_sign', fb: `${num(q)} 移到右邊要變號：${term(p, 'x')} = ${T} ${q > 0 ? '−' : '+'} ${Math.abs(q)}。` }],
+          diagnose: [{ when: { x: 'xd' }, kind: 'no_div', fb: `${term(p, 'x')} = ${num(T - q)}，還要除以 ${p}。` }, { when: { x: 'xw' }, kind: 'move_sign', fb: `${num(q)} 移到右邊要變號：${term(p, 'x')} = ${T} ${q > 0 ? '−' : '+'} ${Math.abs(q)}。` }],
           hints: ['常數移到右邊（變號）。', `${term(p, 'x')} = ${num(T - q)}。`, `x = ${Q(T - q, p)}。`],
         }, rng);
         if (!s1 || s1.cards.length < 3) return null;
@@ -55,17 +55,17 @@
       const s1 = buildStep({
         key: 'merge', goal: 'log 相加 → 真數相乘',
         line: [`${lhs} = ${LOG(b)}`, { slot: 'm' }, `= ${k}`],
-        cards: [{ key: 'mm', text: `(x(${X(c)}))` }, { key: 'ma', text: `(${lin([[2, 'x'], [c, '']])})`, trap: 'log_add' }],
+        cards: [r !== 1 && { key: 'mf', text: `(${lin([[1, 'x²'], [c, '']])})`, trap: 'mult_first' }, { key: 'mm', text: `(x(${X(c)}))` }, { key: 'ma', text: `(${lin([[2, 'x'], [c, '']])})`, trap: 'log_add' }],
         accept: [{ m: 'mm' }],
-        diagnose: [{ when: { m: 'ma' }, kind: 'log_add', fb: 'log 相加，真數是「相乘」，不是相加。' }],
+        diagnose: [{ when: { m: 'mf' }, kind: 'mult_first', fb: `x 要乘 (${X(c)}) 的每一項，寫成 x(${X(c)})。` }, { when: { m: 'ma' }, kind: 'log_add', fb: 'log 相加，真數是「相乘」，不是相加。' }],
         hints: ['log M + log N = log(M × N)。', `真數是 x 乘 (${X(c)})。`, `${LOG(b)}(x(${X(c)}))。`],
       }, rng);
       const s2 = buildStep({
         key: 'def', goal: `用定義：真數 = ${b}^${k}`,
         line: [`x(${X(c)}) =`, { slot: 'u' }],
-        cards: [{ key: 'uu', text: `${b}^${k}` }, { key: 'us', text: `${k}^${b}`, trap: 'def_swap' }],
+        cards: [b * k !== T && { key: 'um', text: `${b} × ${k}`, trap: 'pow_mul' }, { key: 'uu', text: `${b}^${k}` }, { key: 'us', text: `${k}^${b}`, trap: 'def_swap' }],
         accept: [{ u: 'uu' }],
-        diagnose: [{ when: { u: 'us' }, kind: 'def_swap', fb: `底數是 ${b}：真數 = ${b} 的 ${k} 次方。` }],
+        diagnose: [{ when: { u: 'um' }, kind: 'pow_mul', fb: `log 問的是「幾次方」：${b}^${k}，不是相乘。` }, { when: { u: 'us' }, kind: 'def_swap', fb: `底數是 ${b}：真數 = ${b} 的 ${k} 次方。` }],
         hints: [`log 問的是「${b} 的幾次方」。`, `真數 = ${b}^${k}。`, `x(${X(c)}) = ${b}^${k} = ${T}。`],
       }, rng);
       const quad = lin([[1, 'x²'], [c, 'x'], [-T, '']]);
@@ -99,9 +99,9 @@
       const s4 = buildStep({
         key: 'check', goal: '真數 x 和 x ' + (c > 0 ? '+ ' : '− ') + Math.abs(c) + ' 都要大於 0',
         line: ['真數都要大於 0，所以 x =', { slot: 'x' }],
-        cards: [{ key: 'xx', text: num(r) }, { key: 'xn', text: num(r2), trap: 'no_check' }],
+        cards: [{ key: 'xb', text: `${num(r)} 或 ${num(r2)}`, trap: 'no_check' }, { key: 'xx', text: num(r) }, { key: 'xn', text: num(r2), trap: 'no_check' }],
         accept: [{ x: 'xx' }],
-        diagnose: [{ when: { x: 'xn' }, kind: 'no_check', fb: `x = ${num(r2)} 時 log x 的真數是負的，不合。` }],
+        diagnose: [{ when: { x: 'xb' }, kind: 'no_check', fb: `兩根都要檢查：x = ${num(r2)} 時 log x 的真數是負的，不合。` }, { when: { x: 'xn' }, kind: 'no_check', fb: `x = ${num(r2)} 時 log x 的真數是負的，不合。` }],
         hints: ['log 的真數一定要大於 0。', `x = ${num(r2)} 時，x 是負的。`, `只剩 x = ${num(r)}。`],
       }, rng);
       return { stem: [`${lhs} = ${k}`], params: { type }, answer: { x: r }, answerText: `x = ${num(r)}`, steps: [s1, s2, sF, s3, s4] };

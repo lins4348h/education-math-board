@@ -30,7 +30,7 @@
   const pack = {
     id: 'trig-acute', grade: '數B 第2冊', title: '特別角、已知一個求其他', unit: '1-2 銳角三角函數',
     pitch: 'sin 30°、45°、60° 是 1/2、√2/2、√3/2，cos 反過來；已知一個三角函數，畫直角三角形用畢氏定理求第三邊。',
-    kinds: { swap: '30° 和 60° 的值記反', pyth_add: '畢氏定理用錯（該相減卻相加）', ratio_swap: '對邊、鄰邊弄反' },
+    kinds: { hyp_mix: '斜邊用錯', swap: '30° 和 60° 的值記反', pyth_add: '畢氏定理用錯（該相減卻相加）', ratio_swap: '對邊、鄰邊弄反' },
     stepLabels: { sub: '代入特別角的值', side: '求第三邊', ratio: '照定義寫出來' },
     make: makeWith('trig-acute', (rng) => {
       const type = pick(rng, ['special', 'special', 'other']);
@@ -103,9 +103,9 @@
       const s2 = buildStep({
         key: 'ratio', goal: `${g} θ = ${DEF[g]}`,
         line: [`${g} θ =`, { slot: 'v' }],
-        cards: [{ key: 'vv', text: `[frac:${want[0]}|${want[1]}]` }, { key: 'vx', text: `[frac:${wrong[0]}|${wrong[1]}]`, trap: 'ratio_swap' }],
+        cards: [{ key: 'vh', text: `[frac:${o}|${g === 'tan' ? h : a}]`.replace(/^.*$/, (t) => (g === 'cos' ? `[frac:${a}|${o}]` : t)), trap: 'hyp_mix' }, { key: 'vv', text: `[frac:${want[0]}|${want[1]}]` }, { key: 'vx', text: `[frac:${wrong[0]}|${wrong[1]}]`, trap: 'ratio_swap' }],
         accept: [{ v: 'vv' }],
-        diagnose: [{ when: { v: 'vx' }, kind: 'ratio_swap', fb: `${g} θ = ${DEF[g]}，對邊是 ${o}、鄰邊是 ${a}、斜邊是 ${h}。` }],
+        diagnose: [{ when: { v: 'vh' }, kind: 'hyp_mix', fb: `${g} θ = ${DEF[g]}，看清楚要不要用到斜邊 ${h}。` }, { when: { v: 'vx' }, kind: 'ratio_swap', fb: `${g} θ = ${DEF[g]}，對邊是 ${o}、鄰邊是 ${a}、斜邊是 ${h}。` }],
         hints: [`${g} θ = ${DEF[g]}。`, `對邊 ${o}、鄰邊 ${a}、斜邊 ${h}。`, `${g} θ = [frac:${want[0]}|${want[1]}]。`],
       }, rng);
       return {

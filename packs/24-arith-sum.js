@@ -7,7 +7,7 @@
   const pack = {
     id: 'arith-sum', grade: '八下', title: '等差級數', unit: '數列與級數（等差級數）',
     pitch: '和 =（首項 + 末項）× 項數 ÷ 2。項數 =（末項 − 首項）÷ 公差 + 1，別忘了 + 1。',
-    kinds: { count_plus1: '項數少算 1（忘了 + 1）', n_not_minus1: '加了 n 次公差（應該是 n − 1 次）', no_half: '忘了除以 2' },
+    kinds: { order_ops: '沒有先乘後加', count_plus1: '項數少算 1（忘了 + 1）', n_not_minus1: '加了 n 次公差（應該是 n − 1 次）', no_half: '忘了除以 2' },
     stepLabels: { count: '算項數', last: '算末項', sum: '代入公式求和' },
     make: makeWith('arith-sum', (rng) => {
       const type = pick(rng, ['terms', 'given']);
@@ -21,9 +21,9 @@
         steps.push(buildStep({
           key: 'count', goal: '項數 =（末項 − 首項）÷ 公差 + 1',
           line: [`項數 = (${an0} − ${a1}) ÷ ${pn(d)} + 1 =`, { slot: 'n' }],
-          cards: [{ key: 'nn', text: String(n) }, { key: 'nw', text: String(n - 1), trap: 'count_plus1' }],
+          cards: [{ key: 'nm', text: String(n - 2), trap: 'count_plus1' }, { key: 'nn', text: String(n) }, { key: 'nw', text: String(n - 1), trap: 'count_plus1' }],
           accept: [{ n: 'nn' }],
-          diagnose: [{ when: { n: 'nw' }, kind: 'count_plus1', fb: `(${an0} − ${a1}) ÷ ${pn(d)} = ${n - 1} 是「間隔」的個數，項數要再 + 1。` }],
+          diagnose: [{ when: { n: 'nm' }, kind: 'count_plus1', fb: `間隔有 ${n - 1} 個，項數比間隔多 1，不是少 1。` }, { when: { n: 'nw' }, kind: 'count_plus1', fb: `(${an0} − ${a1}) ÷ ${pn(d)} = ${n - 1} 是「間隔」的個數，項數要再 + 1。` }],
           hints: [`公差是 ${a1 + d} − ${a1} = ${num(d)}。`, `(${an0} − ${a1}) ÷ ${pn(d)} = ${n - 1}。`, `再 + 1，項數是 ${n}。`],
         }, rng));
       } else {
@@ -33,9 +33,9 @@
         steps.push(buildStep({
           key: 'last', goal: `先算末項（第 ${n} 項）= 首項 + (${n} − 1) × 公差`,
           line: [`第 ${n} 項 = ${num(a1)} + ${n - 1} × ${pn(d)} =`, { slot: 'v' }],
-          cards: [{ key: 'vv', text: num(an0) }, { key: 'vn', text: num(a1 + n * d), trap: 'n_not_minus1' }],
+          cards: [(a1 + n - 1) * d !== an0 && (a1 + n - 1) * d !== a1 + n * d && { key: 'vo', text: num((a1 + n - 1) * d), trap: 'order_ops' }, { key: 'vv', text: num(an0) }, { key: 'vn', text: num(a1 + n * d), trap: 'n_not_minus1' }],
           accept: [{ v: 'vv' }],
-          diagnose: [{ when: { v: 'vn' }, kind: 'n_not_minus1', fb: `第 ${n} 項是首項加 ${n - 1} 次公差，不是 ${n} 次。` }],
+          diagnose: [{ when: { v: 'vo' }, kind: 'order_ops', fb: `先乘後加：先算 ${n - 1} × ${pn(d)} = ${num((n - 1) * d)}，再加 ${num(a1)}。` }, { when: { v: 'vn' }, kind: 'n_not_minus1', fb: `第 ${n} 項是首項加 ${n - 1} 次公差，不是 ${n} 次。` }],
           hints: ['先乘再加。', `${n - 1} × ${pn(d)} = ${num((n - 1) * d)}。`, `末項是 ${num(an0)}。`],
         }, rng));
       }

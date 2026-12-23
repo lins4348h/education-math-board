@@ -14,7 +14,7 @@
   const pack = {
     id: 'vec-dot', grade: '數B 第2冊', title: '向量的內積', unit: '3-3 向量的內積',
     pitch: '內積 = x 乘 x 加 y 乘 y，算出來是一個數；cos θ = 內積 ÷ 兩個長度相乘；垂直時內積是 0。',
-    kinds: { cross: 'x 和 y 交叉相乘', sign: 'cos 的正負號（銳角、鈍角）錯', no_root: '長度忘了開根號', move_sign: '移項沒變號' },
+    kinds: { angle_mix: '特別角的值記錯', cross: 'x 和 y 交叉相乘', sign: 'cos 的正負號（銳角、鈍角）錯', no_root: '長度忘了開根號', move_sign: '移項沒變號' },
     stepLabels: { dot: '算內積', len: '算長度', cos: '求 cos θ', ang: '求夾角', perp: '內積 = 0' },
     make: makeWith('vec-dot', (rng) => {
       const type = pick(rng, ['dot', 'angle', 'perp']);
@@ -74,9 +74,9 @@
         const s3 = buildStep({
           key: 'ang', goal: 'cos θ 是正的是銳角、負的是鈍角',
           line: ['所以夾角 θ =', { slot: 'v' }],
-          cards: [{ key: 'vv', text: `${th}°` }, { key: 'vx', text: `${180 - th}°`, trap: 'sign' }],
+          cards: [{ key: 'vm', text: `${th === 45 ? 60 : 120}°`, trap: 'angle_mix' }, { key: 'vv', text: `${th}°` }, { key: 'vx', text: `${180 - th}°`, trap: 'sign' }],
           accept: [{ v: 'vv' }],
-          diagnose: [{ when: { v: 'vx' }, kind: 'sign', fb: `cos ${180 - th}° = ${cx}，正負號不對。` }],
+          diagnose: [{ when: { v: 'vm' }, kind: 'angle_mix', fb: `cos 60° = [frac:1|2]；[frac:√2|2] 是 45° 的值。` }, { when: { v: 'vx' }, kind: 'sign', fb: `cos ${180 - th}° = ${cx}，正負號不對。` }],
           hints: ['cos 45° = [frac:√2|2]、cos 135° = −[frac:√2|2]。', `cos θ = ${cv}。`, `θ = ${th}°。`],
         }, rng);
         return { stem: [], story: `a⃗ = ${P(...a)}、b⃗ = ${P(...b)}，求 a⃗ 與 b⃗ 的夾角 θ。`, params: { type }, answer: { identity: true }, answerText: `θ = ${th}°`, steps: [s1, sL, s2, s3] };

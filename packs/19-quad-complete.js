@@ -7,7 +7,7 @@
   const pack = {
     id: 'quad-complete', grade: '八上', title: '配方法', unit: '一元二次方程式（配方法）',
     pitch: '常數移到右邊，兩邊同加「x 的係數一半的平方」，左邊就變成完全平方，再開平方。',
-    kinds: {
+    kinds: { half_not_root: '開根號當成除以 2',
       move_sign: '移項沒有變號', not_half: '沒有除以 2', not_squared: '一半沒有平方', one_side: '只有一邊加',
       square_sign: '完全平方的正負號錯', no_sqrt: '沒有開平方',
     },
@@ -67,9 +67,9 @@
       const s4 = buildStep({
         key: 'root', goal: `開平方：平方是 ${S} 的數有兩個，一正一負`,
         line: [`x ${op(h)} = ±`, { slot: 'r' }],
-        cards: [{ key: 'rr', text: String(s) }, { key: 'rw', text: String(S), trap: 'no_sqrt' }],
+        cards: [S % 2 === 0 && S / 2 !== s && { key: 'rh', text: String(S / 2), trap: 'half_not_root' }, { key: 'rr', text: String(s) }, { key: 'rw', text: String(S), trap: 'no_sqrt' }],
         accept: [{ r: 'rr' }],
-        diagnose: [{ when: { r: 'rw' }, kind: 'no_sqrt', fb: `要開平方：${s}² = ${S}，所以是 ±${s}。` }],
+        diagnose: [{ when: { r: 'rh' }, kind: 'half_not_root', fb: `開平方不是除以 2：要找自己乘自己等於 ${S} 的數。` }, { when: { r: 'rw' }, kind: 'no_sqrt', fb: `要開平方：${s}² = ${S}，所以是 ±${s}。` }],
         hints: [`哪個數的平方是 ${S}？`, `${s} × ${s} = ${S}。`, `放 ${s}。`],
       }, rng);
 

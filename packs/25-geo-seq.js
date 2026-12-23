@@ -7,7 +7,7 @@
   const pack = {
     id: 'geo-seq', grade: '八下', title: '等比數列', unit: '數列與級數（等比數列）',
     pitch: '後一項除以前一項是公比；第 n 項 = 首項 × 公比的 (n − 1) 次方，先算次方再乘。',
-    kinds: {
+    kinds: { div_sign: '相除的正負號錯', div_mul: '該除卻用乘的', pow_mul: '次方寫成相乘',
       used_diff: '公比用相減（和公差搞混）', ratio_order: '公比用前一項除以後一項', n_not_minus1: '次方寫成 n（應該是 n − 1）',
       power_first: '先把首項和公比相乘再次方', mul_not_pow: '次方當成乘法', move_sub: '用相減求 r 的次方',
       no_root: '沒有開次方', root_sign: '開次方的正負號錯',
@@ -62,17 +62,17 @@
       const s1 = buildStep({
         key: 'eq', goal: `第 ${n} 項 = 首項 × 公比^(${n} − 1)，公比設為 r`,
         line: [`${num(a1)} ×`, { slot: 'p' }, `= ${num(an)}`],
-        cards: [{ key: 'pp', text: `r^${k}` }, { key: 'pn', text: `r^${n}`, trap: 'n_not_minus1' }],
+        cards: [{ key: 'pk', text: `${k}r`, trap: 'pow_mul' }, { key: 'pp', text: `r^${k}` }, { key: 'pn', text: `r^${n}`, trap: 'n_not_minus1' }],
         accept: [{ p: 'pp' }],
-        diagnose: [{ when: { p: 'pn' }, kind: 'n_not_minus1', fb: `第 ${n} 項是首項乘 ${k} 次公比：r^${k}。` }],
+        diagnose: [{ when: { p: 'pk' }, kind: 'pow_mul', fb: `公比是一次一次「乘」上去，乘 ${k} 次是 r^${k}，不是 ${k}r。` }, { when: { p: 'pn' }, kind: 'n_not_minus1', fb: `第 ${n} 項是首項乘 ${k} 次公比：r^${k}。` }],
         hints: [`第 ${n} 項乘了幾次公比？`, '第 2 項乘 1 次、第 3 項乘 2 次……', `是 r^${k}。`],
       }, rng);
       const s2 = buildStep({
         key: 'divide', goal: `兩邊同除以首項 ${num(a1)}`,
         line: [`r^${k} =`, { slot: 'q' }],
-        cards: [{ key: 'qq', text: num(q) }, { key: 'qs', text: num(an - a1), trap: 'move_sub' }],
+        cards: [a1 < 0 && -q !== an - a1 && { key: 'qn', text: num(-q), trap: 'div_sign' }, a1 > 1 && an * a1 !== an - a1 && { key: 'qm', text: num(an * a1), trap: 'div_mul' }, { key: 'qq', text: num(q) }, { key: 'qs', text: num(an - a1), trap: 'move_sub' }],
         accept: [{ q: 'qq' }],
-        diagnose: [{ when: { q: 'qs' }, kind: 'move_sub', fb: `${num(a1)} 和 r^${k} 是相乘，要用除的：${num(an)} ÷ ${pn(a1)} = ${num(q)}。` }],
+        diagnose: [{ when: { q: 'qm' }, kind: 'div_mul', fb: `要用除的把 ${num(a1)} 消掉，不是再乘一次。` }, { when: { q: 'qn' }, kind: 'div_sign', fb: `同除以 ${num(a1)}：${num(an)} ÷ ${pn(a1)} = ${num(q)}，正負號要看清楚。` }, { when: { q: 'qs' }, kind: 'move_sub', fb: `${num(a1)} 和 r^${k} 是相乘，要用除的：${num(an)} ÷ ${pn(a1)} = ${num(q)}。` }],
         hints: ['首項和 r 的次方是相乘。', '兩邊同除以首項。', `${num(an)} ÷ ${pn(a1)} = ${num(q)}。`],
       }, rng);
       const s3 = buildStep({

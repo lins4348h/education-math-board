@@ -22,7 +22,7 @@
   const pack = {
     id: 'remainder', grade: '數B 第1冊', title: '餘式定理與因式定理', unit: '3-2 除法原理與餘式定理',
     pitch: 'f(x) 除以 x − a，餘式就是 f(a)；x − a 是因式，就是 f(a) = 0。',
-    kinds: { sign: '代入的數正負號錯', neg_pow: '負數的偶次方算成負的', move_sign: '移項沒變號' },
+    kinds: { zero_in: '代 0 進去', sign: '代入的數正負號錯', neg_pow: '負數的偶次方算成負的', move_sign: '移項沒變號' },
     stepLabels: { which: '要代哪個數', sub: '代入計算', solve: '解出 k' },
     make: makeWith('remainder', (rng) => {
       const type = pick(rng, ['rem', 'rem', 'coef', 'fac']);
@@ -30,9 +30,9 @@
       const which = buildStep({
         key: 'which', goal: `除式 ${divisor(r)} = 0 時 x = ?，就代這個數`,
         line: ['餘式 = f(', { slot: 'r' }, ')'],
-        cards: [{ key: 'rr', text: num(r) }, { key: 'rs', text: num(-r), trap: 'sign' }],
+        cards: [{ key: 'r0', text: '0', trap: 'zero_in' }, { key: 'rr', text: num(r) }, { key: 'rs', text: num(-r), trap: 'sign' }],
         accept: [{ r: 'rr' }],
-        diagnose: [{ when: { r: 'rs' }, kind: 'sign', fb: `${divisor(r)} = 0 → x = ${num(r)}，正負號跟除式裡相反。` }],
+        diagnose: [{ when: { r: 'r0' }, kind: 'zero_in', fb: `代 0 只會得到常數項；要代讓除式 ${divisor(r)} = 0 的數。` }, { when: { r: 'rs' }, kind: 'sign', fb: `${divisor(r)} = 0 → x = ${num(r)}，正負號跟除式裡相反。` }],
         hints: ['餘式定理：f(x) 除以 x − a 的餘式是 f(a)。', `${divisor(r)} = 0 時 x 是多少？`, `代 x = ${num(r)}。`],
       }, rng);
       const F = `f(${num(r)})`;
@@ -76,9 +76,9 @@
       const s2 = buildStep({
         key: 'sub', goal: type === 'fac' ? `${divisor(r)} 是因式 → ${F} = 0` : `餘式是 ${num(R)} → ${F} = ${num(R)}`,
         line: [`${F} =`, { slot: 'e' }, `= ${num(R)}`],
-        cards: [{ key: 'ee', text: subK }, { key: 'es', text: `${subText(known, -r)} ${kt(-r)} ${op(c)}`, trap: 'sign' }],
+        cards: [k !== 0 && { key: 'ek', text: `${subText(known, r)} ${kt(-r)} ${op(c)}`, trap: 'sign' }, { key: 'ee', text: subK }, { key: 'es', text: `${subText(known, -r)} ${kt(-r)} ${op(c)}`, trap: 'sign' }],
         accept: [{ e: 'ee' }],
-        diagnose: [{ when: { e: 'es' }, kind: 'sign', fb: `要代的是 ${num(r)}。` }],
+        diagnose: [{ when: { e: 'ek' }, kind: 'sign', fb: `kx 的 x 也要代 ${num(r)}。` }, { when: { e: 'es' }, kind: 'sign', fb: `要代的是 ${num(r)}。` }],
         hints: ['每個 x 都換成這個數，k 先留著。', `${pn(r)}³ = ${num(r ** 3)}。`, `${F} = ${subK}。`],
       }, rng);
       const kLine = `${r === 1 ? '' : r === -1 ? '−' : num(r)}k`;

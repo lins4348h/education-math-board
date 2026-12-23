@@ -9,7 +9,7 @@
   const pack = {
     id: 'quad-ineq', grade: '數B 第1冊', title: '解一元二次不等式', unit: '1-4 一元二次不等式',
     pitch: '因式分解找出兩根：小於 0 夾在兩根中間，大於 0 在兩根的兩邊。',
-    kinds: {
+    kinds: { partial: '只有第一項變號',
       noflip: '同乘負數，不等號沒變向', fsign: '因式分解的正負號錯', root_sign: '根的正負號錯',
       region: '解的範圍相反（中間與兩邊）', incl: '等號漏掉或多加',
     },
@@ -24,17 +24,17 @@
       if (neg) steps.push(buildStep({
         key: 'pos', goal: '兩邊同乘以 −1，讓 x² 的係數變正：不等號要變向',
         line: [{ slot: 'e' }],
-        cards: [{ key: 'ok', text: `${poly} ${op} 0` }, { key: 'nf', text: `${poly} ${FLIP[op]} 0`, trap: 'noflip' }],
+        cards: [{ key: 'pt', text: `${lin([[1, 'x²'], [-b, 'x'], [-c, '']])} ${op} 0`, trap: 'partial' }, { key: 'ok', text: `${poly} ${op} 0` }, { key: 'nf', text: `${poly} ${FLIP[op]} 0`, trap: 'noflip' }],
         accept: [{ e: 'ok' }],
-        diagnose: [{ when: { e: 'nf' }, kind: 'noflip', fb: '同乘一個負數，不等號的方向要反過來。' }],
+        diagnose: [{ when: { e: 'pt' }, kind: 'partial', fb: '乘以 −1，每一項都要變號，不是只有第一項。' }, { when: { e: 'nf' }, kind: 'noflip', fb: '同乘一個負數，不等號的方向要反過來。' }],
         hints: ['x² 的係數是負的，先同乘以 −1。', '乘以負數，不等號要變向。', `${FLIP[op]} 變成 ${op}。`],
       }, rng));
       steps.push(buildStep({
         key: 'factor', goal: `把 ${poly} 因式分解`,
         line: [{ slot: 'f' }, `${op} 0`],
-        cards: [{ key: 'ff', text: X(p) + X(q) }, { key: 'fs', text: X(-p) + X(-q), trap: 'fsign' }],
+        cards: [{ key: 'fm', text: X(p) + X(-q), trap: 'fsign' }, { key: 'ff', text: X(p) + X(q) }, { key: 'fs', text: X(-p) + X(-q), trap: 'fsign' }],
         accept: [{ f: 'ff' }],
-        diagnose: [{ when: { f: 'fs' }, kind: 'fsign', fb: `乘開檢查：常數項要是 ${num(c)}、x 的係數要是 ${num(b)}。` }],
+        diagnose: [{ when: { f: 'fm' }, kind: 'fsign', fb: `乘開檢查：這組的常數項是 ${num(-c)}，題目是 ${num(c)}。` }, { when: { f: 'fs' }, kind: 'fsign', fb: `乘開檢查：常數項要是 ${num(c)}、x 的係數要是 ${num(b)}。` }],
         hints: [`找兩個數，相乘是 ${num(c)}、相加是 ${num(b)}。`, `${num(-p)} 和 ${num(-q)}。`, `${X(p)}${X(q)}。`],
       }, rng));
       steps.push(buildStep({

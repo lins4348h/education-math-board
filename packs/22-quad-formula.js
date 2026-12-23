@@ -8,7 +8,7 @@
   const pack = {
     id: 'quad-formula', grade: '八上', title: '公式解', unit: '一元二次方程式（公式解）',
     pitch: '先寫出 a、b、c，算判別式 b² − 4ac，再代入 x = (−b ± √(b² − 4ac)) / 2a，最後把根號化簡、約分。',
-    kinds: {
+    kinds: { sq_double: '平方算成乘以 2', swap_io: '根號內外放反',
       sign_drop: 'b 或 c 的正負號沒帶', neg_square: '負數的平方算成負的', four_ac_sign: '−4ac 的正負號錯',
       neg_b: '分子寫成 b，忘了 −b', den_a: '分母只寫 a，忘了 2a', not_sqrt_out: '平方數沒有開根號就拿到外面',
       not_fully: '沒有化到最簡', partial_reduce: '約分時只除了其中一項',
@@ -46,13 +46,13 @@
       steps.push(buildStep({
         key: 'disc', goal: '算判別式 b² − 4ac（大於 0，有兩個解）',
         line: [`${sq(b)} − 4 × ${pn(a)} × ${pn(c)} =`, { slot: 'd' }],
-        cards: [
+        cards: [b > 2 && 2 * b - 4 * a * c !== b * b + 4 * a * c && { key: 'dt', text: num(2 * b - 4 * a * c), trap: 'sq_double' }, 
           { key: 'dd', text: num(D) },
           b < 0 && { key: 'dn', text: num(-b * b - 4 * a * c), trap: 'neg_square' },
           { key: 'ds', text: num(b * b + 4 * a * c), trap: 'four_ac_sign' },
         ],
         accept: [{ d: 'dd' }],
-        diagnose: [
+        diagnose: [{ when: { d: 'dt' }, kind: 'sq_double', fb: `${b}² 是 ${b} × ${b} = ${b * b}，不是 ${b} × 2。` }, 
           { when: { d: 'dn' }, kind: 'neg_square', fb: `${sq(b)} = ${pn(b)} × ${pn(b)} = ${b * b}，負負得正。` },
           { when: { d: 'ds' }, kind: 'four_ac_sign', fb: `4 × ${pn(a)} × ${pn(c)} = ${num(4 * a * c)}，再用 ${b * b} 減掉它：${b * b} − ${pn(4 * a * c)} = ${D}。` },
         ],
@@ -78,13 +78,13 @@
         steps.push(buildStep({
           key: 'sqrt', goal: `化簡 √${D}：${D} 裡面最大的平方數是多少？`,
           line: ['x =', { frac: [[`${num(-b)} ±`, { slot: 's' }], [String(A2)]] }],
-          cards: [
+          cards: [k !== 4 && k !== p && { key: 'si', text: `${p}√${k}`, trap: 'swap_io' }, 
             { key: 'ss', text: R(k, p) },
             { key: 'sw', text: `${k * k}√${p}`, trap: 'not_sqrt_out' },
             k === 4 && { key: 'sf', text: `2√${4 * p}`, trap: 'not_fully' },
           ],
           accept: [{ s: 'ss' }],
-          diagnose: [
+          diagnose: [{ when: { s: 'si' }, kind: 'swap_io', fb: `√${k * k} = ${k} 拿到外面，${p} 不是平方數，留在根號裡。` }, 
             { when: { s: 'sw' }, kind: 'not_sqrt_out', fb: `${D} = ${k * k} × ${p}，√${k * k} = ${k}：拿到外面的是 ${k}。` },
             { when: { s: 'sf' }, kind: 'not_fully', form: true, fb: `√${4 * p} 裡面還有平方數 4：最大的平方數是 ${k * k}。` },
           ],

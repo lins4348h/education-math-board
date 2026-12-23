@@ -12,7 +12,7 @@
   const pack = {
     id: 'frac-alg', grade: '數B 第1冊', title: '分式的運算', unit: '3-3 因式分解與分式',
     pitch: '加減先通分：分子乘上「對方的分母」；化簡先因式分解，只能約掉「因式」，不能約掉「項」。',
-    kinds: { wrong_mult: '分子乘錯分母', minus_dist: '減號只變第一項', fsign: '因式分解的正負號錯', cancel_term: '把項（不是因式）約掉' },
+    kinds: { no_common: '沒有通分就相加減', wrong_mult: '分子乘錯分母', minus_dist: '減號只變第一項', fsign: '因式分解的正負號錯', cancel_term: '把項（不是因式）約掉' },
     stepLabels: { lcd: '通分', num: '合併分子', factor: '因式分解', cancel: '約分' },
     make: makeWith('frac-alg', (rng) => {
       const type = pick(rng, ['add', 'sub', 'simp']);
@@ -75,9 +75,9 @@
       const s2 = buildStep({
         key: 'num', goal: minus ? '乘開，減號要變括號裡每一項的號' : '乘開，同類項合併',
         line: [`${orig} =`, { frac: [[{ slot: 'n' }], [den]] }],
-        cards: [{ key: 'nn', text: right }, bad !== right && { key: 'nb', text: bad, trap: minus ? 'minus_dist' : 'wrong_mult' }],
+        cards: [![right, bad].includes(num(A + s * B)) && { key: 'n0', text: num(A + s * B), trap: 'no_common' }, { key: 'nn', text: right }, bad !== right && { key: 'nb', text: bad, trap: minus ? 'minus_dist' : 'wrong_mult' }],
         accept: [{ n: 'nn' }],
-        diagnose: [{ when: { n: 'nb' }, kind: minus ? 'minus_dist' : 'wrong_mult', fb: minus ? `−${mul(B, p)} 的每一項都要變號：${num(-B)}x ${p * B > 0 ? '−' : '+'} ${Math.abs(B * p)}。` : `分子是 ${mul(A, q)} + ${mul(B, p)}，乘的是對方的分母。` }],
+        diagnose: [{ when: { n: 'n0' }, kind: 'no_common', fb: '要先通分：分子要乘上對方的分母，不能直接相加減。' }, { when: { n: 'nb' }, kind: minus ? 'minus_dist' : 'wrong_mult', fb: minus ? `−${mul(B, p)} 的每一項都要變號：${num(-B)}x ${p * B > 0 ? '−' : '+'} ${Math.abs(B * p)}。` : `分子是 ${mul(A, q)} + ${mul(B, p)}，乘的是對方的分母。` }],
         hints: [`${mul(A, q)} = ${lin([[A, 'x'], [A * q, '']])}。`, `${mul(B, p)} = ${lin([[B, 'x'], [B * p, '']])}。`, `分子 = ${right}。`],
       }, rng);
       if (!s2 || s2.cards.length < 2) return null;

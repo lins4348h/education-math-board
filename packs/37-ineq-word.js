@@ -68,9 +68,9 @@
           ? `x ${op} ${num(bound)}：${op === '>' ? '剛好等於不算「超過」' : '剛好等於也可以'}`
           : `x ${op} ${FT(m, b)}，x 要是整數：${op === '≤' ? '取不超過它的最大整數' : '取比它大的最小整數'}`,
         line: [`${ask}`, { slot: 'n' }, unitW],
-        cards: [{ key: 'nn', text: String(ans) }, { key: 'nw', text: String(other), trap: 'round_wrong' }],
+        cards: [(op !== '≤' || ans > 1) && { key: 'nf', text: String(op === '≤' ? ans - 1 : ans + 1), trap: 'round_wrong' }, { key: 'nn', text: String(ans) }, { key: 'nw', text: String(other), trap: 'round_wrong' }],
         accept: [{ n: 'nn' }],
-        diagnose: [{ when: { n: 'nw' }, kind: 'round_wrong', fb: `把 x = ${other} 代回去看看：${a} + ${b} × ${other} = ${a + b * other}，${op === '≤' ? `超過 ${c} 了` : op === '>' ? `沒有超過 ${c}` : `還不到 ${c}`}。` }],
+        diagnose: [{ when: { n: 'nf' }, kind: 'round_wrong', fb: op === '≤' ? `${ans - 1} 可以，但不是最多：${ans} 也可以。` : `${ans + 1} 可以，但不是最少：${ans} 就夠了。` }, { when: { n: 'nw' }, kind: 'round_wrong', fb: `把 x = ${other} 代回去看看：${a} + ${b} × ${other} = ${a + b * other}，${op === '≤' ? `超過 ${c} 了` : op === '>' ? `沒有超過 ${c}` : `還不到 ${c}`}。` }],
         hints: [`x ${op} ${FT(m, b)}。`, op === '≤' ? '最多：取符合條件裡最大的整數。' : '至少：取符合條件裡最小的整數。', `是 ${ans}。`],
       }, rng);
       return { stem: [], story, params: { type, a, b, c }, answer: { ineq: { op, x: bound } }, answerText: `${ask} ${ans} ${unitW}`, steps: [s1, s2, s3] };

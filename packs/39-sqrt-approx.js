@@ -67,9 +67,9 @@
         steps.push(buildStep({
           key: 'round', goal: `四捨五入到小數第一位：看 √${N} 比 ${(h / 100).toFixed(2)} 大還是小`,
           line: [`${(h / 100).toFixed(2)}² = ${sq.toFixed(4)} ${up ? '<' : '>'} ${N}，所以 √${N} ≈`, { slot: 'r' }],
-          cards: [{ key: 'rr', text: R }, { key: 'rw', text: W, trap: 'round_wrong' }],
+          cards: [{ key: 'r2', text: (h / 100).toFixed(2), trap: 'round_wrong' }, { key: 'rr', text: R }, { key: 'rw', text: W, trap: 'round_wrong' }],
           accept: [{ r: 'rr' }],
-          diagnose: [{ when: { r: 'rw' }, kind: 'round_wrong', fb: up ? `${(h / 100).toFixed(2)}² 比 ${N} 小，所以 √${N} 比 ${(h / 100).toFixed(2)} 大，要進位。` : `${(h / 100).toFixed(2)}² 比 ${N} 大，所以 √${N} 比 ${(h / 100).toFixed(2)} 小，要捨去。` }],
+          diagnose: [{ when: { r: 'r2' }, kind: 'round_wrong', fb: `${(h / 100).toFixed(2)} 是拿來比大小的數；題目要小數第一位，看要進位還是捨去。` }, { when: { r: 'rw' }, kind: 'round_wrong', fb: up ? `${(h / 100).toFixed(2)}² 比 ${N} 小，所以 √${N} 比 ${(h / 100).toFixed(2)} 大，要進位。` : `${(h / 100).toFixed(2)}² 比 ${N} 大，所以 √${N} 比 ${(h / 100).toFixed(2)} 小，要捨去。` }],
           hints: [`${(h / 100).toFixed(2)} 是 ${t1(T)} 和 ${t1(T + 1)} 的正中間。`, `√${N} 比它${up ? '大' : '小'}。`, `√${N} ≈ ${R}。`],
         }, rng));
         ans = `√${N} ≈ ${R}`;

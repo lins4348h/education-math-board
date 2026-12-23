@@ -9,7 +9,7 @@
   const pack = {
     id: 'geo-sum', grade: '數B 第3冊', title: '等比級數求和', unit: '1-2 等比數列與等比級數',
     pitch: 'Sₙ = a₁(rⁿ − 1) ÷ (r − 1)：分子是 rⁿ（n 次方，不是 n − 1 次方）。',
-    kinds: { used_diff: '公比用相減', n_minus1: '次方寫成 n − 1', sign_mix: '分子分母的寫法混用', pow_mul: '次方算成相乘', pow_sign: '負數次方的正負號錯', no_minus1: '忘了減 1', power_first: '先把首項和公比相乘再次方' },
+    kinds: { ratio_rev: '公比除反了', used_diff: '公比用相減', n_minus1: '次方寫成 n − 1', sign_mix: '分子分母的寫法混用', pow_mul: '次方算成相乘', pow_sign: '負數次方的正負號錯', no_minus1: '忘了減 1', power_first: '先把首項和公比相乘再次方' },
     stepLabels: { ratio: '求公比', pow: '算次方', sum: '代公式', calc: '算出總和' },
     make: makeWith('geo-sum', (rng) => {
       const type = pick(rng, ['seq', 'given']);
@@ -24,9 +24,9 @@
         steps.push(buildStep({
           key: 'ratio', goal: '公比 = 後一項 ÷ 前一項',
           line: [`公比 r = ${num(t[1])} ÷ ${pn(t[0])} =`, { slot: 'r' }],
-          cards: [{ key: 'rr', text: num(r) }, { key: 'rd', text: num(t[1] - t[0]), trap: 'used_diff' }],
+          cards: [{ key: 'rv', text: `${r < 0 ? '−' : ''}[frac:1|${Math.abs(r)}]`, trap: 'ratio_rev' }, { key: 'rr', text: num(r) }, { key: 'rd', text: num(t[1] - t[0]), trap: 'used_diff' }],
           accept: [{ r: 'rr' }],
-          diagnose: [{ when: { r: 'rd' }, kind: 'used_diff', fb: '相減得到的是公差；等比要用「後一項 ÷ 前一項」。' }],
+          diagnose: [{ when: { r: 'rv' }, kind: 'ratio_rev', fb: `除反了：是後一項 ÷ 前一項，${num(t[1])} ÷ ${pn(t[0])}。` }, { when: { r: 'rd' }, kind: 'used_diff', fb: '相減得到的是公差；等比要用「後一項 ÷ 前一項」。' }],
           hints: ['用第 2 項除以第 1 項。', `${num(t[1])} ÷ ${pn(t[0])}。`, `r = ${num(r)}。`],
         }, rng));
       } else story = `等比數列的首項 a₁ = ${num(a1)}、公比 r = ${num(r)}，求前 ${n} 項的和 S${SUB(n)}。`;
@@ -36,9 +36,9 @@
       steps.push(buildStep({
         key: 'pow', goal: `先算公比的 ${n} 次方（n 是項數）`,
         line: [`${pn(r)}^${n} =`, { slot: 'p' }],
-        cards: [{ key: 'pp', text: num(R) }, { key: 'pm', text: num(r * n), trap: 'pow_mul' }, r < 0 && { key: 'ps', text: num(-R), trap: 'pow_sign' }],
+        cards: [r > 0 && r ** (n - 1) !== r * n && { key: 'p1', text: num(r ** (n - 1)), trap: 'n_minus1' }, { key: 'pp', text: num(R) }, { key: 'pm', text: num(r * n), trap: 'pow_mul' }, r < 0 && { key: 'ps', text: num(-R), trap: 'pow_sign' }],
         accept: [{ p: 'pp' }],
-        diagnose: [
+        diagnose: [{ when: { p: 'p1' }, kind: 'n_minus1', fb: `這是 ${r}^${n - 1}，要再乘一次 ${r}。` }, 
           { when: { p: 'pm' }, kind: 'pow_mul', fb: `${n} 次方是 ${n} 個 ${pn(r)} 相乘，不是乘以 ${n}。` },
           { when: { p: 'ps' }, kind: 'pow_sign', fb: `${n} 個負數相乘，${n} 是${n % 2 ? '奇數，結果是負的' : '偶數，結果是正的'}。` },
         ],

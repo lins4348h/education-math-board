@@ -9,7 +9,7 @@
   const pack = {
     id: 'ineq', grade: '七下', title: '解一元一次不等式', unit: '一元一次不等式',
     pitch: '跟解方程式一樣移項、合併；最後兩邊同除以負數時，不等號要變向。',
-    kinds: {
+    kinds: { op_confuse: '移項時把加減變成除法',
       sign_not_flipped: '移項沒有變號', combine_error: '合併同類項算錯',
       no_flip: '除以負數，不等號沒有變向', wrong_flip: '除以正數，不等號卻變向',
       no_divide: '沒有除以 x 的係數', sign_error: '答案正負號錯',
@@ -49,12 +49,12 @@
         : buildStep({
           key: 'move', goal: '移項：常數移到右邊，移過去要變號（不等號不變）',
           line: [term(a, 'x'), o, num(d), { slot: 'n' }],
-          cards: [
+          cards: [d / b !== d - b && { key: 'pd', text: `÷ ${pn(b)}`, trap: 'op_confuse' }, 
             { key: 'mn', text: sg(-b) },
             { key: 'pk', text: sg(b), trap: 'sign_not_flipped' },
           ],
           accept: [{ n: 'mn' }],
-          diagnose: [{ when: { n: 'pk' }, kind: 'sign_not_flipped', fb: `左邊的 ${sg(b)} 移到右邊要變號，變成 ${sg(-b)}。` }],
+          diagnose: [{ when: { n: 'pd' }, kind: 'op_confuse', fb: `${sg(b)} 是加減，移過去是變號成 ${sg(-b)}，不是變成除法。` }, { when: { n: 'pk' }, kind: 'sign_not_flipped', fb: `左邊的 ${sg(b)} 移到右邊要變號，變成 ${sg(-b)}。` }],
           hints: ['把常數移到右邊。', '移過去要變號；不等號方向不變。', `放 ${sg(-b)}。`],
         }, rng);
 

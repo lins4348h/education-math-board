@@ -9,7 +9,7 @@
   const pack = {
     id: 'prob', grade: '數B 第4冊', title: '古典機率、餘事件', unit: '2-2 機率',
     pitch: 'P(A) = n(A) ÷ n(S)；兩顆骰子 (1, 2) 和 (2, 1) 不一樣；「至少一次」先算「一次都沒有」再用 1 去減。',
-    kinds: { add_ss: '樣本空間用加的', order: '把 (1, 2) 和 (2, 1) 當成同一種', one_ball: '只算了一顆球', pow_mul: '次方算成相乘', no_comp: '忘了用 1 去減' },
+    kinds: { put_back: '當成取後放回', only_one: '只算到剛好一次', add_half: '該連乘卻用加的', add_ss: '樣本空間用加的', order: '把 (1, 2) 和 (2, 1) 當成同一種', one_ball: '只算了一顆球', pow_mul: '次方算成相乘', no_comp: '忘了用 1 去減' },
     stepLabels: { ss: '樣本空間', cnt: '數有幾種情形', prob: '算機率', none: '一次都沒有', comp: '餘事件' },
     make: makeWith('prob', (rng) => {
       const type = pick(rng, ['dice', 'balls', 'comp']);
@@ -69,9 +69,9 @@
         const s1 = buildStep({
           key: 'ss', goal: `${n} 顆球任取 2 顆，不排順序`,
           line: [`n(S) = C(${n}, 2) =`, { slot: 'v' }],
-          cards: [{ key: 'vv', text: String(C2(n)) }, { key: 'vp', text: String(n * (n - 1)), trap: 'order' }],
+          cards: [{ key: 'vr', text: String(n * n), trap: 'put_back' }, { key: 'vv', text: String(C2(n)) }, { key: 'vp', text: String(n * (n - 1)), trap: 'order' }],
           accept: [{ v: 'vv' }],
-          diagnose: [{ when: { v: 'vp' }, kind: 'order', fb: `一次取 2 顆沒有先後，C(${n}, 2) = [frac:${n} × ${n - 1}|2]。` }],
+          diagnose: [{ when: { v: 'vr' }, kind: 'put_back', fb: `一次取 2 顆，不會取到同一顆兩次：[frac:${n} × ${n - 1}|2]。` }, { when: { v: 'vp' }, kind: 'order', fb: `一次取 2 顆沒有先後，C(${n}, 2) = [frac:${n} × ${n - 1}|2]。` }],
           hints: ['C(n, 2) = [frac:n(n − 1)|2]。', `[frac:${n} × ${n - 1}|2]。`, `= ${C2(n)}。`],
         }, rng);
         const s2 = buildStep({
@@ -95,17 +95,17 @@
       const s1 = buildStep({
         key: 'none', goal: `每次反面的機率 [frac:1|2]，${k} 次都反面`,
         line: [`P(全部反面) = ([frac:1|2])^${k} =`, { slot: 'v' }],
-        cards: [{ key: 'vv', text: `[frac:1|${T}]` }, { key: 'vm', text: `[frac:1|${2 * k}]`, trap: 'pow_mul' }],
+        cards: [{ key: 'va', text: Q(k, 2), trap: 'add_half' }, { key: 'vv', text: `[frac:1|${T}]` }, { key: 'vm', text: `[frac:1|${2 * k}]`, trap: 'pow_mul' }],
         accept: [{ v: 'vv' }],
-        diagnose: [{ when: { v: 'vm' }, kind: 'pow_mul', fb: `${k} 次方是 ${k} 個 [frac:1|2] 相乘，分母是 2^${k} = ${T}。` }],
+        diagnose: [{ when: { v: 'va' }, kind: 'add_half', fb: `要連乘 ${k} 次，不是相加。機率也不會超過 1。` }, { when: { v: 'vm' }, kind: 'pow_mul', fb: `${k} 次方是 ${k} 個 [frac:1|2] 相乘，分母是 2^${k} = ${T}。` }],
         hints: [`${k} 個 [frac:1|2] 相乘。`, `分母 2^${k} = ${T}。`, `[frac:1|${T}]。`],
       }, rng);
       const s2 = buildStep({
         key: 'comp', goal: '「至少一次正面」的相反是「全部反面」',
         line: [`P(至少一次正面) = 1 − [frac:1|${T}] =`, { slot: 'v' }],
-        cards: [{ key: 'vv', text: `[frac:${T - 1}|${T}]` }, { key: 'vn', text: `[frac:1|${T}]`, trap: 'no_comp' }],
+        cards: [{ key: 'v1', text: Q(k, T), trap: 'only_one' }, { key: 'vv', text: `[frac:${T - 1}|${T}]` }, { key: 'vn', text: `[frac:1|${T}]`, trap: 'no_comp' }],
         accept: [{ v: 'vv' }],
-        diagnose: [{ when: { v: 'vn' }, kind: 'no_comp', fb: '這是「全部反面」的機率，還要用 1 去減。' }],
+        diagnose: [{ when: { v: 'v1' }, kind: 'only_one', fb: `這是「剛好一次正面」的機率；至少一次還包含 2 次以上。` }, { when: { v: 'vn' }, kind: 'no_comp', fb: '這是「全部反面」的機率，還要用 1 去減。' }],
         hints: ['P(A) = 1 − P(A 的相反)。', `1 − [frac:1|${T}]。`, `= [frac:${T - 1}|${T}]。`],
       }, rng);
       return { stem: [], story: `擲一枚硬幣 ${k} 次，至少出現一次正面的機率是多少？`, params: { type }, answer: { identity: true }, answerText: `[frac:${T - 1}|${T}]`, steps: [s1, s2] };

@@ -9,7 +9,7 @@
   const pack = {
     id: 'radical', grade: '八上', title: '根式的運算', unit: '平方根（根式的化簡與四則運算）',
     pitch: '把根號裡的平方數開出來，化成最簡根式；同類方根才能合併，分母有根號要有理化。',
-    kinds: {
+    kinds: { swap_io: '根號內外放反', drop_root: '相乘後漏掉根號',
       not_sqrt_out: '平方數沒有開根號就拿到外面', add_radicand: '根號裡的數也相加了', sign_wrong: '相減的正負號錯',
       drop_radical: '根號不見了', add_not_mul: '根號相乘寫成相加', not_fully: '沒有化到最簡',
       sq_wrong: '√a × √a 算成 a²', only_den: '只乘了分母，分子沒乘', cancel_radical: '根號裡的數和分母約掉了',
@@ -70,21 +70,21 @@
         const s1 = buildStep({
           key: 'mul', goal: '根號相乘：根號裡的數相乘',
           line: [`√${a} × √${b} =`, { slot: 'm' }],
-          cards: [{ key: 'mm', text: `√${N}` }, { key: 'ma', text: `√${a + b}`, trap: 'add_not_mul' }],
+          cards: [{ key: 'mr', text: String(N), trap: 'drop_root' }, { key: 'mm', text: `√${N}` }, { key: 'ma', text: `√${a + b}`, trap: 'add_not_mul' }],
           accept: [{ m: 'mm' }],
-          diagnose: [{ when: { m: 'ma' }, kind: 'add_not_mul', fb: `√${a} × √${b} = √(${a} × ${b})，是相乘不是相加。` }],
+          diagnose: [{ when: { m: 'mr' }, kind: 'drop_root', fb: `根號要留著：√${a} × √${b} = √${N}。` }, { when: { m: 'ma' }, kind: 'add_not_mul', fb: `√${a} × √${b} = √(${a} × ${b})，是相乘不是相加。` }],
           hints: ['√a × √b = √(a × b)。', `${a} × ${b} = ?`, `放 √${N}。`],
         }, rng);
         const s2 = buildStep({
           key: 'simp', goal: `化成最簡根式：${N} 裡面最大的平方數是多少？`,
           line: [`√${N} =`, { slot: 'r' }],
-          cards: [
+          cards: [k !== 4 && k !== p && { key: 'ri', text: `${p}√${k}`, trap: 'swap_io' }, 
             { key: 'rr', text: R(k, p) },
             { key: 'rs', text: `${k * k}√${p}`, trap: 'not_sqrt_out' },
             k === 4 && { key: 'rf', text: `2√${4 * p}`, trap: 'not_fully' },
           ],
           accept: [{ r: 'rr' }],
-          diagnose: [
+          diagnose: [{ when: { r: 'ri' }, kind: 'swap_io', fb: `√${k * k} = ${k} 拿到外面，${p} 不是平方數，留在根號裡。` }, 
             { when: { r: 'rs' }, kind: 'not_sqrt_out', fb: `${N} = ${k * k} × ${p}，√${k * k} = ${k}：拿到外面的是 ${k}。` },
             { when: { r: 'rf' }, kind: 'not_fully', fb: `√${4 * p} 裡面還有平方數 4，要再拿出來：最大的平方數是 ${k * k}。` },
           ],
@@ -112,9 +112,9 @@
       const s2 = buildStep({
         key: 'reduce', goal: `約分：${a} 和 ${p} 約分，根號裡的 ${p} 不能約`,
         line: [{ frac: [[`${a}√${p}`], [String(p)]] }, '=', { slot: 'r' }],
-        cards: [{ key: 'rr', text: R(m, p) }, { key: 'rc', text: String(m), trap: 'cancel_radical' }],
+        cards: [{ key: 'ra', text: String(a), trap: 'cancel_radical' }, { key: 'rr', text: R(m, p) }, { key: 'rc', text: String(m), trap: 'cancel_radical' }],
         accept: [{ r: 'rr' }],
-        diagnose: [{ when: { r: 'rc' }, kind: 'cancel_radical', fb: `能約分的是根號外面的 ${a}：${a} ÷ ${p} = ${m}；√${p} 要留著。` }],
+        diagnose: [{ when: { r: 'ra' }, kind: 'cancel_radical', fb: `√${p} 和 ${p} 不一樣大，不能直接約掉。約的是外面的 ${a} 和 ${p}。` }, { when: { r: 'rc' }, kind: 'cancel_radical', fb: `能約分的是根號外面的 ${a}：${a} ÷ ${p} = ${m}；√${p} 要留著。` }],
         hints: ['根號外面的數才能和分母約分。', `${a} ÷ ${p} = ${m}。`, `答案是 ${R(m, p)}。`],
       }, rng);
       return { stem: [`[frac:${a}|√${p}]`], task: '分母有理化', params: { type, a, p }, answer: { identity: true }, answerText: R(m, p), steps: [s1, s2] };

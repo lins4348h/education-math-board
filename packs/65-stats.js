@@ -11,7 +11,7 @@
   const pack = {
     id: 'stats', grade: '數B 第4冊', title: '平均數、中位數、標準差', unit: '3-3 數據分析',
     pitch: '中位數要先排序；標準差 = √(離差平方的平均)；y = ax + b 時，平均數變成 a·x̄ + b，標準差只乘 |a|。',
-    kinds: {
+    kinds: { mid_off: '中間的位置數錯',
       count_n: '個數算錯', no_sort: '沒有先排序', even_one: '偶數個只取了一個', no_square: '離差沒有平方',
       n_minus1: '除以 n − 1', no_root: '忘了開根號', mean_no_b: '平均數忘了加 b', sd_shift: '標準差也加了 b', sd_abs: '標準差變成負的',
     },
@@ -45,9 +45,9 @@
         const s1 = buildStep({
           key: 'sort', goal: '中位數要先由小排到大',
           line: [{ slot: 's' }],
-          cards: [{ key: 'ss', text: ys.join(' < ') }, { key: 'sx', text: xs.join(' < '), trap: 'no_sort' }],
+          cards: [(() => { const zs = [...ys], m = Math.floor(n / 2); [zs[m - 1], zs[m]] = [zs[m], zs[m - 1]]; return zs.join() !== xs.join() && { key: 'sz', text: zs.join(' < '), trap: 'no_sort' }; })(), { key: 'ss', text: ys.join(' < ') }, { key: 'sx', text: xs.join(' < '), trap: 'no_sort' }],
           accept: [{ s: 'ss' }],
-          diagnose: [{ when: { s: 'sx' }, kind: 'no_sort', fb: '這是原來的順序，還沒有排。' }],
+          diagnose: [{ when: { s: 'sz' }, kind: 'no_sort', fb: '中間有兩個數的順序反了，再檢查一次。' }, { when: { s: 'sx' }, kind: 'no_sort', fb: '這是原來的順序，還沒有排。' }],
           hints: ['先找最小的。', `最小是 ${ys[0]}，最大是 ${ys[n - 1]}。`, ys.join(' < ') + '。'],
         }, rng);
         let s2;
@@ -57,9 +57,9 @@
           s2 = buildStep({
             key: 'mid', goal: `${n} 個數，中間是第 ${(n + 1) / 2} 個`,
             line: ['中位數 =', { slot: 'v' }],
-            cards: [{ key: 'vv', text: String(md) }, { key: 'vx', text: String(ox), trap: 'no_sort' }],
+            cards: [ys[(n - 3) / 2] !== ox && { key: 'vp', text: String(ys[(n - 3) / 2]), trap: 'mid_off' }, { key: 'vv', text: String(md) }, { key: 'vx', text: String(ox), trap: 'no_sort' }],
             accept: [{ v: 'vv' }],
-            diagnose: [{ when: { v: 'vx' }, kind: 'no_sort', fb: '要在排好的資料裡找中間那一個。' }],
+            diagnose: [{ when: { v: 'vp' }, kind: 'mid_off', fb: `這是第 ${(n - 1) / 2} 個；${n} 個數，中間是第 ${(n + 1) / 2} 個。` }, { when: { v: 'vx' }, kind: 'no_sort', fb: '要在排好的資料裡找中間那一個。' }],
             hints: [`奇數個，取正中間第 ${(n + 1) / 2} 個。`, `排好後第 ${(n + 1) / 2} 個。`, `中位數 = ${md}。`],
           }, rng);
         } else {

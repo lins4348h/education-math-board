@@ -9,7 +9,7 @@
   const pack = {
     id: 'exp-eq', grade: '數B 第3冊', title: '指數方程式', unit: '4-2 指數函數及其圖形',
     pitch: '兩邊化成同一個底數，指數就相等；底數是倒數時，倒數等於負一次方。',
-    kinds: {
+    kinds: { no_div: '忘了除以係數',
       div: '把 N 除以底數當成次方', add_exp: '次方的次方用加的', eq_N: '指數直接等於右邊的數',
       recip_sign: '倒數沒變號', move_sign: '移項沒變號',
     },
@@ -52,9 +52,9 @@
         steps.push(buildStep({
           key: 'base', goal: `[frac:1|${t}] = ${t}^−1：底數換成 ${t}，指數要乘上 −1`,
           line: [{ slot: 'L' }, `= ${t}^${j}`],
-          cards: [{ key: 'LL', text: `${t}^${P(lhsE)}` }, { key: 'Ls', text: `${t}^${P(E)}`, trap: 'recip_sign' }],
+          cards: [c !== 0 && { key: 'Lf', text: `${t}^${P(lin([[a, 'x'], [-c, '']]))}`, trap: 'recip_sign' }, { key: 'LL', text: `${t}^${P(lhsE)}` }, { key: 'Ls', text: `${t}^${P(E)}`, trap: 'recip_sign' }],
           accept: [{ L: 'LL' }],
-          diagnose: [{ when: { L: 'Ls' }, kind: 'recip_sign', fb: `[frac:1|${t}] 是 ${t}^−1，指數要乘上 −1，每一項都變號。` }],
+          diagnose: [{ when: { L: 'Lf' }, kind: 'recip_sign', fb: '指數乘上 −1，每一項都要變號，不是只有第一項。' }, { when: { L: 'Ls' }, kind: 'recip_sign', fb: `[frac:1|${t}] 是 ${t}^−1，指數要乘上 −1，每一項都變號。` }],
           hints: [`[frac:1|${t}] = ${t}^−1。`, `指數變成 −1 × ${P(E)}。`, `${t}^${P(lhsE)}。`],
         }, rng));
       }
@@ -77,9 +77,9 @@
       steps.push(buildStep({
         key: 'solve', goal: '解一元一次方程式',
         line: ['x =', { slot: 'x' }],
-        cards: [{ key: 'xx', text: Q(j - c, a) }, wrong !== x && { key: 'xw', text: Q(j + c, a), trap: 'move_sign' }],
+        cards: [a !== 1 && j - c !== 0 && (j + c) / a !== j - c && { key: 'xd', text: num(j - c), trap: 'no_div' }, { key: 'xx', text: Q(j - c, a) }, wrong !== x && { key: 'xw', text: Q(j + c, a), trap: 'move_sign' }],
         accept: [{ x: 'xx' }],
-        diagnose: [{ when: { x: 'xw' }, kind: 'move_sign', fb: `${num(c)} 移到右邊要變號：${term(a, 'x')} = ${j} ${c > 0 ? '−' : '+'} ${Math.abs(c)}。` }],
+        diagnose: [{ when: { x: 'xd' }, kind: 'no_div', fb: `${term(a, 'x')} = ${num(j - c)}，還要除以 ${num(a)}。` }, { when: { x: 'xw' }, kind: 'move_sign', fb: `${num(c)} 移到右邊要變號：${term(a, 'x')} = ${j} ${c > 0 ? '−' : '+'} ${Math.abs(c)}。` }],
         hints: ['常數移到右邊（變號），再除以 x 的係數。', `${term(a, 'x')} = ${num(j - c)}。`, `x = ${Q(j - c, a)}。`],
       }, rng));
       if (!c || steps.some((s) => !s) || steps[2].cards.length < 2) return null;

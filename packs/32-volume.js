@@ -8,7 +8,7 @@
   const pack = {
     id: 'volume', grade: '九下', title: '表面積與體積', unit: '立體圖形（柱體與錐體）',
     pitch: '柱體體積 = 底面積 × 高；錐體體積 = 底面積 × 高 × 1/3；圓柱表面積 = 兩個底面積 + 側面積（底面周長 × 高）。',
-    kinds: {
+    kinds: { pi_sq: '相加時把 π 寫成 π²', half_third: '錐體體積乘成 1/2',
       use_diameter: '直徑當成半徑', circ_area: '底面積用了周長（2πr）', no_third: '錐體忘了乘 1/3', half_not_third: '1/3 寫成 1/2',
       perimeter_area: '正方形面積用了周長', one_base: '只算了一個底面', side_wrong: '側面積的底面周長算錯', drop_pi: 'π 不見了',
     },
@@ -33,9 +33,9 @@
         steps.push(buildStep({
           key: 'vol', goal: '錐體體積 = 底面積 × 高 × 1/3',
           line: [`體積 = ${B} × ${h} × [frac:1|3] =`, { slot: 'v' }],
-          cards: [{ key: 'vv', text: String(V) }, { key: 'vn', text: String(B * h), trap: 'no_third' }],
+          cards: [B * h % 2 === 0 && { key: 'vh', text: String((B * h) / 2), trap: 'half_third' }, { key: 'vv', text: String(V) }, { key: 'vn', text: String(B * h), trap: 'no_third' }],
           accept: [{ v: 'vv' }],
-          diagnose: [{ when: { v: 'vn' }, kind: 'no_third', fb: `${B * h} 是同底同高的柱體體積，錐體還要乘 1/3。` }],
+          diagnose: [{ when: { v: 'vh' }, kind: 'half_third', fb: '乘 1/2 是三角形的面積；錐體的體積是乘 1/3。' }, { when: { v: 'vn' }, kind: 'no_third', fb: `${B * h} 是同底同高的柱體體積，錐體還要乘 1/3。` }],
           hints: [`${B} × ${h} = ${B * h}。`, '再乘 1/3（除以 3）。', `體積是 ${V}。`],
         }, rng));
         return { stem: [], story: `一個正四角錐，底面是邊長 ${a} 公分的正方形，高 ${h} 公分。求它的體積。`, params: { type, a, h }, answer: { identity: true }, answerText: `${V} 立方公分`, steps };
@@ -47,9 +47,9 @@
         steps.push(buildStep({
           key: 'radius', goal: '公式裡用的是半徑：半徑 = 直徑 ÷ 2',
           line: [`半徑 = ${2 * r} ÷ 2 =`, { slot: 'r' }],
-          cards: [{ key: 'rr', text: String(r) }, { key: 'rd', text: String(2 * r), trap: 'use_diameter' }],
+          cards: [{ key: 'r4', text: String(4 * r), trap: 'use_diameter' }, { key: 'rr', text: String(r) }, { key: 'rd', text: String(2 * r), trap: 'use_diameter' }],
           accept: [{ r: 'rr' }],
-          diagnose: [{ when: { r: 'rd' }, kind: 'use_diameter', fb: `題目給的是直徑，半徑是它的一半：${2 * r} ÷ 2 = ${r}。` }],
+          diagnose: [{ when: { r: 'r4' }, kind: 'use_diameter', fb: `半徑是直徑的一半，要除以 2，不是乘 2。` }, { when: { r: 'rd' }, kind: 'use_diameter', fb: `題目給的是直徑，半徑是它的一半：${2 * r} ÷ 2 = ${r}。` }],
           hints: ['題目給的是直徑還是半徑？', '半徑是直徑的一半。', `半徑是 ${r}。`],
         }, rng));
       }
@@ -81,9 +81,9 @@
         steps.push(buildStep({
           key: 'total', goal: '表面積 = 兩個底面積 + 側面積',
           line: [`表面積 = ${P(S2)} + ${P(Sd)} =`, { slot: 't' }],
-          cards: [{ key: 'tt', text: P(S2 + Sd) }, { key: 'tp', text: String(S2 + Sd), trap: 'drop_pi' }],
+          cards: [{ key: 't2', text: `${S2 + Sd}π²`, trap: 'pi_sq' }, { key: 'tt', text: P(S2 + Sd) }, { key: 'tp', text: String(S2 + Sd), trap: 'drop_pi' }],
           accept: [{ t: 'tt' }],
-          diagnose: [{ when: { t: 'tp' }, kind: 'drop_pi', fb: `${P(S2)} + ${P(Sd)} 像 ${S2}x + ${Sd}x 一樣，π 要留著。` }],
+          diagnose: [{ when: { t: 't2' }, kind: 'pi_sq', fb: `像 ${S2}x + ${Sd}x = ${S2 + Sd}x 一樣，相加時 π 不會變成 π²。` }, { when: { t: 'tp' }, kind: 'drop_pi', fb: `${P(S2)} + ${P(Sd)} 像 ${S2}x + ${Sd}x 一樣，π 要留著。` }],
           hints: ['兩個都有 π，可以合併。', `${S2} + ${Sd} = ${S2 + Sd}。`, `是 ${P(S2 + Sd)}。`],
         }, rng));
         return { stem: [], story: `一個圓柱，${size}、高 ${h} 公分。求它的表面積（用 π 表示）。`, params: { type, r, h, useD }, answer: { identity: true }, answerText: `${P(S2 + Sd)} 平方公分`, steps };
@@ -94,9 +94,9 @@
       steps.push(buildStep({
         key: 'base', goal: '底面是圓：底面積 = π × 半徑²',
         line: [`底面積 = π × ${r}² =`, { slot: 'b' }],
-        cards: [{ key: 'bb', text: P(R2) }, { key: 'bc', text: P(2 * r), trap: 'circ_area' }, (useD ? { key: 'bd', text: P(4 * R2), trap: 'use_diameter' } : false)],
+        cards: [!useD && { key: 'bp', text: String(R2), trap: 'drop_pi' }, { key: 'bb', text: P(R2) }, { key: 'bc', text: P(2 * r), trap: 'circ_area' }, (useD ? { key: 'bd', text: P(4 * R2), trap: 'use_diameter' } : false)],
         accept: [{ b: 'bb' }],
-        diagnose: [
+        diagnose: [{ when: { b: 'bp' }, kind: 'drop_pi', fb: '答案用 π 表示，π 要留著。' }, 
           { when: { b: 'bc' }, kind: 'circ_area', fb: `2πr = ${P(2 * r)} 是圓周長。圓面積是 π × ${r}² = ${P(R2)}。` },
           { when: { b: 'bd' }, kind: 'use_diameter', fb: `要用半徑 ${r}，不是直徑 ${2 * r}。` },
         ],
@@ -107,13 +107,13 @@
       steps.push(buildStep({
         key: 'vol', goal: cone ? '錐體體積 = 底面積 × 高 × 1/3' : '柱體體積 = 底面積 × 高',
         line: [`體積 = ${P(R2)} × ${h}${cone ? ' × [frac:1|3]' : ''} =`, { slot: 'v' }],
-        cards: [
+        cards: [!cone && r !== 2 && { key: 'vc', text: P(2 * r * h), trap: 'circ_area' }, 
           { key: 'vv', text: P(V) },
           cone ? { key: 'vn', text: P(R2 * h), trap: 'no_third' } : { key: 'vp', text: String(V), trap: 'drop_pi' },
           cone && { key: 'vp', text: String(V), trap: 'drop_pi' },
         ],
         accept: [{ v: 'vv' }],
-        diagnose: [
+        diagnose: [{ when: { v: 'vc' }, kind: 'circ_area', fb: `要用底面「積」${P(R2)} 去乘高，不是底面周長 ${P(2 * r)}。` }, 
           { when: { v: 'vn' }, kind: 'no_third', fb: `${P(R2 * h)} 是同底同高的圓柱體積，圓錐還要乘 1/3。` },
           { when: { v: 'vp' }, kind: 'drop_pi', fb: '答案用 π 表示，π 要留著。' },
         ],

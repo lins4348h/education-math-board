@@ -15,7 +15,7 @@
   const pack = {
     id: 'polygon-angle', grade: '八下', title: '內角與外角', unit: '三角形與多邊形（內角與外角）',
     pitch: 'n 邊形內角和 = (n − 2) × 180°，外角和 = 360°；三角形的一個外角 = 兩個不相鄰內角的和。',
-    kinds: {
+    kinds: { ext_same: '把外角當成和內角一樣大', div_tri: '除成三角形的個數',
       n_not_minus2: '內角和用 n × 180°', ext_confuse: '內角、外角搞混', ext_sum: '外角和當成 180°',
       ext_adjacent: '加了相鄰的內角', ext_vs_int: '外角當成內角',
     },
@@ -41,9 +41,9 @@
         const s2 = buildStep({
           key: 'each', goal: `正 ${n} 邊形的 ${n} 個內角都一樣大`,
           line: [`每個內角 = ${S}° ÷ ${n} =`, { slot: 'v' }],
-          cards: [{ key: 'vv', text: `${S / n}°` }, { key: 've', text: `${360 / n}°`, trap: 'ext_confuse' }],
+          cards: [{ key: 'vt', text: '180°', trap: 'div_tri' }, { key: 'vv', text: `${S / n}°` }, { key: 've', text: `${360 / n}°`, trap: 'ext_confuse' }],
           accept: [{ v: 'vv' }],
-          diagnose: [{ when: { v: 've' }, kind: 'ext_confuse', fb: `${360 / n}° 是每個外角（360° ÷ ${n}）。內角是 ${S}° ÷ ${n}。` }],
+          diagnose: [{ when: { v: 'vt' }, kind: 'div_tri', fb: `要平分給 ${n} 個內角，是除以 ${n}，不是除以 ${n - 2} 個三角形。` }, { when: { v: 've' }, kind: 'ext_confuse', fb: `${360 / n}° 是每個外角（360° ÷ ${n}）。內角是 ${S}° ÷ ${n}。` }],
           hints: [`${n} 個內角一樣大。`, `內角和 ÷ ${n}。`, `${S}° ÷ ${n} = ${S / n}°。`],
         }, rng);
         return { stem: [], story: `正 ${n} 邊形的每一個內角是幾度？`, params: { type, n }, answer: { identity: true }, answerText: `每個內角 ${S / n}°`, steps: [s1, s2] };
@@ -53,9 +53,9 @@
         const s1 = buildStep({
           key: 'ext', goal: '內角和外角相鄰，加起來是 180°',
           line: [`每個外角 = 180° − ${I}° =`, { slot: 'v' }],
-          cards: [{ key: 'vv', text: `${Ex}°` }, { key: 'vw', text: `${360 - I}°`, trap: 'ext_sum' }],
+          cards: [{ key: 'vi', text: `${I}°`, trap: 'ext_same' }, { key: 'vv', text: `${Ex}°` }, { key: 'vw', text: `${360 - I}°`, trap: 'ext_sum' }],
           accept: [{ v: 'vv' }],
-          diagnose: [{ when: { v: 'vw' }, kind: 'ext_sum', fb: '一個內角和它的外角合起來是平角 180°，不是 360°。' }],
+          diagnose: [{ when: { v: 'vi' }, kind: 'ext_same', fb: `${I}° 是內角；外角是它旁邊的角，180° − ${I}°。` }, { when: { v: 'vw' }, kind: 'ext_sum', fb: '一個內角和它的外角合起來是平角 180°，不是 360°。' }],
           hints: ['內角 + 外角 = 180°。', `180° − ${I}°。`, `每個外角 ${Ex}°。`],
         }, rng);
         const s2 = buildStep({

@@ -49,12 +49,12 @@
         const s2 = buildStep({
           key: 'val', goal: '先各自平方再相加，最後開根號',
           line: [`AB = √(${pn(dx)}² + ${pn(dy)}²) = √`, { slot: 's' }, ...(twoSlots ? ['=', { slot: 'r' }] : [])],
-          cards: [
+          cards: [!twoSlots && Math.abs(dx) + Math.abs(dy) !== s && Math.abs(dx) + Math.abs(dy) !== sq && { key: 'sa', text: String(Math.abs(dx) + Math.abs(dy)), trap: 'split_root' }, 
             { key: 'ss', text: String(s) }, sq !== s && { key: 'sq', text: String(sq), trap: 'sq_sum' },
             twoSlots && { key: 'rr', text: r }, twoSlots && { key: 'rs', text: String(Math.abs(dx) + Math.abs(dy)), trap: 'split_root' },
           ],
           accept: [twoSlots ? { s: 'ss', r: 'rr' } : { s: 'ss' }],
-          diagnose: [
+          diagnose: [{ when: { s: 'sa' }, kind: 'split_root', fb: `要先各自平方再相加：${pn(dx)}² + ${pn(dy)}² = ${s}。` }, 
             { when: { s: 'sq' }, kind: 'sq_sum', fb: `是 ${pn(dx)}² + ${pn(dy)}²，各自平方再相加，不是先加再平方。` },
             { when: { r: 'rs' }, kind: 'split_root', fb: `√(a² + b²) 不等於 a + b：先算出 ${s}，再開根號。` },
           ],

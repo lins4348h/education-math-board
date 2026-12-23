@@ -43,7 +43,7 @@
       const perp = type === 'perp', m2 = perp ? -dx / dy : m1;
       const cards = perp
         ? [{ key: 'ok', text: Q(-dx, dy) }, { key: 'ro', text: Q(dx, dy), trap: 'recip_only' }, { key: 'no', text: Q(-dy, dx), trap: 'neg_only' }, { key: 'pp', text: m, trap: 'par_perp' }]
-        : [{ key: 'ok', text: m }, { key: 'pp', text: Q(-dx, dy), trap: 'par_perp' }];
+        : [{ key: 'ok', text: m }, { key: 'pp', text: Q(-dx, dy), trap: 'par_perp' }, Math.abs(dx) !== Math.abs(dy) && { key: 'no', text: Q(-dy, dx), trap: 'neg_only' }];
       const s2 = buildStep({
         key: 'rel', goal: perp ? '垂直：m₁ × m₂ = −1，m₂ 是 m₁ 的負倒數' : '平行：斜率相等',
         line: perp ? ['m₁ × m₂ = −1，m₂ =', { slot: 's' }] : ['m₂ = m₁ =', { slot: 's' }],
@@ -52,7 +52,7 @@
         diagnose: [
           { when: { s: 'pp' }, kind: 'par_perp', fb: perp ? '垂直不是斜率相等；斜率相乘要等於 −1。' : '平行的兩條線斜率相等；負倒數是垂直。' },
           { when: { s: 'ro' }, kind: 'recip_only', fb: '倒數之後還要變號：相乘才會是 −1。' },
-          { when: { s: 'no' }, kind: 'neg_only', fb: '變號之後還要取倒數：相乘才會是 −1。' },
+          { when: { s: 'no' }, kind: 'neg_only', fb: !perp ? '平行的兩條線斜率一樣，不用變號。' : '變號之後還要取倒數：相乘才會是 −1。' },
         ],
         hints: [perp ? '垂直：斜率相乘 = −1。' : '平行：斜率相同。', perp ? `m₂ = −1 ÷ (${m})。` : `m₂ = ${m}。`, `m₂ = ${perp ? Q(-dx, dy) : m}。`],
       }, rng);

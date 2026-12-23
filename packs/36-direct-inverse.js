@@ -8,7 +8,7 @@
   const pack = {
     id: 'direct-inverse', grade: '七下', title: '正比與反比', unit: '比例（正比與反比）',
     pitch: '正比：y = kx，y 和 x 的比值固定；反比：xy = k，也就是 y = k/x，乘積固定。',
-    kinds: { type_confuse: '正比、反比的式子搞混', k_inverted: 'k 算成倒數（x ÷ y）' },
+    kinds: { add_confuse: '把相加、相減固定當成正反比', type_confuse: '正比、反比的式子搞混', k_inverted: 'k 算成倒數（x ÷ y）' },
     stepLabels: { form: '寫出關係式', k: '求 k', value: '求 y' },
     make: makeWith('direct-inverse', (rng) => {
       const direct = rng() < 0.5;
@@ -24,12 +24,12 @@
       const s1 = buildStep({
         key: 'form', goal: direct ? '成正比：y 是 x 的固定倍數' : '成反比：x 和 y 的乘積固定',
         line: [`y 和 x 成${direct ? '正比' : '反比'}，所以 y =`, { slot: 'f' }],
-        cards: [
+        cards: [{ key: 'ka', text: direct ? 'x + k' : 'k − x', trap: 'add_confuse' }, 
           { key: 'kx', text: 'kx', trap: direct ? undefined : 'type_confuse' },
           { key: 'kf', text: '[frac:k|x]', trap: direct ? 'type_confuse' : undefined },
         ],
         accept: [{ f: direct ? 'kx' : 'kf' }],
-        diagnose: [
+        diagnose: [{ when: { f: 'ka' }, kind: 'add_confuse', fb: direct ? '正比是「倍數」固定，不是「相差」固定：y = kx。' : '反比是「相乘」固定，不是「相加」固定：y = k/x。' }, 
           direct ? { when: { f: 'kf' }, kind: 'type_confuse', fb: 'y = k/x 是反比（乘積固定）。正比是 y = kx。' }
             : { when: { f: 'kx' }, kind: 'type_confuse', fb: 'y = kx 是正比（比值固定）。反比是 xy = k，也就是 y = k/x。' },
         ],
@@ -40,9 +40,10 @@
         line: [direct ? `${y1} = k × ${x1}，k =` : `${y1} = [frac:k|${x1}]，k =`, { slot: 'k' }],
         cards: direct
           ? [{ key: 'kk', text: String(k) }, { key: 'ki', text: FT(x1, y1), trap: 'k_inverted' }, { key: 'kt', text: String(x1 * y1), trap: 'type_confuse' }]
-          : [{ key: 'kk', text: String(k) }, { key: 'kt', text: FT(y1, x1), trap: 'type_confuse' }],
+          : [{ key: 'kk', text: String(k) }, x1 + y1 !== k && { key: 'ks', text: String(x1 + y1), trap: 'add_confuse' }, { key: 'kt', text: FT(y1, x1), trap: 'type_confuse' }],
         accept: [{ k: 'kk' }],
         diagnose: [
+          { when: { k: 'ks' }, kind: 'add_confuse', fb: `反比是相乘固定：k = ${x1} × ${y1}，不是相加。` },
           { when: { k: 'ki' }, kind: 'k_inverted', fb: `k = y ÷ x = ${y1} ÷ ${x1}，不是 x ÷ y。` },
           { when: { k: 'kt' }, kind: 'type_confuse', fb: direct ? `正比要用除的：k = ${y1} ÷ ${x1}。` : `反比要用乘的：k = ${x1} × ${y1}。` },
         ],

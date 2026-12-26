@@ -38,7 +38,7 @@
         ],
         accept: [{ p: 'pp', q: 'qq' }],
         diagnose: [
-          { when: { p: 'px' }, kind: 'x_times_x', fb: `${ax} × ${T1(c)} = ${T2(ac)}：x × x = x²。` },
+          { when: { p: 'px' }, kind: 'x_times_x', fb: ac === 1 && a === 1 ? 'x × x 是 x²，不是 x。' : `${ax} × ${T1(c)} = ${T2(ac)}，x 也要相乘變成 x²。` },
           { when: { q: 'qw' }, kind: 'dist_sign', fb: `${ax} × ${pn(d)} 要連同正負號算，等於 ${T1(ad)}。` },
         ],
         hints: [`把 ${ax} 乘進 (${F2}) 的每一項。`, `${ax} × ${T1(c)} 和 ${ax} × ${pn(d)}。`, `第一格是 ${T2(ac)}。`],

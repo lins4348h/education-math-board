@@ -13,7 +13,7 @@
       div: '把 N 除以底數當成次方', add_exp: '次方的次方用加的', eq_N: '指數直接等於右邊的數',
       recip_sign: '倒數沒變號', move_sign: '移項沒變號',
     },
-    stepLabels: { base: '化成同底數', expo: '指數相等', solve: '解出 x' },
+    stepLabels: { base: '化成同底數', solve: '指數相等，解出 x' },
     make: makeWith('exp-eq', (rng) => {
       const type = pick(rng, ['same', 'same', 'recip']);
       const t = pick(rng, [2, 3, 5]), p = pick(rng, [1, 1, 2, 3]), q = nz(rng, -4, 4);
@@ -29,7 +29,7 @@
         const wrongAdd = lin([[p, 'x'], [q + m, '']]);
         if (m > 1 && p * (j - c) / a + q + m === j) return null; // 誘答（指數用加的）剛好也對答案成立，換一題
         steps.push(buildStep({
-          key: 'base', goal: m === 1 ? `${N} 寫成 ${t} 的次方` : `${B} = ${t}^${m}、${N} 寫成 ${t} 的次方；次方的次方，指數相乘`,
+          key: 'base', goal: `兩邊都寫成 ${t} 的次方${m === 1 ? '' : '；次方的次方，指數相乘'}`,
           line: [{ slot: 'L' }, '=', { slot: 'R' }],
           cards: [
             { key: 'LL', text: `${t}^${P(lhsE)}` }, m > 1 && { key: 'La', text: `${t}^${P(wrongAdd)}`, trap: 'add_exp' },
@@ -59,30 +59,27 @@
         }, rng));
       }
       const x = (j - c) / a;
+      const rhs = stem.split('= ')[1], one = a === 1, Nc = Number(rhs) - c;
+      if (!one && j === c) return null; // 移項後是 0，不用再除
       steps.push(buildStep({
-        key: 'expo', goal: '底數相同，指數相等',
-        line: [{ slot: 'u' }, '=', { slot: 'v' }],
+        key: 'solve', goal: `底數相同，指數就相等；移項${one ? '' : '，再除以 x 的係數'}`,
+        line: [`${lhsE} = ${j}`, { br: 1 }, ...(one ? [] : [`${term(a, 'x')} =`, { slot: 'm' }, '，']), 'x =', { slot: 'x' }],
         cards: [
-          { key: 'uu', text: lhsE }, { key: 'vv', text: String(j) },
-          { key: 'vN', text: stem.split('= ')[1], trap: 'eq_N' },
+          !one && { key: 'mm', text: num(j - c) }, !one && { key: 'mw', text: num(j + c), trap: 'move_sign' },
+          { key: 'xx', text: Q(j - c, a) }, { key: 'xw', text: Q(j + c, a), trap: 'move_sign' },
+          one && Nc !== j + c && { key: 'xN', text: num(Nc), trap: 'eq_N' }, !one && { key: 'mN', text: num(Nc), trap: 'eq_N' },
         ],
-        accept: [{ u: 'uu', v: 'vv' }, { u: 'vv', v: 'uu' }],
+        accept: [one ? { x: 'xx' } : { m: 'mm', x: 'xx' }],
         diagnose: [
-          { when: { v: 'vN' }, kind: 'eq_N', fb: `要先把 ${stem.split('= ')[1]} 寫成 ${t}^${j}，比的是指數。` },
-          { when: { u: 'vN' }, kind: 'eq_N', fb: `要先把 ${stem.split('= ')[1]} 寫成 ${t}^${j}，比的是指數。` },
+          { when: { m: 'mw' }, kind: 'move_sign', fb: `${num(c)} 移到右邊要變號：${j} ${c > 0 ? '−' : '+'} ${Math.abs(c)} = ${num(j - c)}。` },
+          { when: { m: 'mN' }, kind: 'eq_N', fb: `比的是指數：右邊要用 ${t}^${j} 的指數 ${j}，不是 ${rhs}。` },
+          { when: { x: 'xN' }, kind: 'eq_N', fb: `比的是指數：右邊要用 ${t}^${j} 的指數 ${j}，不是 ${rhs}。` },
+          { when: { x: 'mm' }, kind: 'no_div', fb: `${term(a, 'x')} = ${num(j - c)}，還要除以 ${num(a)}。` },
+          { when: { x: 'xw' }, kind: 'move_sign', fb: `${num(c)} 移到右邊要變號：${j} ${c > 0 ? '−' : '+'} ${Math.abs(c)} = ${num(j - c)}。` },
         ],
-        hints: ['底數一樣，指數就要一樣。', `左邊的指數是 ${lhsE}。`, `${lhsE} = ${j}。`],
+        hints: [`把 ${num(c)} 移到右邊，要變號。`, `右邊是 ${j} ${c > 0 ? '−' : '+'} ${Math.abs(c)} = ${num(j - c)}。`, `x = ${Q(j - c, a)}。`],
       }, rng));
-      const wrong = (j + c) / a;
-      steps.push(buildStep({
-        key: 'solve', goal: '解一元一次方程式',
-        line: ['x =', { slot: 'x' }],
-        cards: [a !== 1 && j - c !== 0 && (j + c) / a !== j - c && { key: 'xd', text: num(j - c), trap: 'no_div' }, { key: 'xx', text: Q(j - c, a) }, wrong !== x && { key: 'xw', text: Q(j + c, a), trap: 'move_sign' }],
-        accept: [{ x: 'xx' }],
-        diagnose: [{ when: { x: 'xd' }, kind: 'no_div', fb: `${term(a, 'x')} = ${num(j - c)}，還要除以 ${num(a)}。` }, { when: { x: 'xw' }, kind: 'move_sign', fb: `${num(c)} 移到右邊要變號：${term(a, 'x')} = ${j} ${c > 0 ? '−' : '+'} ${Math.abs(c)}。` }],
-        hints: ['常數移到右邊（變號），再除以 x 的係數。', `${term(a, 'x')} = ${num(j - c)}。`, `x = ${Q(j - c, a)}。`],
-      }, rng));
-      if (!c || steps.some((s) => !s) || steps[2].cards.length < 2) return null;
+      if (!c || steps.some((s) => !s) || steps[1].cards.length < 2) return null;
       return { stem: [stem], params: { type }, answer: { x }, answerText: `x = ${Q(j - c, a)}`, steps };
     }),
   };

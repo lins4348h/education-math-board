@@ -23,7 +23,7 @@
         const big = (a + c) / p, small = (a - c) / p;
         const E = lin([[p, 'x'], [-a, '']]), F = lin([[p, 'x'], [a, '']]);
         const s1 = buildStep({
-          key: 'split', goal: `|${E}| = ${c}：${E} 可能是 ${c}，也可能是 ${num(-c)}`,
+          key: 'split', goal: `絕對值是 ${c} 的數有兩個，所以分成兩種情形`,
           line: [{ slot: 'L' }, `= ${c} 或`, { slot: 'R' }],
           cards: [
             { key: 'LL', text: E }, { key: 'RR', text: `${E} = ${num(-c)}` },
@@ -34,7 +34,7 @@
             { when: { R: 'RF' }, kind: 'flip_inside', fb: `去掉絕對值時，是「${E}」等於 ${c} 或 ${num(-c)}，不是把裡面的式子變號。` },
             { when: { R: 'RO' }, kind: 'one_case', fb: `兩種情形要不一樣：${E} = ${c} 或 ${E} = ${num(-c)}。` },
           ],
-          hints: [`絕對值是 ${c} 的數有兩個。`, `${c} 和 ${num(-c)} 的絕對值都是 ${c}。`, `另一種是 ${E} = ${num(-c)}。`],
+          hints: ['絕對值是到原點的距離，左右兩邊各有一個。', `${c} 和 ${num(-c)} 的絕對值都是 ${c}。`, `另一種是 ${E} = ${num(-c)}。`],
         }, rng);
         const wrong = (-c - a) / p;
         const s2 = buildStep({
@@ -65,7 +65,7 @@
       const inside = `${num(-c)} ${LT} ${E} ${LT} ${c}`, outside = `${E} ${LT} ${num(-c)} 或 ${E} ${GT} ${c}`;
       const lt = type === 'lt';
       const s1 = buildStep({
-        key: 'split', goal: lt ? `|${E}| ${LT} ${c}：${E} 夾在 ${num(-c)} 和 ${c} 中間` : `|${E}| ${GT} ${c}：${E} 在 ${num(-c)} 的左邊或 ${c} 的右邊`,
+        key: 'split', goal: `${E} 到原點的距離${lt ? (incl ? '不超過' : '小於') : (incl ? '至少' : '大於')} ${c}：在數線上想想看是哪一段`,
         line: [{ slot: 's' }],
         cards: [
           { key: 'ok', text: lt ? inside : outside },

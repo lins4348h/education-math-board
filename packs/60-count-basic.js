@@ -46,7 +46,7 @@
         hints: [`先一直除以 ${p}。`, `${p} 可以除 ${a} 次，剩下 ${q ** b}。`, `${N} = ${PW(p, a)} × ${PW(q, b)}。`],
       }, rng);
       const s2 = buildStep({
-        key: 'count', goal: `${p} 的次方可以取 0～${a}，共 ${a} + 1 種；${q} 的次方可以取 0～${b}`,
+        key: 'count', goal: `${p} 的次方可以取 0～${a}，有幾種取法？${q} 的次方呢？再相乘`,
         line: ['正因數個數 =', { slot: 'u' }, '=', { slot: 'v' }],
         cards: [
           { key: 'uu', text: `(${a} + 1)(${b} + 1)` }, { key: 'un', text: `${a} × ${b}`, trap: 'no_plus1' },

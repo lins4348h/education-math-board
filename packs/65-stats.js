@@ -11,13 +11,14 @@
   const pack = {
     id: 'stats', grade: '數B 第4冊', title: '平均數、中位數、標準差', unit: '3-3 數據分析',
     pitch: '中位數要先排序；標準差 = √(離差平方的平均)；y = ax + b 時，平均數變成 a·x̄ + b，標準差只乘 |a|。',
-    kinds: { mid_off: '中間的位置數錯',
+    kinds: { dev_sign: '離差的正負號錯', mid_off: '中間的位置數錯',
       count_n: '個數算錯', no_sort: '沒有先排序', even_one: '偶數個只取了一個', no_square: '離差沒有平方',
-      n_minus1: '除以 n − 1', no_root: '忘了開根號', mean_no_b: '平均數忘了加 b', sd_shift: '標準差也加了 b', sd_abs: '標準差變成負的',
+      n_minus1: '除以 n − 1', no_root: '忘了開根號', root_wrong: '開根號算錯（除以 2 或再平方）', mean_no_b: '平均數忘了加 b', sd_shift: '標準差也加了 b', sd_abs: '標準差變成負的',
     },
-    stepLabels: { mean: '總和 ÷ 個數', sort: '由小排到大', mid: '取中間', var: '變異數', root: '開根號', ymean: '新的平均數', ysd: '新的標準差' },
+    stepLabels: { mean: '總和 ÷ 個數', sort: '由小排到大', mid: '取中間', dev: '算離差', var: '變異數', root: '開根號', ymean: '新的平均數', ysd: '新的標準差' },
     make: makeWith('stats', (rng) => {
       const type = pick(rng, ['mean', 'median', 'sd', 'lin']);
+      const one = () => {
       if (type === 'mean') {
         const n = pick(rng, [4, 5, 6]), xs = Array.from({ length: n }, () => rnd(rng, 1, 20)), S = xs.reduce((s, x) => s + x, 0);
         if (S % n) return null;
@@ -87,10 +88,22 @@
         const n = pick(rng, [4, 5]), m = rnd(rng, 5, 15);
         const ds = Array.from({ length: n - 1 }, () => rnd(rng, -5, 5)); ds.push(-ds.reduce((s, d) => s + d, 0));
         const S = ds.reduce((s, d) => s + d * d, 0), V = S / n, r = Math.round(Math.sqrt(V));
-        if (Math.abs(ds[n - 1]) > 6 || ![4, 9, 16].includes(V) || ds.every((d) => d === ds[0])) return null;
+        if (Math.abs(ds[n - 1]) > 6 || ds.some((d) => m + d < 1) || ![4, 9, 16].includes(V) || ds.every((d) => d === ds[0])) return null;
         const xs = ds.map((d) => m + d), sq = ds.map(SQ).join(' + ');
+        const dT = (f) => ds.map((d) => num(f(d))).join(', ');
+        const s0 = buildStep({
+          key: 'dev', goal: `每個數都減掉平均數 ${m}，得到離差`,
+          line: [`${xs.join(', ')} 的離差是`, { slot: 'd' }],
+          cards: [{ key: 'dd', text: dT((d) => d) }, { key: 'da', text: dT(Math.abs), trap: 'dev_sign' }, { key: 'dr', text: dT((d) => -d || 0), trap: 'dev_sign' }],
+          accept: [{ d: 'dd' }],
+          diagnose: [
+            { when: { d: 'da' }, kind: 'dev_sign', fb: `比平均數 ${m} 小的數，離差是負的。` },
+            { when: { d: 'dr' }, kind: 'dev_sign', fb: `是「資料 − 平均數」，不是平均數減資料：${xs[0]} − ${m} = ${num(ds[0])}。` },
+          ],
+          hints: ['離差 = 資料 − 平均數。', `第一個：${xs[0]} − ${m} = ${num(ds[0])}。`, `${dT((d) => d)}。`],
+        }, rng);
         const s1 = buildStep({
-          key: 'var', goal: `每個數減掉平均數 ${m}：${ds.map(num).join(', ')}；平方後取平均`,
+          key: 'var', goal: '每個離差先平方，再取平均',
           line: ['σ² =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `[frac:${sq}|${n}]` }, { key: 'us', text: `[frac:${ds.map(PN).join(' + ')}|${n}]`, trap: 'no_square' },
@@ -108,12 +121,12 @@
         const s2 = buildStep({
           key: 'root', goal: '標準差是變異數開根號',
           line: [`σ = √${V} =`, { slot: 'v' }],
-          cards: [{ key: 'vv', text: String(r) }, { key: 'vx', text: String(V), trap: 'no_root' }],
+          cards: [{ key: 'vv', text: String(r) }, { key: 'vx', text: String(V), trap: 'no_root' }, V === 4 ? { key: 'vs', text: '16', trap: 'root_wrong' } : { key: 'vs', text: Q(V, 2), trap: 'root_wrong' }],
           accept: [{ v: 'vv' }],
-          diagnose: [{ when: { v: 'vx' }, kind: 'no_root', fb: `${V} 是變異數，標準差還要開根號。` }],
+          diagnose: [{ when: { v: 'vx' }, kind: 'no_root', fb: `${V} 是變異數，標準差還要開根號。` }, { when: { v: 'vs' }, kind: 'root_wrong', fb: `開根號${V === 4 ? '不是再平方一次' : '不是除以 2'}：要找自己乘自己等於 ${V} 的數。` }],
           hints: ['σ = √σ²。', `哪個數平方是 ${V}？`, `√${V} = ${r}。`],
         }, rng);
-        return { stem: [], story: `資料 ${xs.join(', ')} 的平均數是 ${m}，求標準差 σ。`, params: { type }, answer: { identity: true }, answerText: `σ = ${r}`, steps: [s1, s2] };
+        return { stem: [], story: `資料 ${xs.join(', ')} 的平均數是 ${m}，求標準差 σ。`, params: { type }, answer: { identity: true }, answerText: `σ = ${r}`, steps: [s0, s1, s2] };
       }
 
       const m = rnd(rng, 5, 20), s = rnd(rng, 2, 6), a = pick(rng, [-3, -2, 2, 3, 4]), b = rnd(rng, -10, 10), A = Math.abs(a);
@@ -127,7 +140,7 @@
         ],
         accept: [{ u: 'uu', v: 'vv' }],
         diagnose: [
-          { when: { u: 'un' }, kind: 'mean_no_b', fb: `每個數都 ${b < 0 ? '−' : '+'} ${Math.abs(b)}，平均數也要跟著 ${b < 0 ? '減' : '加'}。` },
+          { when: { u: 'un' }, kind: 'mean_no_b', fb: `每個數都 ${b < 0 ? '−' : '+'} ${Math.abs(b)}，平均數也要跟著${b < 0 ? '減' : '加'} ${Math.abs(b)}。` },
           { when: { v: 'vn' }, kind: 'mean_no_b', fb: `還要 ${b < 0 ? '−' : '+'} ${Math.abs(b)}。` },
         ],
         hints: ['ȳ = a·x̄ + b。', `${num(a)} × ${m} ${b < 0 ? '−' : '+'} ${Math.abs(b)}。`, `= ${num(a * m + b)}。`],
@@ -152,6 +165,10 @@
         stem: [], story: `x 的平均數是 ${m}、標準差是 ${s}。若 y = ${lin([[a, 'x'], [b, '']])}，求 y 的平均數和標準差。`,
         params: { type }, answer: { identity: true }, answerText: `平均數 ${num(a * m + b)}，標準差 ${A * s}`, steps: [s1, s2],
       };
+      };
+      // 先決定題型，數字不合時只重抽數字，每種題型才都抽得到
+      for (let i = 0; i < 3000; i++) { const p = one(); if (p && p.steps.every(Boolean)) return p; }
+      return null;
     }),
   };
 

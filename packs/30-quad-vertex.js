@@ -21,7 +21,7 @@
       if (Math.abs(c) > 60) return null;
       const A = a === 1 ? '' : a === -1 ? '−' : num(a);
       const f = (x) => a * x * x + b * x + c;
-      const steps = [];
+      const steps = [], aX = a === 1 ? '' : `${pn(a)} × `; // a = 1 時不用寫「1 ×」
       if (a !== 1) {
         steps.push(buildStep({
           key: 'pull', goal: `先把 x² 和 x 兩項提出 ${num(a)}（x 項要除以 ${num(a)}）`,
@@ -62,10 +62,10 @@
         accept: [{ p: 'pp', q: 'qq' }],
         diagnose: [
           { when: { p: 'pw' }, kind: 'square_sign', fb: `(x ${sgn(-h)})² 展開是 x² ${tx(-2 * h)} + ${h * h}，和括號裡的 x 項一樣。` },
-          { when: { q: 'qa' }, kind: 'not_times_a', fb: `減掉的 ${h * h} 在括號裡，拿出來要乘 ${num(a)}：${num(c)} − ${pn(a)} × ${h * h} = ${num(k)}。` },
-          { when: { q: 'qs' }, kind: 'add_not_sub', fb: `加上 ${h * h} 是為了配方，所以要再減掉：${num(c)} − ${pn(a)} × ${h * h} = ${num(k)}。` },
+          { when: { q: 'qa' }, kind: 'not_times_a', fb: `減掉的 ${h * h} 在括號裡，拿出來要乘 ${num(a)}：${num(c)} − ${aX}${h * h} = ${num(k)}。` },
+          { when: { q: 'qs' }, kind: 'add_not_sub', fb: `加上 ${h * h} 是為了配方，所以要再減掉：${num(c)} − ${aX}${h * h} = ${num(k)}。` },
         ],
-        hints: [`x 的係數 ${num(-2 * h)} 取一半是 ${num(-h)}。`, `(x ${sgn(-h)})² = x² ${tx(-2 * h)} + ${h * h}，多加的 ${h * h} 要減回來${a === 1 ? '' : `（乘 ${num(a)}）`}。`, `常數項：${num(c)} − ${pn(a)} × ${h * h} = ${num(k)}。`],
+        hints: [`x 的係數 ${num(-2 * h)} 取一半是 ${num(-h)}。`, `(x ${sgn(-h)})² = x² ${tx(-2 * h)} + ${h * h}，多加的 ${h * h} 要減回來${a === 1 ? '' : `（乘 ${num(a)}）`}。`, `常數項：${num(c)} − ${aX}${h * h} = ${num(k)}。`],
       }, rng));
       steps.push(buildStep({
         key: 'vertex', goal: 'y = a(x − h)² + k 的頂點是 (h, k)',

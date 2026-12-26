@@ -19,7 +19,7 @@
         if (k + 1 > n) return null;
         const who = pick(rng, [['位同學', '排成一列', '種排法'], ['本不同的書', '排在書架上', '種排法'], ['位候選人', '分別擔任不同的幹部', '種選法']]);
         const s1 = buildStep({
-          key: 'choose', goal: '選出來還要排順序 → 排列',
+          key: 'choose', goal: '先想：順序不同算不同嗎？同一個可以重複嗎？',
           line: ['方法數 =', { slot: 'f' }],
           cards: [{ key: 'ff', text: `P(${n}, ${k})` }, { key: 'fc', text: `C(${n}, ${k})`, trap: 'perm_comb' }, { key: 'fr', text: `${n}^${k}`, trap: 'base_exp' }],
           accept: [{ f: 'ff' }],
@@ -55,7 +55,7 @@
           [`擲一顆 ${n} 面骰子 ${k} 次`, '次', '種結果'],
         ]);
         const s1 = buildStep({
-          key: 'choose', goal: `每一${ctx[1].slice(0, 1)}都有 ${n} 種選擇，可以重複`,
+          key: 'choose', goal: '先想：順序不同算不同嗎？同一個可以重複嗎？',
           line: ['方法數 =', { slot: 'f' }],
           cards: [k > n && n * k !== n ** k && { key: 'fm', text: `${n} × ${k}`, trap: 'pow_mul' }, { key: 'ff', text: `${n}^${k}` }, { key: 'fs', text: `${k}^${n}`, trap: 'base_exp' }, k <= n && { key: 'fp', text: `P(${n}, ${k})`, trap: 'perm_comb' }],
           accept: [{ f: 'ff' }],
@@ -66,12 +66,12 @@
           hints: [`每一${ctx[1].slice(0, 1)}有幾種選擇？`, `每一${ctx[1].slice(0, 1)}都有 ${n} 種，共 ${k} ${ctx[1]}。`, `${n}^${k}。`],
         }, rng);
         const s2 = buildStep({
-          key: 'calc', goal: `${k} 個 ${n} 相乘`,
+          key: 'calc', goal: `算出 ${n}^${k}`,
           line: [`${n}^${k} =`, { slot: 'v' }],
           cards: [k ** n !== n ** k && k ** n !== n * k && k ** n < 1e6 && { key: 'vs', text: String(k ** n), trap: 'base_exp' }, { key: 'vv', text: String(n ** k) }, n * k !== n ** k && { key: 'vm', text: String(n * k), trap: 'pow_mul' }],
           accept: [{ v: 'vv' }],
           diagnose: [{ when: { v: 'vs' }, kind: 'base_exp', fb: `是 ${n} 的 ${k} 次方，不是 ${k} 的 ${n} 次方。` }, { when: { v: 'vm' }, kind: 'pow_mul', fb: `${n}^${k} 是 ${k} 個 ${n} 相乘，不是 ${n} × ${k}。` }],
-          hints: [`${Array(k).fill(n).join(' × ')}。`, `${n} × ${n} = ${n * n}。`, `= ${n ** k}。`],
+          hints: [`${n}^${k} 是 ${k} 個 ${n} 相乘。`, `${Array(k).fill(n).join(' × ')}。`, `= ${n ** k}。`],
         }, rng);
         return { stem: [], story: `${ctx[0]}，共有幾${ctx[2]}？`, params: { type }, answer: { identity: true }, answerText: `${n ** k} ${ctx[2]}`, steps: [s1, s2] };
       }
@@ -80,7 +80,7 @@
       if (k >= n - 1) return null;
       const who = pick(rng, [['位同學', '當代表'], ['種配料', '加在披薩上'], ['題', '作答（題目不分先後）']]);
       const s1 = buildStep({
-        key: 'choose', goal: '只選出來、不排順序 → 組合',
+        key: 'choose', goal: '先想：順序不同算不同嗎？同一個可以重複嗎？',
         line: ['方法數 =', { slot: 'f' }],
         cards: [{ key: 'fr', text: `${n}^${k}`, trap: 'base_exp' }, { key: 'ff', text: `C(${n}, ${k})` }, { key: 'fp', text: `P(${n}, ${k})`, trap: 'perm_comb' }],
         accept: [{ f: 'ff' }],

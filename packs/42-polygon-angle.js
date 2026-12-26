@@ -25,7 +25,7 @@
       if (type === 'each') {
         const n = pick(rng, [5, 6, 8, 9, 10, 12]), S = (n - 2) * 180;
         const s1 = buildStep({
-          key: 'sum', goal: `${n} 邊形可以切成 ${n} − 2 個三角形`,
+          key: 'sum', goal: `從一個頂點畫對角線，${n} 邊形可以切成幾個三角形？`,
           line: ['內角和 = (', { slot: 'k' }, ') × 180° =', { slot: 's' }],
           cards: [
             { key: 'kk', text: `${n} − 2` }, { key: 'kn', text: String(n), trap: 'n_not_minus2' },

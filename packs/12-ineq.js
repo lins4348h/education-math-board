@@ -76,7 +76,7 @@
       }, rng);
 
       const s3 = buildStep({
-        key: 'divide', goal: `兩邊同除以 ${num(A)}：${A < 0 ? '除以負數，不等號要變向' : '除以正數，不等號方向不變'}`,
+        key: 'divide', goal: `兩邊同除以 ${num(A)}：${A < 0 ? 'x 的係數是負的，想一想不等號的方向' : 'x 的係數是正的，想一想不等號的方向'}`,
         line: ['x', { slot: 'o' }, { slot: 'v' }],
         cards: [
           { key: 'oo', text: fo },

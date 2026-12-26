@@ -16,7 +16,7 @@
       if (type === 'deg') {
         const t = pick(rng, [30, 45, 60, 90, 120, 135, 150, 180, 210, 225, 240, 270, 300, 315, 330, 360, 15, 18, 36, 72]);
         const s1 = buildStep({
-          key: 'conv', goal: `${t}° 換成弧度：乘上 [frac:π|180]`,
+          key: 'conv', goal: '180° = π 弧度：度換成弧度，要乘上多少？',
           line: [`${t} ×`, { slot: 'f' }, '=', { slot: 'v' }],
           cards: [
             { key: 'ff', text: '[frac:π|180]' }, { key: 'fx', text: '[frac:180|π]', trap: 'flip' },
@@ -27,19 +27,19 @@
             { when: { f: 'fx' }, kind: 'flip', fb: '180° = π，所以 1° = [frac:π|180]。度換弧度是乘 [frac:π|180]。' },
             { when: { v: 'vn' }, kind: 'no_pi', fb: `${t} × [frac:π|180]，π 要留下來：${RAD(t, 180)}。` },
           ],
-          hints: ['180° = π。', `${t} × [frac:π|180]，約分。`, `= ${RAD(t, 180)}。`],
+          hints: ['1° 是 180° 的 [frac:1|180]，所以 1° = [frac:π|180]。', `${t} × [frac:π|180]，約分。`, `= ${RAD(t, 180)}。`],
         }, rng);
         return { stem: [], story: `把 ${t}° 換成弧度。`, params: { type }, answer: { identity: true }, answerText: RAD(t, 180), steps: [s1] };
       }
       if (type === 'rad') {
         const t = pick(rng, [30, 45, 60, 90, 120, 135, 150, 180, 210, 240, 270, 300, 330, 36, 72]), R = RAD(t, 180);
         const s1 = buildStep({
-          key: 'conv', goal: '弧度換成度：乘上 [frac:180|π]',
+          key: 'conv', goal: 'π 弧度 = 180°：弧度換成度，要乘上多少？',
           line: [`${R} ×`, { slot: 'f' }, '=', { slot: 'v' }],
           cards: [{ key: 'ff', text: '[frac:180|π]' }, { key: 'fx', text: '[frac:π|180]', trap: 'flip' }, { key: 'vv', text: `${t}°` }],
           accept: [{ f: 'ff', v: 'vv' }],
           diagnose: [{ when: { f: 'fx' }, kind: 'flip', fb: 'π = 180°，弧度換成度是乘 [frac:180|π]，π 才會消掉。' }],
-          hints: ['π = 180°。', `${R} × [frac:180|π]。`, `= ${t}°。`],
+          hints: ['π 要約掉，所以 π 放在分母。', `${R} × [frac:180|π]。`, `= ${t}°。`],
         }, rng);
         return { stem: [], story: `把 ${R} 換成度。`, params: { type }, answer: { identity: true }, answerText: `${t}°`, steps: [s1] };
       }

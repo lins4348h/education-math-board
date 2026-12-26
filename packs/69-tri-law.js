@@ -32,6 +32,7 @@
     stepLabels: { area: '面積公式', sine: '正弦定理', cos2: '餘弦定理', root: '開根號', cosC: '求 cos C', ang: '求角' },
     make: makeWith('tri-law', (rng) => {
       const type = pick(rng, ['area', 'sine', 'cos3', 'cosA']);
+      const one = () => {
       if (type === 'area') {
         const a = rnd(rng, 2, 12), b = rnd(rng, 2, 12), C = pick(rng, [30, 45, 60, 90, 120, 135, 150]);
         const A = mul(T(a * b, 2), SIN(C)), A2 = mul(T(a * b), SIN(C));
@@ -144,6 +145,10 @@
         hints: ['cos 60° = [frac:1|2]、cos 120° = −[frac:1|2]。', `cos C = ${C === 60 ? '' : '−'}[frac:1|2]。`, `∠C = ${C}°。`],
       }, rng);
       return { stem: [], story: `△ABC 中，BC = ${a}、AC = ${b}、AB = ${c}，求 ∠C。`, params: { type }, answer: { identity: true }, answerText: `∠C = ${C}°`, steps: [s1, s2] };
+      };
+      // 先決定題型，數字不合時只重抽數字，每種題型才都抽得到
+      for (let i = 0; i < 3000; i++) { const p = one(); if (p && p.steps.every(Boolean)) return p; }
+      return null;
     }),
   };
 

@@ -25,7 +25,7 @@
       const badSign = type === 'diff' ? lin([[1, 'x²'], [b * b, '']]) : lin([[1, 'x²'], [-2 * s * b, 'x'], [b * b, '']]);
 
       const s1 = buildStep({
-        key: 'common', goal: `提出公因數 ${g}：括號裡每一項都要除以 ${g}`,
+        key: 'common', goal: '先提出每一項都有的公因數，括號裡每一項都要除以它',
         line: [`${stem} =`, { slot: 'g' }, '(', { slot: 'i' }, ')'],
         cards: [
           { key: 'gg', text: String(g) },

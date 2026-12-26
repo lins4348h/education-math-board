@@ -27,20 +27,20 @@
   const pack = {
     id: 'measure', grade: '數B 第2冊', title: '三角測量', unit: '2-2 三角測量',
     pitch: '畫出直角三角形：高是對邊、水平距離是鄰邊，所以用 tan；仰角求高用乘的，俯角求距離用除的。',
-    kinds: { wrong_fn: '用了 sin（高和水平距離要用 tan）', inverse: '乘、除弄反' },
-    stepLabels: { calc: '列式計算' },
+    kinds: { wrong_fn: '三角函數選錯（高和水平距離要用 tan）', inverse: '乘、除弄反' },
+    stepLabels: { rel: '選三角函數', calc: '列式計算' },
     make: makeWith('measure', (rng) => {
       const type = pick(rng, ['elev', 'dep']);
       const t = pick(rng, [30, 45, 60]);
       if (type === 'elev') {
         const d = rnd(rng, 2, 12) * 5 * (t === 30 ? 3 : 1), H = mul(T(d), TAN(t)), Hs = mul(T(d), SIN(t)), Hi = mul(T(d), inv(TAN(t)));
         const s1 = buildStep({
-          key: 'calc', goal: `tan ${t}° = [frac:高|水平距離]，所以 高 = 水平距離 × tan ${t}°`,
+          key: 'calc', goal: `由 [frac:高|水平距離] = tan ${t}° 求高：要乘還是要除？`,
           line: ['高 =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `${d} × tan ${t}°` }, { key: 'us', text: `${d} × sin ${t}°`, trap: 'wrong_fn' },
             t !== 45 && { key: 'ui', text: `[frac:${d}|tan ${t}°]`, trap: 'inverse' },
-            { key: 'vv', text: txt(H) }, { key: 'vs', text: txt(Hs), trap: 'wrong_fn' }, t !== 45 && { key: 'vi', text: txt(Hi), trap: 'inverse' },
+            { key: 'vv', text: txt(H) }, t === 45 && { key: 'vs', text: txt(Hs), trap: 'wrong_fn' }, t !== 45 && { key: 'vi', text: txt(Hi), trap: 'inverse' },
           ],
           accept: [{ u: 'uu', v: 'vv' }],
           diagnose: [
@@ -49,18 +49,18 @@
             { when: { v: 'vs' }, kind: 'wrong_fn', fb: `要用 tan ${t}° = ${txt(TAN(t))}。` },
             { when: { v: 'vi' }, kind: 'inverse', fb: `是 ${d} 乘 tan ${t}°。` },
           ],
-          hints: ['畫直角三角形：高是對邊、水平距離是鄰邊。', `高 = ${d} × tan ${t}°，tan ${t}° = ${txt(TAN(t))}。`, `= ${txt(H)}。`],
+          hints: ['兩邊同乘水平距離，左邊就剩下高。', `高 = ${d} × tan ${t}°，tan ${t}° = ${txt(TAN(t))}。`, `= ${txt(H)}。`],
         }, rng);
-        return { stem: [], story: `站在離大樓底部 ${d} 公尺的地方，看大樓頂端的仰角是 ${t}°（不計身高），大樓高幾公尺？`, params: { type }, answer: { identity: true }, answerText: `${txt(H)} 公尺`, steps: [s1] };
+        return { stem: [], story: `站在離大樓底部 ${d} 公尺的地方，看大樓頂端的仰角是 ${t}°（不計身高），大樓高幾公尺？`, params: { type }, answer: { identity: true }, answerText: `${txt(H)} 公尺`, steps: [rel(rng, t, false), s1] };
       }
       const h = rnd(rng, 2, 12) * 5 * (t === 60 ? 3 : 1), D = mul(T(h), inv(TAN(t))), Dm = mul(T(h), TAN(t)), Ds = mul(T(h), inv(SIN(t)));
       const s1 = buildStep({
-        key: 'calc', goal: `俯角 ${t}°：tan ${t}° = [frac:高|水平距離]，所以 水平距離 = 高 ÷ tan ${t}°`,
+        key: 'calc', goal: `由 [frac:高|水平距離] = tan ${t}° 求水平距離：要乘還是要除？`,
         line: ['水平距離 =', { slot: 'u' }, '=', { slot: 'v' }],
         cards: [
           { key: 'uu', text: `[frac:${h}|tan ${t}°]` }, t !== 45 && { key: 'um', text: `${h} × tan ${t}°`, trap: 'inverse' },
           { key: 'us', text: `[frac:${h}|sin ${t}°]`, trap: 'wrong_fn' },
-          { key: 'vv', text: txt(D) }, t !== 45 && { key: 'vm', text: txt(Dm), trap: 'inverse' }, { key: 'vs', text: txt(Ds), trap: 'wrong_fn' },
+          { key: 'vv', text: txt(D) }, t !== 45 && { key: 'vm', text: txt(Dm), trap: 'inverse' }, t === 45 && { key: 'vs', text: txt(Ds), trap: 'wrong_fn' },
         ],
         accept: [{ u: 'uu', v: 'vv' }],
         diagnose: [
@@ -69,11 +69,26 @@
           { when: { v: 'vm' }, kind: 'inverse', fb: `是 ${h} 除以 tan ${t}°。` },
           { when: { v: 'vs' }, kind: 'wrong_fn', fb: `要用 tan ${t}° = ${txt(TAN(t))}。` },
         ],
-        hints: ['俯角等於地面那個角（平行線的內錯角）。', `水平距離 = ${h} ÷ tan ${t}°，tan ${t}° = ${txt(TAN(t))}。`, `= ${txt(D)}。`],
+        hints: [`高 ÷ 水平距離 = tan ${t}°，所以 水平距離 = 高 ÷ tan ${t}°。`, `水平距離 = ${h} ÷ tan ${t}°，tan ${t}° = ${txt(TAN(t))}。`, `= ${txt(D)}。`],
       }, rng);
-      return { stem: [], story: `從高 ${h} 公尺的塔頂，看地面上一輛車的俯角是 ${t}°，車子離塔底的水平距離是幾公尺？`, params: { type }, answer: { identity: true }, answerText: `${txt(D)} 公尺`, steps: [s1] };
+      return { stem: [], story: `從高 ${h} 公尺的塔頂，看地面上一輛車的俯角是 ${t}°，車子離塔底的水平距離是幾公尺？`, params: { type }, answer: { identity: true }, answerText: `${txt(D)} 公尺`, steps: [rel(rng, t, true), s1] };
     }),
   };
+
+  // 第一步：高和水平距離相除，是哪一個三角函數
+  function rel(rng, t, dep) {
+    return buildStep({
+      key: 'rel', goal: `${dep ? '俯角和地面那個角一樣大。' : ''}高是對邊、水平距離是鄰邊，相除是哪一個三角函數？`,
+      line: ['[frac:高|水平距離] =', { slot: 'f' }],
+      cards: ['tan', 'sin', 'cos'].map((n) => ({ key: n, text: `${n} ${t}°`, trap: n === 'tan' ? undefined : 'wrong_fn' })),
+      accept: [{ f: 'tan' }],
+      diagnose: [
+        { when: { f: 'sin' }, kind: 'wrong_fn', fb: 'sin 是對邊 ÷ 斜邊；水平距離是鄰邊，不是斜邊。' },
+        { when: { f: 'cos' }, kind: 'wrong_fn', fb: 'cos 是鄰邊 ÷ 斜邊；高是對邊，不是鄰邊。' },
+      ],
+      hints: ['畫出直角三角形，標出角、高、水平距離。', 'sin = 對邊 ÷ 斜邊，cos = 鄰邊 ÷ 斜邊，tan = 對邊 ÷ 鄰邊。', `是 tan ${t}°。`],
+    }, rng);
+  }
 
   SB.register(pack);
 })();

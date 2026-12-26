@@ -26,7 +26,7 @@
     stepLabels: { pair: '找對應的線段', cross: '交叉相乘求長度' },
     make: makeWith('prop-seg', (rng) => {
       const p = rnd(rng, 1, 5), q = rnd(rng, 1, 5), t = rnd(rng, 1, 3), s = rnd(rng, 1, 4);
-      if (p === q || gcd(p, q) !== 1) return null;
+      if (p === q || s === t || gcd(p, q) !== 1) return null; // s = t 時 AE = AD（或 DE = AD），比例太特殊
       const AD = p * t, DB = q * t, AB = AD + DB, F = fig(p / (p + q));
 
       if (rng() < 0.55) {
@@ -64,7 +64,7 @@
 
       const DE = p * s, BC = (p + q) * s, m = DE * AB, mw = DE * DB;
       const s1 = buildStep({
-        key: 'pair', goal: '△ADE 和 △ABC 相似：DE 對應 BC，AD 對應整條 AB',
+        key: 'pair', goal: '△ADE 和 △ABC 相似：小三角形的邊，對應大三角形的邊',
         line: ['DE : BC = AD :', { slot: 'a' }],
         cards: [{ key: 'AB', text: 'AB' }, { key: 'DB', text: 'DB' }, { key: 'AE', text: 'AE' }],
         accept: [{ a: 'AB' }],

@@ -22,7 +22,7 @@
       const poly = lin([[1, 'x²'], [b, 'x'], [c, '']]), npoly = lin([[-1, 'x²'], [-b, 'x'], [-c, '']]);
       const steps = [];
       if (neg) steps.push(buildStep({
-        key: 'pos', goal: '兩邊同乘以 −1，讓 x² 的係數變正：不等號要變向',
+        key: 'pos', goal: '兩邊同乘以 −1，讓 x² 的係數變正；想一想不等號的方向',
         line: [{ slot: 'e' }],
         cards: [{ key: 'pt', text: `${lin([[1, 'x²'], [-b, 'x'], [-c, '']])} ${op} 0`, trap: 'partial' }, { key: 'ok', text: `${poly} ${op} 0` }, { key: 'nf', text: `${poly} ${FLIP[op]} 0`, trap: 'noflip' }],
         accept: [{ e: 'ok' }],
@@ -52,7 +52,7 @@
       const L = strict ? '<' : '≤', G = strict ? '>' : '≥', L2 = strict ? '≤' : '<', G2 = strict ? '≥' : '>';
       const inside = (l) => `${num(p)} ${l} x ${l} ${num(q)}`, outside = (l, g) => `x ${l} ${num(p)} 或 x ${g} ${num(q)}`;
       steps.push(buildStep({
-        key: 'sol', goal: less ? `${op} 0：拋物線在 x 軸下方，解在兩根之間` : `${op} 0：拋物線在 x 軸上方，解在兩根兩邊`,
+        key: 'sol', goal: `${op} 0：想一想拋物線，哪一段在 x 軸${less ? '下' : '上'}方？`,
         line: [{ slot: 's' }],
         cards: [
           { key: 'ok', text: less ? inside(L) : outside(L, G) },

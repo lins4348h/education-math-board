@@ -8,11 +8,11 @@
   const pack = {
     id: 'volume', grade: '九下', title: '表面積與體積', unit: '立體圖形（柱體與錐體）',
     pitch: '柱體體積 = 底面積 × 高；錐體體積 = 底面積 × 高 × 1/3；圓柱表面積 = 兩個底面積 + 側面積（底面周長 × 高）。',
-    kinds: { pi_sq: '相加時把 π 寫成 π²', half_third: '錐體體積乘成 1/2',
+    kinds: { pi_sq: '相加時把 π 寫成 π²',
       use_diameter: '直徑當成半徑', circ_area: '底面積用了周長（2πr）', no_third: '錐體忘了乘 1/3', half_not_third: '1/3 寫成 1/2',
       perimeter_area: '正方形面積用了周長', one_base: '只算了一個底面', side_wrong: '側面積的底面周長算錯', drop_pi: 'π 不見了',
     },
-    stepLabels: { radius: '求半徑', base: '底面積', third: '錐體的係數', vol: '體積', base2: '兩個底面積', side: '側面積', total: '表面積' },
+    stepLabels: { radius: '求半徑', base: '底面積', vol: '體積', base2: '兩個底面積', side: '側面積', total: '表面積' },
     make: makeWith('volume', (rng) => {
       const type = pick(rng, ['cyl', 'cone', 'pyr', 'area']);
       const steps = [];
@@ -29,15 +29,7 @@
           ],
           hints: ['正方形面積 = 邊長 × 邊長。', `${a} × ${a}。`, `底面積是 ${B}。`],
         }, rng));
-        steps.push(third(rng));
-        steps.push(buildStep({
-          key: 'vol', goal: '錐體體積 = 底面積 × 高 × 1/3',
-          line: [`體積 = ${B} × ${h} × [frac:1|3] =`, { slot: 'v' }],
-          cards: [B * h % 2 === 0 && { key: 'vh', text: String((B * h) / 2), trap: 'half_third' }, { key: 'vv', text: String(V) }, { key: 'vn', text: String(B * h), trap: 'no_third' }],
-          accept: [{ v: 'vv' }],
-          diagnose: [{ when: { v: 'vh' }, kind: 'half_third', fb: '乘 1/2 是三角形的面積；錐體的體積是乘 1/3。' }, { when: { v: 'vn' }, kind: 'no_third', fb: `${B * h} 是同底同高的柱體體積，錐體還要乘 1/3。` }],
-          hints: [`${B} × ${h} = ${B * h}。`, '再乘 1/3（除以 3）。', `體積是 ${V}。`],
-        }, rng));
+        steps.push(coneVol(rng, String(B), h, String(V), String(B * h)));
         return { stem: [], story: `一個正四角錐，底面是邊長 ${a} 公分的正方形，高 ${h} 公分。求它的體積。`, params: { type, a, h }, answer: { identity: true }, answerText: `${V} 立方公分`, steps };
       }
 
@@ -102,38 +94,39 @@
         ],
         hints: ['圓面積 = π × 半徑 × 半徑。', `${r}² = ${R2}。`, `底面積是 ${P(R2)}。`],
       }, rng));
-      if (cone) steps.push(third(rng));
       const V = cone ? (R2 * h) / 3 : R2 * h;
-      steps.push(buildStep({
-        key: 'vol', goal: cone ? '錐體體積 = 底面積 × 高 × 1/3' : '柱體體積 = 底面積 × 高',
-        line: [`體積 = ${P(R2)} × ${h}${cone ? ' × [frac:1|3]' : ''} =`, { slot: 'v' }],
-        cards: [!cone && r !== 2 && { key: 'vc', text: P(2 * r * h), trap: 'circ_area' }, 
-          { key: 'vv', text: P(V) },
-          cone ? { key: 'vn', text: P(R2 * h), trap: 'no_third' } : { key: 'vp', text: String(V), trap: 'drop_pi' },
-          cone && { key: 'vp', text: String(V), trap: 'drop_pi' },
-        ],
+      if (cone) steps.push(coneVol(rng, P(R2), h, P(V), P(R2 * h), String(V)));
+      else steps.push(buildStep({
+        key: 'vol', goal: '柱體體積 = 底面積 × 高',
+        line: [`體積 = ${P(R2)} × ${h} =`, { slot: 'v' }],
+        cards: [r !== 2 && { key: 'vc', text: P(2 * r * h), trap: 'circ_area' }, { key: 'vv', text: P(V) }, { key: 'vp', text: String(V), trap: 'drop_pi' }],
         accept: [{ v: 'vv' }],
-        diagnose: [{ when: { v: 'vc' }, kind: 'circ_area', fb: `要用底面「積」${P(R2)} 去乘高，不是底面周長 ${P(2 * r)}。` }, 
-          { when: { v: 'vn' }, kind: 'no_third', fb: `${P(R2 * h)} 是同底同高的圓柱體積，圓錐還要乘 1/3。` },
+        diagnose: [
+          { when: { v: 'vc' }, kind: 'circ_area', fb: `要用底面「積」${P(R2)} 去乘高，不是底面周長 ${P(2 * r)}。` },
           { when: { v: 'vp' }, kind: 'drop_pi', fb: '答案用 π 表示，π 要留著。' },
         ],
-        hints: [`${R2} × ${h} = ${R2 * h}。`, cone ? '再乘 1/3（除以 3）。' : 'π 要留著。', `體積是 ${P(V)}。`],
+        hints: [`${R2} × ${h} = ${R2 * h}。`, 'π 要留著。', `體積是 ${P(V)}。`],
       }, rng));
       return { stem: [], story: `一個${cone ? '圓錐' : '圓柱'}，${size}、高 ${h} 公分。求它的體積（用 π 表示）。`, params: { type, r, h, useD }, answer: { identity: true }, answerText: `${P(V)} 立方公分`, steps };
     }),
   };
 
-  function third(rng) {
+  // 錐體體積：選係數和算體積放在同一步（B 底面積、V 體積、cyl 同底同高柱體的體積、noPi 漏掉 π 的答案）
+  function coneVol(rng, B, h, V, cyl, noPi) {
     return buildStep({
-      key: 'third', goal: '錐體的體積是同底同高柱體的幾分之幾？',
-      line: ['錐體體積 = 底面積 × 高 ×', { slot: 'k' }],
-      cards: [{ key: 'kk', text: '[frac:1|3]' }, { key: 'kh', text: '[frac:1|2]', trap: 'half_not_third' }, { key: 'k1', text: '1', trap: 'no_third' }],
-      accept: [{ k: 'kk' }],
+      key: 'vol', goal: '錐體的體積是同底同高柱體的幾分之幾？乘上去，算出體積',
+      line: [`體積 = ${B} × ${h} ×`, { slot: 'k' }, '=', { slot: 'v' }],
+      cards: [
+        { key: 'kk', text: '[frac:1|3]' }, { key: 'kh', text: '[frac:1|2]', trap: 'half_not_third' },
+        { key: 'vv', text: V }, { key: 'vn', text: cyl, trap: 'no_third' }, noPi && { key: 'vp', text: noPi, trap: 'drop_pi' },
+      ],
+      accept: [{ k: 'kk', v: 'vv' }],
       diagnose: [
         { when: { k: 'kh' }, kind: 'half_not_third', fb: '三角形面積才是 ÷ 2。錐體體積是同底同高柱體的 1/3。' },
-        { when: { k: 'k1' }, kind: 'no_third', fb: '那是柱體。錐體只有同底同高柱體的 1/3。' },
+        { when: { v: 'vn' }, kind: 'no_third', fb: `${cyl} 是同底同高的柱體體積，錐體還要乘 1/3。` },
+        { when: { v: 'vp' }, kind: 'drop_pi', fb: '答案用 π 表示，π 要留著。' },
       ],
-      hints: ['想想看：一個圓錐倒水，要倒幾次才能裝滿同底同高的圓柱？', '要倒 3 次。', '乘 1/3。'],
+      hints: ['用圓錐倒水，要倒 3 次才能裝滿同底同高的圓柱。', `所以要乘 1/3。先算 ${B} × ${h} = ${cyl}。`, `${cyl} 再除以 3，體積是 ${V}。`],
     }, rng);
   }
 

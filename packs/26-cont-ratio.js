@@ -14,7 +14,7 @@
       sub_not_div: '求 k 用減的', equal_split: '平均分成三份（沒有照比例）',
       coef_mul: 'k 的係數用相乘（應該相加）', k_add: '2k 當成 2 + k',
     },
-    stepLabels: { lcm: '共同項化成一樣', ab: '擴大第一個比', bc: '擴大第二個比', join: '寫成連比', setk: '設 k 代入', k: '求 k', value: '求出各數' },
+    stepLabels: { lcm: '共同項化成一樣', scale: '擴大兩個比', join: '寫成連比', setk: '設 k 代入', k: '求 k', value: '求出各數' },
     make: makeWith('cont-ratio', (rng) => {
       if (rng() < 0.55) {
         const a1 = rnd(rng, 1, 7), b1 = rnd(rng, 2, 9), b2 = rnd(rng, 2, 9), c2 = rnd(rng, 1, 9);
@@ -36,32 +36,20 @@
           hints: [`找同時是 ${b1} 和 ${b2} 倍數的數。`, '要找最小的那一個。', `是 ${L}。`],
         }, rng);
         const s2 = buildStep({
-          key: 'ab', goal: `a : b 的前項、後項同乘 ${m1}，讓 b 變成 ${L}`,
-          line: [`${a1} : ${b1} =`, { slot: 'a' }, `: ${L}`],
+          key: 'scale', goal: `兩個比各自同乘一個數，讓 b 都變成 ${L}`,
+          line: [`${a1} : ${b1} =`, { slot: 'a' }, `: ${L}`, { br: 1 }, `${b2} : ${c2} = ${L} :`, { slot: 'c' }],
           cards: [
-            { key: 'aa', text: String(A) }, { key: 'aw', text: String(a1 + L - b1), trap: 'add_scale' },
-            m1 > 1 && { key: 'ao', text: String(a1), trap: 'not_unify' },
+            { key: 'aa', text: String(A) }, { key: 'aw', text: String(a1 + L - b1), trap: 'add_scale' }, { key: 'ao', text: String(a1), trap: 'not_unify' },
+            { key: 'cc', text: String(C) }, { key: 'cw', text: String(c2 + L - b2), trap: 'add_scale' }, { key: 'co', text: String(c2), trap: 'not_unify' },
           ],
-          accept: [{ a: 'aa' }],
+          accept: [{ a: 'aa', c: 'cc' }],
           diagnose: [
             { when: { a: 'aw' }, kind: 'add_scale', fb: `比要同乘，不是同加：${b1} × ${m1} = ${L}，所以 ${a1} × ${m1} = ${A}。` },
             { when: { a: 'ao' }, kind: 'not_unify', fb: `後項變成 ${L} 了，前項也要乘 ${m1}。` },
-          ],
-          hints: [`${b1} 乘多少會變成 ${L}？`, `乘 ${m1}。`, `${a1} × ${m1} = ${A}。`],
-        }, rng);
-        const s3 = buildStep({
-          key: 'bc', goal: `b : c 的前項、後項同乘 ${m2}，讓 b 變成 ${L}`,
-          line: [`${b2} : ${c2} = ${L} :`, { slot: 'c' }],
-          cards: [
-            { key: 'cc', text: String(C) }, { key: 'cw', text: String(c2 + L - b2), trap: 'add_scale' },
-            m2 > 1 && { key: 'co', text: String(c2), trap: 'not_unify' },
-          ],
-          accept: [{ c: 'cc' }],
-          diagnose: [
             { when: { c: 'cw' }, kind: 'add_scale', fb: `比要同乘，不是同加：${b2} × ${m2} = ${L}，所以 ${c2} × ${m2} = ${C}。` },
             { when: { c: 'co' }, kind: 'not_unify', fb: `前項變成 ${L} 了，後項也要乘 ${m2}。` },
           ],
-          hints: [`${b2} 乘多少會變成 ${L}？`, `乘 ${m2}。`, `${c2} × ${m2} = ${C}。`],
+          hints: [`${b1} 乘多少會變成 ${L}？${b2} 乘多少會變成 ${L}？`, `第一個比乘 ${m1}，第二個比乘 ${m2}。`, `${a1} × ${m1} = ${A}，${c2} × ${m2} = ${C}。`],
         }, rng);
         const s4 = buildStep({
           key: 'join', goal: `b 都是 ${L} 了，接成連比`,
@@ -77,7 +65,7 @@
           ],
           hints: ['用上面兩行擴大以後的數。', `a : b = ${A} : ${L}，b : c = ${L} : ${C}。`, `a : b : c = ${A} : ${L} : ${C}。`],
         }, rng);
-        return { stem: [], story: `已知 a : b = ${a1} : ${b1}，b : c = ${b2} : ${c2}，求 a : b : c。`, params: { a1, b1, b2, c2 }, answer: { identity: true }, answerText: `a : b : c = ${A} : ${L} : ${C}`, steps: [s1, s2, s3, s4] };
+        return { stem: [], story: `已知 a : b = ${a1} : ${b1}，b : c = ${b2} : ${c2}，求 a : b : c。`, params: { a1, b1, b2, c2 }, answer: { identity: true }, answerText: `a : b : c = ${A} : ${L} : ${C}`, steps: [s1, s2, s4] };
       }
 
       // 題型二：a : b : c = p : q : r，a + b + c = T

@@ -88,9 +88,9 @@
           ],
           hints: ['把常數移到等號右邊。', '移過去要變號。', `右邊是 ${num(N)} ${op(-m * k)}。`],
         }, rng));
-        steps.push(divideStep(rng, { A: m, K, x, wrongCoef: inner ? a : b, label: '要除以 x 的係數' }));
+        steps.push(divideStep(rng, { A: m, K, x, wrongCoef: inner ? a : b, label: `不是另一個數 ${inner ? a : b}` }));
       } else {
-        steps.push(divideStep(rng, { A: m, K: N, x, wrongCoef: inner ? a : b, label: '要除以 x 的係數' }));
+        steps.push(divideStep(rng, { A: m, K: N, x, wrongCoef: inner ? a : b, label: `不是另一個數 ${inner ? a : b}` }));
       }
       return { stem: [stem], task: '解比例式', params: { a, b, c, k, inner }, answer: { x }, answerText: `x = ${num(x)}`, steps };
     }),

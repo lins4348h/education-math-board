@@ -21,7 +21,7 @@
         if (k ** b === T) return null;
         const x = (T - q) / p, wrong = (T + q) / p;
         const s1 = buildStep({
-          key: 'def', goal: `${LOG(b)} E = ${k} 就是 E = ${b}^${k}`,
+          key: 'def', goal: `對數的定義：真數 = ${b} 的幾次方？`,
           line: [`${E} =`, { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `${b}^${k}` }, k ** b < 1e6 && { key: 'us', text: `${k}^${b}`, trap: 'def_swap' },
@@ -40,7 +40,7 @@
           cards: [p !== 1 && T - q !== 0 && (T + q) / p !== T - q && { key: 'xd', text: num(T - q), trap: 'no_div' }, { key: 'xx', text: Q(T - q, p) }, { key: 'xw', text: Q(T + q, p), trap: 'move_sign' }],
           accept: [{ x: 'xx' }],
           diagnose: [{ when: { x: 'xd' }, kind: 'no_div', fb: `${term(p, 'x')} = ${num(T - q)}，還要除以 ${p}。` }, { when: { x: 'xw' }, kind: 'move_sign', fb: `${num(q)} 移到右邊要變號：${term(p, 'x')} = ${T} ${q > 0 ? '−' : '+'} ${Math.abs(q)}。` }],
-          hints: ['常數移到右邊（變號）。', `${term(p, 'x')} = ${num(T - q)}。`, `x = ${Q(T - q, p)}。`],
+          hints: ['常數移到右邊（變號）。', `${term(p, 'x')} = ${T} ${q > 0 ? '−' : '+'} ${Math.abs(q)}。`, `x = ${Q(T - q, p)}。`],
         }, rng);
         if (!s1 || s1.cards.length < 3) return null;
         return { stem: [`${LOG(b)}(${E}) = ${k}`], params: { type }, answer: { x }, answerText: `x = ${Q(T - q, p)}`, steps: [s1, s2] };
@@ -61,7 +61,7 @@
         hints: ['log M + log N = log(M × N)。', `真數是 x 乘 (${X(c)})。`, `${LOG(b)}(x(${X(c)}))。`],
       }, rng);
       const s2 = buildStep({
-        key: 'def', goal: `用定義：真數 = ${b}^${k}`,
+        key: 'def', goal: `對數的定義：真數 = ${b} 的幾次方？`,
         line: [`x(${X(c)}) =`, { slot: 'u' }],
         cards: [b * k !== T && { key: 'um', text: `${b} × ${k}`, trap: 'pow_mul' }, { key: 'uu', text: `${b}^${k}` }, { key: 'us', text: `${k}^${b}`, trap: 'def_swap' }],
         accept: [{ u: 'uu' }],

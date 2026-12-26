@@ -15,7 +15,7 @@
       const na = Math.floor(N / a), nb = Math.floor(N / b), nab = Math.floor(N / L), nx = Math.floor(N / (a * b));
       if (nab === nx || nab === 0) return null;
       const s1 = buildStep({
-        key: 'cnt', goal: `1～${N} 裡 ${a} 的倍數有 ${N} ÷ ${a} 的整數部分個`,
+        key: 'cnt', goal: `1～${N} 裡，${a} 的倍數和 ${b} 的倍數各有幾個？`,
         line: ['n(A) =', { slot: 'a' }, '，n(B) =', { slot: 'b' }],
         cards: [
           { key: 'aa', text: String(na) }, { key: 'bb', text: String(nb) },
@@ -24,11 +24,11 @@
         accept: [{ a: 'aa', b: 'bb' }],
         diagnose: [
           { when: { a: 'ax' }, kind: 'floor', fb: `${a} × ${na + 1} = ${a * (na + 1)} 超過 ${N} 了，只有 ${na} 個。` },
-          { when: { b: 'ax' }, kind: 'floor', fb: `${b} × ${na + 1} 也要不超過 ${N}。` },
-          { when: { a: 'bx' }, kind: 'floor', fb: `${a} × ${nb + 1} 也要不超過 ${N}。` },
+          { when: { b: 'ax' }, kind: 'floor', fb: `${b} × ${na + 1} = ${b * (na + 1)} 超過 ${N} 了，只有 ${nb} 個。` },
+          { when: { a: 'bx' }, kind: 'floor', fb: `n(A) 要數 ${a} 的倍數：${N} ÷ ${a} 取整數部分，是 ${na}。` },
           { when: { b: 'bx' }, kind: 'floor', fb: `${b} × ${nb + 1} = ${b * (nb + 1)} 超過 ${N} 了，只有 ${nb} 個。` },
         ],
-        hints: [`${a} 的倍數個數 = ${N} ÷ ${a} 的整數部分。`, `${N} ÷ ${a} = ${(N / a).toFixed(2).replace(/\.?0+$/, '')}…`, `n(A) = ${na}，n(B) = ${nb}。`],
+        hints: [`用除的：${N} ÷ ${a}，只看整數部分；${b} 的倍數也一樣。`, `${N} ÷ ${a} 的商是 ${na}，${N} ÷ ${b} 的商是 ${nb}。`, `n(A) = ${na}，n(B) = ${nb}。`],
       }, rng);
       if (!s1 || s1.cards.length < 3) return null;
       const s2 = buildStep({

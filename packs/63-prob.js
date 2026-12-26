@@ -16,7 +16,7 @@
       if (type === 'dice') {
         const s = rnd(rng, 3, 11), c = 6 - Math.abs(s - 7), un = Math.ceil(c / 2);
         const s1 = buildStep({
-          key: 'ss', goal: '第一顆 6 種、第二顆 6 種，用乘的',
+          key: 'ss', goal: '第一顆有 6 種、第二顆有 6 種，一共有幾種結果？',
           line: ['n(S) =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [{ key: 'uu', text: '6 × 6' }, { key: 'ua', text: '6 + 6', trap: 'add_ss' }, { key: 'vv', text: '36' }, { key: 'va', text: '12', trap: 'add_ss' }],
           accept: [{ u: 'uu', v: 'vv' }],
@@ -24,7 +24,7 @@
             { when: { u: 'ua' }, kind: 'add_ss', fb: '每一種第一顆的結果，第二顆都有 6 種 → 用乘的。' },
             { when: { v: 'va' }, kind: 'add_ss', fb: '兩顆骰子的結果共有 6 × 6 = 36 種。' },
           ],
-          hints: ['乘法原理。', '6 × 6。', 'n(S) = 36。'],
+          hints: ['第一顆是 1 時，第二顆有 6 種；第一顆是 2 時，也有 6 種……', '一共 6 個 6，用乘的：6 × 6。', 'n(S) = 36。'],
         }, rng);
         const pairs = []; for (let i = 1; i <= 6; i++) if (s - i >= 1 && s - i <= 6) pairs.push(`(${i}, ${s - i})`);
         if (un === c) return null;
@@ -86,7 +86,7 @@
             { when: { u: 'ux' }, kind: 'one_ball', fb: `[frac:${r}|${n}] 是只取一顆是紅球的機率；取 2 顆要用 C(${r}, 2)。` },
             { when: { v: 'vx' }, kind: 'one_ball', fb: `n(A) = C(${r}, 2) = ${C2(r)}，n(S) = ${C2(n)}。` },
           ],
-          hints: [`n(A) = C(${r}, 2)。`, `[frac:${C2(r)}|${C2(n)}]。`, `約分 = ${Q(C2(r), C2(n))}。`],
+          hints: [`n(A) = C(${r}, 2)。`, `C(${r}, 2) = ${C2(r)}，n(S) = ${C2(n)}。`, `P(A) = ${Q(C2(r), C2(n))}。`],
         }, rng);
         return { stem: [], story: `袋中有 ${r} 顆紅球、${w} 顆白球，任取 2 顆，兩顆都是紅球的機率是多少？`, params: { type }, answer: { identity: true }, answerText: Q(C2(r), C2(n)), steps: [s1, s2] };
       }

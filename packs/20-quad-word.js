@@ -83,7 +83,7 @@
       }, rng);
 
       const s4 = buildStep({
-        key: 'solve', goal: `解出 x，再檢查：${type === 'rect' ? '長度' : '正數'}不能是負的`,
+        key: 'solve', goal: `解出 x，再檢查：${type === 'rect' ? '長度不能是負的' : '題目要的是正數，負的要捨去'}`,
         line: ['x =', { slot: 'x' }, '，負的不合'],
         cards: [
           { key: 'ok', text: num(w) },

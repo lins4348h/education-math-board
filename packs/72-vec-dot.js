@@ -60,7 +60,7 @@
             { when: { a: 'ax' }, kind: 'no_root', fb: `${A2} 是長度的平方，還要開根號。` },
             { when: { b: 'bx' }, kind: 'no_root', fb: `${B2} 是長度的平方，還要開根號。` },
           ],
-          hints: ['長度 = √(x² + y²)。', `|a⃗| = √${A2}，|b⃗| = √${B2}。`, `|a⃗| = ${La}，|b⃗| = ${Lb}。`],
+          hints: ['長度 = √(x² + y²)。', `平方相加：a⃗ 是 ${A2}，b⃗ 是 ${B2}，再各自開根號。`, `|a⃗| = ${La}，|b⃗| = ${Lb}。`],
         }, rng);
         if (!sL) return null;
         const s2 = buildStep({

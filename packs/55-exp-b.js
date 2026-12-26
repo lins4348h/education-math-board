@@ -6,6 +6,8 @@
   const pw = (a, e) => `${a}^${num(e)}`;
   const val = (a, e) => (e >= 0 ? num(a ** e) : `[frac:1|${a ** -e}]`);
 
+  const mulTxt = (a, n) => (n === 1 ? String(a) : Array(n).fill(a).join(' × ')); // 2, 3 → 2 × 2 × 2
+
   const pack = {
     id: 'exp-b', grade: '數B 第3冊', title: '指數律的化簡與求值', unit: '4-1 指數',
     pitch: '同底數相乘指數相加、相除指數相減；負指數是倒數，零次方是 1；分數指數先把底數寫成次方。',
@@ -39,7 +41,7 @@
           hints: ['相乘指數相加，相除指數相減。', `${num(m)} + ${num(n)} − ${num(k)}`.replace(/\+ −(\d)/g, '+ (−$1)').replace(/− −(\d)/g, '− (−$1)') + '。', `= ${pw(a, e)}。`],
         }, rng);
         const s2 = buildStep({
-          key: 'val', goal: e < 0 ? '負指數是倒數' : e === 0 ? '不是 0 的數，0 次方都是 1' : '算出次方',
+          key: 'val', goal: e < 0 ? '負指數是倒數' : e === 0 ? '想一想：0 次方是多少？' : '算出次方',
           line: [`${pw(a, e)} =`, { slot: 'v' }],
           cards: [e < 0 && { key: 'vm', text: `−${val(a, e)}`, trap: 'neg_exp' }, e === 0 && { key: 'vb', text: String(a), trap: 'zero_pow' }, e > 1 && e ** a !== a ** e && e ** a !== a * e && e ** a < 1e5 && { key: 'vs', text: num(e ** a), trap: 'swap_be' }, 
             { key: 'vv', text: val(a, e) },
@@ -53,7 +55,7 @@
             { when: { v: 'vz' }, kind: 'zero_pow', fb: '不是 0 的數，0 次方是 1。' },
             { when: { v: 'vt' }, kind: 'times', fb: `${a}^${e} 是 ${e} 個 ${a} 相乘，不是 ${a} × ${e}。` },
           ],
-          hints: [e < 0 ? `${pw(a, e)} = [frac:1|${a}^${-e}]。` : e === 0 ? 'a⁰ = 1。' : `${e} 個 ${a} 相乘。`, `${a}^${Math.abs(e)} = ${a ** Math.abs(e)}。`, `= ${val(a, e)}。`],
+          hints: [e < 0 ? `${pw(a, e)} = [frac:1|${a}^${-e}]。` : e === 0 ? `${a} ÷ ${a} 的指數相減，剛好是 0。` : `${e} 個 ${a} 相乘。`, e === 0 ? `${a} ÷ ${a} 等於多少？` : `${a}^${Math.abs(e)} = ${mulTxt(a, Math.abs(e))}。`, `= ${val(a, e)}。`],
         }, rng);
         if (!s1 || !s2 || s1.cards.length < 2 || s2.cards.length < 2) return null;
         return { stem: [stem], task: '計算', params: { type }, answer: { identity: true }, answerText: val(a, e), steps: [s1, s2] };
@@ -65,7 +67,7 @@
       const b = t ** q, E = `[frac:${num(p)}|${q}]`;
       const stem = `${b}^${E}`;
       const s1 = buildStep({
-        key: 'base', goal: `${b} = ${t}^${q}；次方的次方，指數相乘`,
+        key: 'base', goal: `把 ${b} 寫成 ${t} 的次方；次方的次方，指數相乘`,
         line: [`${stem} = (${t}^${q})^${E} =`, { slot: 'w' }],
         cards: [{ key: 'wb', text: pw(b, p), trap: 'base_keep' }, { key: 'ww', text: pw(t, p) }, { key: 'wa', text: `${t}^[frac:${num(q * q + p)}|${q}]`, trap: 'add_exp' }],
         accept: [{ w: 'ww' }],
@@ -85,7 +87,7 @@
           { when: { v: 'vn' }, kind: 'neg_exp', fb: `負指數不是負數：${pw(t, p)} = 1 ÷ ${t}^${-p}。` },
           { when: { v: 'vt' }, kind: 'times', fb: `${t}^${p} 是 ${p} 個 ${t} 相乘。` },
         ],
-        hints: [p < 0 ? '負指數是倒數。' : `${p} 個 ${t} 相乘。`, `${t}^${Math.abs(p)} = ${t ** Math.abs(p)}。`, `= ${val(t, p)}。`],
+        hints: [p < 0 ? '負指數是倒數。' : `${p} 個 ${t} 相乘。`, `${t}^${Math.abs(p)} = ${mulTxt(t, Math.abs(p))}。`, `= ${val(t, p)}。`],
       }, rng);
       if (!s2 || s2.cards.length < 2) return null;
       return { stem: [stem], task: '計算', params: { type }, answer: { identity: true }, answerText: val(t, p), steps: [s1, s2] };

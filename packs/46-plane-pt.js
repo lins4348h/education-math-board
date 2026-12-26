@@ -21,6 +21,7 @@
     stepLabels: { set: '列式', val: '算出距離', mid: '中點坐標', cen: '重心坐標', div: '分點坐標' },
     make: makeWith('plane-pt', (rng) => {
       const type = pick(rng, ['dist', 'dist', 'mid', 'cen', 'div']);
+      const one = () => {
       const x1 = rnd(rng, -6, 6), y1 = rnd(rng, -6, 6);
 
       if (type === 'dist') {
@@ -106,7 +107,7 @@
       if (px === py || Math.abs(x2) > 12 || Math.abs(y2) > 12) return null;
       const w = (c1, c2, a, b) => `${a} × ${pn(c1)} + ${b} × ${pn(c2)}`;
       const s1 = buildStep({
-        key: 'div', goal: `AP : PB = ${m} : ${n}，P 比較靠近${m < n ? ' A' : ' B'}：A 乘 ${n}、B 乘 ${m}，再除以 ${m + n}`,
+        key: 'div', goal: `AP : PB = ${m} : ${n}，P 比較靠近${m < n ? ' A' : ' B'}，想想 A、B 各要乘多少，再除以 ${m + n}`,
         line: ['P = (', { frac: [[{ slot: 'u' }], [String(m + n)]] }, ',', { frac: [[w(y1, y2, n, m)], [String(m + n)]] }, ') =', { slot: 'p' }],
         cards: [
           { key: 'uu', text: w(x1, x2, n, m) }, { key: 'uw', text: w(x1, x2, m, n), trap: 'div_swap' },
@@ -120,6 +121,10 @@
         hints: [`AP : PB = ${m} : ${n}，P 離${m < n ? ' A' : ' B'} 比較近。`, `x 坐標 = (${n} × ${pn(x1)} + ${m} × ${pn(x2)}) ÷ ${m + n}。`, `P = ${pt(px, py)}。`],
       }, rng);
       return { stem: [], story: `已知 A${pt(x1, y1)}、B${pt(x2, y2)}，P 在線段 AB 上，且 AP : PB = ${m} : ${n}，求 P 的坐標。`, params: { type }, answer: { identity: true }, answerText: `P${pt(px, py)}`, steps: [s1] };
+      };
+      // 先決定題型，數字不合時只重抽數字，每種題型才都抽得到
+      for (let i = 0; i < 3000; i++) { const p = one(); if (p && p.steps.every(Boolean)) return p; }
+      return null;
     }),
   };
 

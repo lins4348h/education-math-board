@@ -14,7 +14,7 @@
       no_c: '漏了常數項', no_sq: '分母的係數沒有平方', no_abs: '沒取絕對值（距離變負的）', no_root: '分母忘了開根號',
       add_c: '兩個常數相加', flip: '分子、分母放反', half_c: '只把 x、y 的係數調整，常數沒跟著除',
     },
-    stepLabels: { same: '係數調成一樣', num: '算分子', den: '算分母', dist: '相除求距離' },
+    stepLabels: { same: '係數調成一樣', num: '算分子', den: '算分母、求距離' },
     make: makeWith('pt-line', (rng) => {
       const type = pick(rng, ['pt', 'pt', 'par', 'par2']);
       const [ua, ub] = pick(rng, [[3, 4], [4, 3], [5, 12], [12, 5], [6, 8], [8, 6], [1, 1], [1, 2], [2, 1]]);
@@ -67,35 +67,25 @@
         ],
         hints: [isPt ? '分子是 |ax₀ + by₀ + c|。' : '分子是 |c₁ − c₂|。', `絕對值裡面算出來是 ${num(N)}。`, `|${num(N)}| = ${top}。`],
       }, rng));
+      const flip = root ? `[frac:${root}|${top}]` : Q(h, top);
+      const flipOk = top > 1 && flip !== H1 && flip !== String(H);
       steps.push(buildStep({
-        key: 'den', goal: '分母：√(a² + b²)，a、b 是 x、y 的係數',
-        line: ['√(', { slot: 'v' }, ') =', { slot: 'h' }],
+        key: 'den', goal: '分母是 √(a² + b²)，a、b 是 x、y 的係數；再算分子 ÷ 分母',
+        line: ['√(', { slot: 'v' }, ') =', { slot: 'h' }, { br: 1 }, isPt ? 'd(P, L) =' : 'd(L₁, L₂) =', { slot: 'd' }],
         cards: [
           { key: 'vv', text: `${pn(a)}² + ${b}²` }, a + b !== H && { key: 'vn', text: `${num(a)} + ${b}`, trap: 'no_sq' },
           { key: 'hh', text: H1 }, { key: 'hr', text: String(H), trap: 'no_root' },
+          { key: 'dd', text: ans },
+          flipOk ? { key: 'df', text: flip, trap: 'flip' } : { key: 'dr', text: Q(top, H), trap: 'no_root' },
         ],
-        accept: [{ v: 'vv', h: 'hh' }],
+        accept: [{ v: 'vv', h: 'hh', d: 'dd' }],
         diagnose: [
           { when: { v: 'vn' }, kind: 'no_sq', fb: '係數要先平方再相加。' },
           { when: { h: 'hr' }, kind: 'no_root', fb: `${H} 還在根號裡，要開根號。` },
-        ],
-        hints: ['分母是 √(a² + b²)。', `${pn(a)}² + ${b}² = ${H}。`, `√${H}${root ? ' 不能再化簡' : ` = ${h}`}。`],
-      }, rng));
-      const simp = ans !== `[frac:${top}|${H1}]`;
-      steps.push(buildStep({
-        key: 'dist', goal: simp ? '距離 = 分子 ÷ 分母，再約分' : '距離 = 分子 ÷ 分母',
-        line: [isPt ? 'd(P, L) =' : 'd(L₁, L₂) =', { frac: [[{ slot: 'p' }], [{ slot: 'q' }]] }, ...(simp ? ['=', { slot: 'd' }] : [])],
-        cards: [
-          { key: 'pp', text: String(top) }, { key: 'qq', text: H1 }, H !== top && String(H) !== ans && { key: 'qr', text: String(H), trap: 'no_root' },
-          simp && { key: 'dd', text: ans }, simp && Q(h, top) !== H1 && Q(h, top) !== String(top) && { key: 'df', text: Q(h, top), trap: 'flip' },
-        ],
-        accept: [simp ? { p: 'pp', q: 'qq', d: 'dd' } : { p: 'pp', q: 'qq' }],
-        diagnose: [
-          { when: { p: 'qq', q: 'pp' }, kind: 'flip', fb: `上面放絕對值算出來的 ${top}，下面放 ${H1}。` },
-          { when: { q: 'qr' }, kind: 'no_root', fb: `分母是開根號之後的 ${H1}。` },
           { when: { d: 'df' }, kind: 'flip', fb: `是 ${top} ÷ ${H1}，不是倒過來。` },
+          { when: { d: 'dr' }, kind: 'no_root', fb: `分母是開根號之後的 ${H1}，不是 ${H}。` },
         ],
-        hints: ['用前兩步算出來的數。', `分子 ${top}，分母 ${H1}。`, `距離是 ${ans}。`],
+        hints: ['分母是 √(a² + b²)。', `${pn(a)}² + ${b}² = ${H}，√${H}${root ? ' 不能再化簡' : ` = ${h}`}。`, `${top} ÷ ${H1}，距離是 ${ans}。`],
       }, rng));
       return { stem: [], story, params: { type }, answer: { identity: true }, answerText: `距離是 ${ans}`, steps };
     }),

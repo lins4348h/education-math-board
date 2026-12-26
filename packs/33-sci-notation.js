@@ -23,7 +23,7 @@
         if (type === 'big') {
           const e = rnd(rng, len, 9), N = String(m) + '0'.repeat(e - (len - 1));
           const s = buildStep({
-            key: 'write', goal: `係數放在 1 到 10 之間；${N} 是 ${N.length} 位數，小數點往左移 ${e} 位`,
+            key: 'write', goal: '係數放在 1 到 10 之間；數一數，小數點往左移了幾位',
             line: [`${N} =`, { slot: 'c' }, '×', { slot: 'p' }],
             cards: [
               { key: 'cc', text: c }, { key: 'pp', text: P10(e) },
@@ -34,7 +34,7 @@
               { when: { c: 'cw' }, kind: 'not_1_10', fb: `${c10} 比 10 大。科學記號的係數要在 1 到 10 之間：${c}。` },
               { when: { p: 'pw' }, kind: 'count_digits', fb: `${N} 是 ${N.length} 位數，但小數點只要往左移 ${e} 位（位數 − 1）：${P10(e)}。` },
             ],
-            hints: ['係數只留一位整數。', `${c} × 10 的幾次方會等於 ${N}？`, `小數點移了 ${e} 位：${P10(e)}。`],
+            hints: ['係數只留一位整數。', `小數點從 ${N} 的最後面，往左移到 ${c[0]} 的後面，數一數移了幾位。`, `小數點移了 ${e} 位：${P10(e)}。`],
           }, rng);
           return { stem: [N], task: '寫成科學記號', params: { m, e }, answer: { identity: true }, answerText: `${c} × ${P10(e)}`, steps: [s] };
         }
@@ -79,7 +79,7 @@
       if (ab >= 10) {
         const c = dec(ab, 1);
         steps.push(buildStep({
-          key: 'adjust', goal: `${ab} 不在 1 到 10 之間：${ab} = ${c} × 10，多出來的 10 併進 10 的次方`,
+          key: 'adjust', goal: `${ab} 不在 1 到 10 之間：拆成「小數 × 10」，多出來的 10 併進 10 的次方`,
           line: [`${ab} × ${P10(m + n)} =`, { slot: 'c' }, '×', { slot: 'p' }],
           cards: [
             { key: 'cc', text: c }, { key: 'pp', text: P10(m + n + 1) },

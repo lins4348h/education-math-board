@@ -8,28 +8,28 @@
   const pack = {
     id: 'sqrt-approx', grade: '八上', title: '平方根與近似值', unit: '平方根與畢氏定理（平方根的近似值）',
     pitch: '先找夾住它的兩個平方數，√N 就在兩個整數之間；再用十分逼近法，一位一位夾出來。',
-    kinds: { not_consecutive: '不是相鄰的兩個整數', forgot_root: '忘了開根號，寫成平方數', tenth_wrong: '小數第一位找錯', round_wrong: '四捨五入取錯' },
-    stepLabels: { int: '夾在兩個平方數之間', root: '√N 的整數範圍', tenth: '小數第一位', round: '四捨五入' },
+    kinds: { not_consecutive: '不是相鄰的兩個平方數', forgot_root: '忘了開根號，寫成平方數', tenth_wrong: '小數第一位找錯', round_wrong: '四捨五入取錯' },
+    stepLabels: { int: '找相鄰的平方數', root: '√N 的整數範圍', tenth: '小數第一位', round: '四捨五入' },
     make: makeWith('sqrt-approx', (rng) => {
       const N = rnd(rng, 5, 150), a = Math.floor(Math.sqrt(N));
       if (a * a === N || a < 2) return null;
       const steps = [];
       steps.push(buildStep({
-        key: 'int', goal: `找出兩個相鄰的整數，它們的平方夾住 ${N}`,
-        line: [{ slot: 'p' }, `² < ${N} <`, { slot: 'q' }, '²'],
+        key: 'int', goal: `平方數是 1、4、9、16……：找出最靠近 ${N} 的兩個，一個比它小、一個比它大`,
+        line: [{ slot: 'p' }, `< ${N} <`, { slot: 'q' }],
         cards: [
-          { key: 'pp', text: String(a) }, { key: 'qq', text: String(a + 1) },
-          { key: 'pw', text: String(a - 1), trap: 'not_consecutive' }, { key: 'qw', text: String(a + 2), trap: 'not_consecutive' },
+          { key: 'pp', text: String(a * a) }, { key: 'qq', text: String((a + 1) ** 2) },
+          { key: 'pw', text: String((a - 1) ** 2), trap: 'not_consecutive' }, { key: 'qw', text: String((a + 2) ** 2), trap: 'not_consecutive' },
         ],
         accept: [{ p: 'pp', q: 'qq' }],
         diagnose: [
-          { when: { p: 'pw' }, kind: 'not_consecutive', fb: `${a}² = ${a * a} 也比 ${N} 小，要找最接近的：${a}。` },
-          { when: { q: 'qw' }, kind: 'not_consecutive', fb: `${a + 1}² = ${(a + 1) ** 2} 就比 ${N} 大了，要找最接近的：${a + 1}。` },
+          { when: { p: 'pw' }, kind: 'not_consecutive', fb: `${a * a} 也比 ${N} 小，而且更接近。` },
+          { when: { q: 'qw' }, kind: 'not_consecutive', fb: `${(a + 1) ** 2} 就比 ${N} 大了，而且更接近。` },
         ],
-        hints: ['列出平方數：1、4、9、16、25、36……', `${a}² = ${a * a}，${a + 1}² = ${(a + 1) ** 2}。`, `${a}² < ${N} < ${a + 1}²。`],
+        hints: ['把 1、2、3……一個一個平方，寫成一列。', `${a}² = ${a * a}，${a + 1}² = ${(a + 1) ** 2}。`, `${a * a} < ${N} < ${(a + 1) ** 2}。`],
       }, rng));
       steps.push(buildStep({
-        key: 'root', goal: '兩邊開根號，√N 就夾在兩個整數之間',
+        key: 'root', goal: '三個數都開根號，看夾在哪兩個整數之間',
         line: [{ slot: 'p' }, `< √${N} <`, { slot: 'q' }],
         cards: [
           { key: 'pp', text: String(a) }, { key: 'qq', text: String(a + 1) },

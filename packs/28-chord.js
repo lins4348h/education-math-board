@@ -93,6 +93,7 @@
       }
       if (type === 'len') {
         const steps = [
+          hyp(['OA（半徑）', 'OM（弦心距）', 'AM（弦長的一半）'], 0, '直角在 M，斜邊是直角對面的 OA，也就是半徑。', 'OM 垂直 AB'),
           pyth('AM²', c, a), root('AM', b * b, b),
           buildStep({
             key: 'double', goal: 'M 是 AB 的中點，AB = AM × 2',

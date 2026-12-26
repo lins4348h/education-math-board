@@ -54,7 +54,7 @@
           { when: { s: 'ro' }, kind: 'recip_only', fb: '倒數之後還要變號：相乘才會是 −1。' },
           { when: { s: 'no' }, kind: 'neg_only', fb: !perp ? '平行的兩條線斜率一樣，不用變號。' : '變號之後還要取倒數：相乘才會是 −1。' },
         ],
-        hints: [perp ? '垂直：斜率相乘 = −1。' : '平行：斜率相同。', perp ? `m₂ = −1 ÷ (${m})。` : `m₂ = ${m}。`, `m₂ = ${perp ? Q(-dx, dy) : m}。`],
+        hints: [perp ? '垂直：斜率相乘 = −1。' : '平行：斜率相同。', perp ? `m₂ = −1 ÷ (${m})。` : '不用變號，也不用取倒數。', `m₂ = ${perp ? Q(-dx, dy) : m}。`],
       }, rng);
       return {
         stem: [], story: `直線 L₁ 通過 A${pt(x1, y1)}、B${pt(x2, y2)}，直線 L₂ 與 L₁ ${perp ? '垂直' : '平行'}，求 L₂ 的斜率 m₂。`,

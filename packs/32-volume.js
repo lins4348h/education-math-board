@@ -97,7 +97,8 @@
       const V = cone ? (R2 * h) / 3 : R2 * h;
       if (cone) steps.push(coneVol(rng, P(R2), h, P(V), P(R2 * h), String(V)));
       else steps.push(buildStep({
-        key: 'vol', goal: '柱體體積 = 底面積 × 高',
+        key: 'vol', fallback: '前一格放錐體要乘的幾分之幾，後一格放算出來的體積。', orderFb: '卡片都選對了，只是位置要換：前一格放錐體要乘的幾分之幾，後一格放算出來的體積。',
+        goal: '柱體體積 = 底面積 × 高',
         line: [`體積 = ${P(R2)} × ${h} =`, { slot: 'v' }],
         cards: [r !== 2 && { key: 'vc', text: P(2 * r * h), trap: 'circ_area' }, { key: 'vv', text: P(V) }, { key: 'vp', text: String(V), trap: 'drop_pi' }],
         accept: [{ v: 'vv' }],
@@ -114,7 +115,8 @@
   // 錐體體積：選係數和算體積放在同一步（B 底面積、V 體積、cyl 同底同高柱體的體積、noPi 漏掉 π 的答案）
   function coneVol(rng, B, h, V, cyl, noPi) {
     return buildStep({
-      key: 'vol', goal: '錐體的體積是同底同高柱體的幾分之幾？乘上去，算出體積',
+      key: 'vol', fallback: '前一格放錐體要乘的幾分之幾，後一格放算出來的體積。', orderFb: '卡片都選對了，只是位置要換：前一格放錐體要乘的幾分之幾，後一格放算出來的體積。',
+        goal: '錐體的體積是同底同高柱體的幾分之幾？乘上去，算出體積',
       line: [`體積 = ${B} × ${h} ×`, { slot: 'k' }, '=', { slot: 'v' }],
       cards: [
         { key: 'kk', text: '[frac:1|3]' }, { key: 'kh', text: '[frac:1|2]', trap: 'half_not_third' },

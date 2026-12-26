@@ -80,7 +80,8 @@
       }, rng);
       const D = v2 - v1, R = V - v1 * N;
       const s4 = buildStep({
-        key: 'eliminate', goal: '加減消去：② 減去 ① 的幾倍，可以消去 x？',
+        key: 'eliminate', fallback: '前一格放要乘的倍數，後一格放相減後剩下的式子。', orderFb: '卡片都選對了，只是位置要換：前一格放要乘的倍數，後一格放相減後剩下的式子。',
+        goal: '加減消去：② 減去 ① 的幾倍，可以消去 x？',
         line: ['② − ① ×', { slot: 'k' }, '，得', { slot: 'r' }],
         cards: [
           { key: 'k', text: num(v1) },
@@ -96,7 +97,8 @@
         hints: [`② 的 x 係數是 ${v1}，① 的 x 係數是 1。`, `① × ${v1} 後再相減，x 就消去了。`, `${V} − ${v1} × ${N} = ${num(R)}。`],
       }, rng);
       const s5 = buildStep({
-        key: 'solve', goal: '先求 y，再代回 ① 求 x',
+        key: 'solve', fallback: '前一格放 y 的值，後一格放代回去算出來的 x。', orderFb: '卡片都選對了，只是位置要換：前一格放 y 的值，後一格放代回去算出來的 x。',
+        goal: '先求 y，再代回 ① 求 x',
         scaffold: `${term(D, 'y')} = ${num(R)}，y = ${num(R)} ÷ ${pn(D)}；再由 x + y = ${N} 求 x`,
         line: ['y =', { slot: 'y' }, `，x = ${N} − y =`, { slot: 'x' }],
         cards: [

@@ -3,6 +3,13 @@
 // 誘答卡來自「同號沒有得正」「異號沒有得負」「異號卻把數字相加」「同號卻把數字相減」「正負號取錯」。
 (function () {
   const { buildStep, makeWith, rnd, pick, num, sg, op } = SB.tools;
+  // 加減的順序不同也算對；往後放的卡片要自己帶正負號，才不會黏成相乘
+  const anyOrder = (spec) => {
+    const slots = Object.keys(spec.accept[0]), text = (k) => spec.cards.find((c) => c && c.key === k).text, out = [];
+    const go = (left, got) => (left.length ? left.forEach((k) => { if (!got.length || /^[+−]/.test(text(k))) go(left.filter((v) => v !== k), [...got, k]); }) : out.push(Object.fromEntries(slots.map((s, i) => [s, got[i]]))));
+    go(Object.values(spec.accept[0]), []);
+    return { ...spec, accept: [...spec.accept, ...out.filter((a) => slots.some((s) => a[s] !== spec.accept[0][s]))] };
+  };
 
   const P = (n) => `(${n < 0 ? '−' : '+'}${Math.abs(n)})`; // 題目裡一律帶括號：(−8)、(+5)
   const sgn = (n) => (n < 0 ? -1 : 1);
@@ -66,8 +73,9 @@
       const stem = `${P(a)} − ${P(b)} ${o2 < 0 ? '−' : '+'} ${P(c)}`;
 
       const m1 = mergeCard(-1, b, 'p'), m2 = mergeCard(o2, c, 'q');
-      const s1 = buildStep({
-        key: 'merge', goal: '去括號：兩個符號碰在一起，同號得正、異號得負',
+      const s1 = buildStep(anyOrder({
+        key: 'merge', fallback: '每個數去掉括號後，帶著自己的正負號，一格放一個。', orderFb: '卡片都選對了，只是位置要換：每個數去掉括號後，帶著自己的正負號，一格放一個。',
+        goal: '去括號：兩個符號碰在一起，同號得正、異號得負',
         line: [`${stem} =`, num(a), { slot: 'p' }, { slot: 'q' }],
         cards: [m1.ok, m2.ok, m1.trap, { ...m2.trap, key: 'qw' }],
         accept: [{ p: 'p', q: 'q' }],
@@ -76,7 +84,7 @@
           { when: { q: 'qw' }, kind: m2.trap.trap, fb: m2.fb },
         ],
         hints: ['看括號外的符號和括號裡的符號：同號得正、異號得負。', `「− ${P(b)}」：${m1.rule}。`, `第一格是 ${m1.ok.text}。`],
-      }, rng);
+      }), rng);
       const s2 = addStep('first', '由左往右，先算前兩項', a, y1, op(y2), rng);
       const s3 = addStep('last', '再算最後一項', r1, y2, '', rng);
       return { stem: [stem], task: '計算', params: { a, b, c, o2 }, answer: { identity: true }, answerText: num(r2), steps: [s1, s2, s3] };

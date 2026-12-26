@@ -48,7 +48,8 @@
         }, rng);
         const twoSlots = r !== `√${s}`;
         const s2 = buildStep({
-          key: 'val', goal: '先各自平方再相加，最後開根號',
+          key: 'val', fallback: '根號裡放平方相加的結果，最後一格放開根號後的答案。', orderFb: '卡片都選對了，只是位置要換：根號裡放平方相加的結果，最後一格放開根號後的答案。',
+        goal: '先各自平方再相加，最後開根號',
           line: [`AB = √(${pn(dx)}² + ${pn(dy)}²) = √`, { slot: 's' }, ...(twoSlots ? ['=', { slot: 'r' }] : [])],
           cards: [!twoSlots && Math.abs(dx) + Math.abs(dy) !== s && Math.abs(dx) + Math.abs(dy) !== sq && { key: 'sa', text: String(Math.abs(dx) + Math.abs(dy)), trap: 'split_root' }, 
             { key: 'ss', text: String(s) }, sq !== s && { key: 'sq', text: String(sq), trap: 'sq_sum' },
@@ -78,7 +79,8 @@
         const sum = (j) => P.map((p, i) => (i ? pn(p[j]) : num(p[j]))).join(' + ');
         const N = type === 'mid' ? 'M' : 'G';
         const s1 = buildStep({
-          key: type, goal: type === 'mid' ? '中點 = (x 坐標的平均, y 坐標的平均)' : '重心 = (三個 x 坐標的平均, 三個 y 坐標的平均)',
+          key: type, fallback: '前面的分子放 x 坐標的算式，後面的分子放 y 坐標的算式，最後一格放算好的坐標。', orderFb: '卡片都選對了，只是位置要換：前面的分子放 x 坐標的算式，後面的分子放 y 坐標的算式，最後一格放算好的坐標。',
+        goal: type === 'mid' ? '中點 = (x 坐標的平均, y 坐標的平均)' : '重心 = (三個 x 坐標的平均, 三個 y 坐標的平均)',
           line: [`${N} = (`, { frac: [[{ slot: 'u' }], [String(k)]] }, ',', { frac: [[{ slot: 'v' }], [String(k)]] }, ') =', { slot: 'm' }],
           cards: [
             { key: 'uu', text: sum(0) }, { key: 'vv', text: sum(1) },
@@ -107,7 +109,8 @@
       if (px === py || Math.abs(x2) > 12 || Math.abs(y2) > 12) return null;
       const w = (c1, c2, a, b) => `${a} × ${pn(c1)} + ${b} × ${pn(c2)}`;
       const s1 = buildStep({
-        key: 'div', goal: `AP : PB = ${m} : ${n}，P 比較靠近${m < n ? ' A' : ' B'}，想想 A、B 各要乘多少，再除以 ${m + n}`,
+        key: 'div', fallback: '分子放 x 坐標的算式，最後一格放算好的坐標。', orderFb: '卡片都選對了，只是位置要換：分子放 x 坐標的算式，最後一格放算好的坐標。',
+        goal: `AP : PB = ${m} : ${n}，P 比較靠近${m < n ? ' A' : ' B'}，想想 A、B 各要乘多少，再除以 ${m + n}`,
         line: ['P = (', { frac: [[{ slot: 'u' }], [String(m + n)]] }, ',', { frac: [[w(y1, y2, n, m)], [String(m + n)]] }, ') =', { slot: 'p' }],
         cards: [
           { key: 'uu', text: w(x1, x2, n, m) }, { key: 'uw', text: w(x1, x2, m, n), trap: 'div_swap' },

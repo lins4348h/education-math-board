@@ -15,7 +15,8 @@
       const na = Math.floor(N / a), nb = Math.floor(N / b), nab = Math.floor(N / L), nx = Math.floor(N / (a * b));
       if (nab === nx || nab === 0) return null;
       const s1 = buildStep({
-        key: 'cnt', goal: `1～${N} 裡，${a} 的倍數和 ${b} 的倍數各有幾個？`,
+        key: 'cnt', fallback: '前一格放 A 有幾個，後一格放 B 有幾個。', orderFb: '卡片都選對了，只是位置要換：前一格放 A 有幾個，後一格放 B 有幾個。',
+        goal: `1～${N} 裡，${a} 的倍數和 ${b} 的倍數各有幾個？`,
         line: ['n(A) =', { slot: 'a' }, '，n(B) =', { slot: 'b' }],
         cards: [
           { key: 'aa', text: String(na) }, { key: 'bb', text: String(nb) },
@@ -32,7 +33,8 @@
       }, rng);
       if (!s1 || s1.cards.length < 3) return null;
       const s2 = buildStep({
-        key: 'both', goal: `同時是 ${a} 和 ${b} 的倍數 = 最小公倍數的倍數`,
+        key: 'both', fallback: '前一格放最小公倍數，後一格放它的倍數有幾個。', orderFb: '卡片都選對了，只是位置要換：前一格放最小公倍數，後一格放它的倍數有幾個。',
+        goal: `同時是 ${a} 和 ${b} 的倍數 = 最小公倍數的倍數`,
         line: [`${a}、${b} 的最小公倍數是`, { slot: 'l' }, '，n(A ∩ B) =', { slot: 'c' }],
         cards: [
           { key: 'll', text: String(L) }, { key: 'lx', text: String(a * b), trap: 'lcm_ab' },
@@ -46,7 +48,8 @@
         hints: [`${a} 和 ${b} 的最小公倍數是多少？`, `最小公倍數是 ${L}。`, `${N} ÷ ${L} 的整數部分 = ${nab}。`],
       }, rng);
       const s3 = buildStep({
-        key: 'union', goal: '兩邊都算到的部分要減掉一次',
+        key: 'union', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: '兩邊都算到的部分要減掉一次',
         line: ['n(A ∪ B) =', { slot: 'u' }, '=', { slot: 'v' }],
         cards: [
           { key: 'uu', text: `${na} + ${nb} − ${nab}` }, { key: 'un', text: `${na} + ${nb}`, trap: 'no_sub' },

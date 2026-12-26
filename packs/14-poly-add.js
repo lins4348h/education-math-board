@@ -3,6 +3,13 @@
 // 誘答卡來自「括號前的減號沒有乘進去」「減號只乘到第一項」「括號前是加號卻變號」「合併時正負號錯」「不同次的項硬合併」。
 (function () {
   const { buildStep, makeWith, rnd, pick, num, sg, term, lin } = SB.tools;
+  // 加減的順序不同也算對；往後放的卡片要自己帶正負號，才不會黏成相乘
+  const anyOrder = (spec) => {
+    const slots = Object.keys(spec.accept[0]), text = (k) => spec.cards.find((c) => c && c.key === k).text, out = [];
+    const go = (left, got) => (left.length ? left.forEach((k) => { if (!got.length || /^[+−]/.test(text(k))) go(left.filter((v) => v !== k), [...got, k]); }) : out.push(Object.fromEntries(slots.map((s, i) => [s, got[i]]))));
+    go(Object.values(spec.accept[0]), []);
+    return { ...spec, accept: [...spec.accept, ...out.filter((a) => slots.some((s) => a[s] !== spec.accept[0][s]))] };
+  };
 
   const T2 = (c, signed) => term(c, 'x²', signed);
   const T1 = (c, signed) => term(c, 'x', signed);
@@ -27,8 +34,9 @@
       const stem = `(${P1}) ${minus ? '−' : '+'} (${P2})`;
 
       const t = minus ? 'minus_first_only' : 'over_flip';
-      const s1 = buildStep({
-        key: 'expand', goal: minus ? '去括號：括號前是減號，括號裡每一項都要變號' : '去括號：括號前是加號，括號裡照抄',
+      const s1 = buildStep(anyOrder({
+        key: 'expand', fallback: '照括號裡原來的順序，一項一項放。', orderFb: '卡片都選對了，只是位置要換：照括號裡原來的順序，一項一項放。',
+        goal: minus ? '去括號：括號前是減號，括號裡每一項都要變號' : '去括號：括號前是加號，括號裡照抄',
         line: [`${stem} =`, P1, { slot: 'p' }, { slot: 'q' }, { slot: 'r' }],
         cards: [
           { key: 'pp', text: T2(o * a2, true) },
@@ -51,11 +59,12 @@
             : { when: { r: 'rw' }, kind: 'over_flip', fb: '括號前是加號，括號裡每一項照抄，不用變號。' },
         ],
         hints: [minus ? '括號前是減號：括號裡每一項都要變號。' : '括號前是加號：括號裡照抄。', minus ? '同號得正、異號得負。' : '每一項的正負號都不變。', `第一格是 ${T2(o * a2, true)}。`],
-      }, rng);
+      }), rng);
 
       const full = `${P1} ${lin([[o * a2, 'x²'], [o * b2, 'x'], [o * c2, '']]).replace(/^(?!−)/, '+ ').replace(/^−/, '− ')}`;
-      const s2 = buildStep({
-        key: 'combine', goal: '合併同類項：x² 和 x²、x 和 x、常數和常數',
+      const s2 = buildStep(anyOrder({
+        key: 'combine', fallback: '照 x² 項、x 項、常數的順序，各放一張。', orderFb: '卡片都選對了，只是位置要換：照 x² 項、x 項、常數的順序，各放一張。',
+        goal: '合併同類項：x² 和 x²、x 和 x、常數和常數',
         line: [`${full} =`, { slot: 'p' }, { slot: 'q' }, { slot: 'r' }],
         cards: [
           { key: 'pp', text: T2(A) },
@@ -72,7 +81,7 @@
           { when: { q: 'qw' }, kind: 'combine_sign', fb: `x 項連同正負號合併：${num(b1)} ${o * b2 < 0 ? '−' : '+'} ${Math.abs(b2)} = ${num(B)}，得 ${T1(B)}。` },
         ],
         hints: ['只有同類項（次數相同）才能合併。', `x² 項：${num(a1)} 和 ${num(o * a2)}；x 項：${num(b1)} 和 ${num(o * b2)}。`, `第一格是 ${T2(A)}。`],
-      }, rng);
+      }), rng);
 
       return { stem: [stem], task: '化簡', params: { a1, b1, c1, a2, b2, c2, minus }, answer: { identity: true }, answerText: lin([[A, 'x²'], [B, 'x'], [C, '']]), steps: [s1, s2] };
     }),

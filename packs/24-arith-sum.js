@@ -41,7 +41,8 @@
       }
       const an = a1 + (n - 1) * d, S = (a1 + an) * n / 2;
       steps.push(buildStep({
-        key: 'sum', goal: '和 =（首項 + 末項）× 項數 ÷ 2',
+        key: 'sum', fallback: '分子的空格放項數，最後一格放算出來的和。', orderFb: '卡片都選對了，只是位置要換：分子的空格放項數，最後一格放算出來的和。',
+        goal: '和 =（首項 + 末項）× 項數 ÷ 2',
         line: ['和 =', { frac: [[`(${num(a1)} + ${pn(an)}) ×`, { slot: 'n' }], ['2']] }, '=', { slot: 's' }],
         cards: [
           { key: 'nn', text: String(n) }, { key: 'nw', text: String(n - 1), trap: 'count_plus1' },

@@ -5,7 +5,7 @@
   const { buildStep, makeWith, rnd, pick, nz, num, gcd, fracText, lin, term } = SB.tools;
   const Q = (n, d) => { const g = gcd(n, d) || 1; n /= g; d /= g; if (d < 0) { n = -n; d = -d; } return d === 1 ? num(n) : fracText(n, d); };
   const SUB = (n) => String(n).replace(/\d/g, (d) => '₀₁₂₃₄₅₆₇₈₉'[d]);
-  const LOG = (b) => (b === 10 ? 'log' : `log${SUB(b)}`);
+  const LOG = (b) => (b === 10 ? 'log ' : `log${SUB(b)}`);
   const X = (c) => lin([[1, 'x'], [c, '']]);
 
   const pack = {
@@ -21,7 +21,8 @@
         if (k ** b === T) return null;
         const x = (T - q) / p, wrong = (T + q) / p;
         const s1 = buildStep({
-          key: 'def', goal: `對數的定義：真數 = ${b} 的幾次方？`,
+          key: 'def', fallback: '前一格放底數的次方，後一格放算出來的數。', orderFb: '卡片都選對了，只是位置要換：前一格放底數的次方，後一格放算出來的數。',
+        goal: `對數的定義：真數 = ${b} 的幾次方？`,
           line: [`${E} =`, { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `${b}^${k}` }, k ** b < 1e6 && { key: 'us', text: `${k}^${b}`, trap: 'def_swap' },
@@ -32,7 +33,7 @@
             { when: { u: 'us' }, kind: 'def_swap', fb: `${LOG(b)} 的底數是 ${b}：真數 = ${b} 的 ${k} 次方。` },
             { when: { v: 'vs' }, kind: 'def_swap', fb: `是 ${b}^${k}，不是 ${k}^${b}。` },
           ],
-          hints: [`log 問的是「${b} 的幾次方」。`, `${LOG(b)}(${E}) = ${k} → ${E} = ${b}^${k}。`, `${b}^${k} = ${T}。`],
+          hints: [`log 問的是「${b} 的幾次方」。`, `${LOG(b).trim()}(${E}) = ${k} → ${E} = ${b}^${k}。`, `${b}^${k} = ${T}。`],
         }, rng);
         const s2 = buildStep({
           key: 'solve', goal: '解一元一次方程式',
@@ -43,7 +44,7 @@
           hints: ['常數移到右邊（變號）。', `${term(p, 'x')} = ${T} ${q > 0 ? '−' : '+'} ${Math.abs(q)}。`, `x = ${Q(T - q, p)}。`],
         }, rng);
         if (!s1 || s1.cards.length < 3) return null;
-        return { stem: [`${LOG(b)}(${E}) = ${k}`], params: { type }, answer: { x }, answerText: `x = ${Q(T - q, p)}`, steps: [s1, s2] };
+        return { stem: [`${LOG(b).trim()}(${E}) = ${k}`], params: { type }, answer: { x }, answerText: `x = ${Q(T - q, p)}`, steps: [s1, s2] };
       }
 
       // merge：log_b x + log_b(x + c) = k
@@ -51,17 +52,18 @@
       const divs = []; for (let d = 1; d <= T; d++) if (T % d === 0 && d * d !== T) divs.push(d);
       const r = pick(rng, divs), r2 = -T / r, c = T / r - r;
       if (!c || r === -r2 || -r === r2 || k ** b === T || k ** b > 1e5) return null;
-      const lhs = `${LOG(b)}x + ${LOG(b)}(${X(c)})`;
+      const lhs = `${LOG(b)}x + ${LOG(b).trim()}(${X(c)})`;
       const s1 = buildStep({
         key: 'merge', goal: 'log 相加 → 真數相乘',
         line: [`${lhs} = ${LOG(b)}`, { slot: 'm' }, `= ${k}`],
         cards: [r !== 1 && { key: 'mf', text: `(${lin([[1, 'x²'], [c, '']])})`, trap: 'mult_first' }, { key: 'mm', text: `(x(${X(c)}))` }, { key: 'ma', text: `(${lin([[2, 'x'], [c, '']])})`, trap: 'log_add' }],
         accept: [{ m: 'mm' }],
         diagnose: [{ when: { m: 'mf' }, kind: 'mult_first', fb: `x 要乘 (${X(c)}) 的每一項，寫成 x(${X(c)})。` }, { when: { m: 'ma' }, kind: 'log_add', fb: 'log 相加，真數是「相乘」，不是相加。' }],
-        hints: ['log M + log N = log(M × N)。', `真數是 x 乘 (${X(c)})。`, `${LOG(b)}(x(${X(c)}))。`],
+        hints: ['log M + log N = log(M × N)。', `真數是 x 乘 (${X(c)})。`, `${LOG(b).trim()}(x(${X(c)}))。`],
       }, rng);
       const s2 = buildStep({
-        key: 'def', goal: `對數的定義：真數 = ${b} 的幾次方？`,
+        key: 'def', fallback: '前一格放底數的次方，後一格放算出來的數。', orderFb: '卡片都選對了，只是位置要換：前一格放底數的次方，後一格放算出來的數。',
+        goal: `對數的定義：真數 = ${b} 的幾次方？`,
         line: [`x(${X(c)}) =`, { slot: 'u' }],
         cards: [b * k !== T && { key: 'um', text: `${b} × ${k}`, trap: 'pow_mul' }, { key: 'uu', text: `${b}^${k}` }, { key: 'us', text: `${k}^${b}`, trap: 'def_swap' }],
         accept: [{ u: 'uu' }],

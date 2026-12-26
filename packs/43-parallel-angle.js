@@ -51,7 +51,8 @@
         hints: ['先看：兩個角都在兩條平行線之間嗎？', '再看：在截線的同一側還是兩側？', `是${rel}。`],
       }, rng);
       const s2 = buildStep({
-        key: 'value', goal: eq ? `${rel}相等` : '同側內角互補：相加是 180°',
+        key: 'value', fallback: '前一格放兩個角的關係，後一格放算出來的度數。', orderFb: '卡片都選對了，只是位置要換：前一格放兩個角的關係，後一格放算出來的度數。',
+        goal: eq ? `${rel}相等` : '同側內角互補：相加是 180°',
         line: [`∠${j} =`, { slot: 'e' }, '=', { slot: 'v' }],
         cards: [
           { key: 'ee', text: `∠${i}`, trap: eq ? undefined : 'eq_supp_mix' }, { key: 'es', text: `180° − ∠${i}`, trap: eq ? 'eq_supp_mix' : undefined },

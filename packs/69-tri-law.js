@@ -37,7 +37,8 @@
         const a = rnd(rng, 2, 12), b = rnd(rng, 2, 12), C = pick(rng, [30, 45, 60, 90, 120, 135, 150]);
         const A = mul(T(a * b, 2), SIN(C)), A2 = mul(T(a * b), SIN(C));
         const s1 = buildStep({
-          key: 'area', goal: '兩邊夾一角：面積 = [frac:1|2] × 兩邊 × 夾角的 sin',
+          key: 'area', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: '兩邊夾一角：面積 = [frac:1|2] × 兩邊 × 夾角的 sin',
           line: ['面積 =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `[frac:1|2] × ${a} × ${b} × sin ${C}°` }, { key: 'un', text: `${a} × ${b} × sin ${C}°`, trap: 'no_half' },
@@ -59,7 +60,8 @@
         if (A === B || A + B >= 180) return null;
         const b = mul(T(a), mul(SIN(B), inv(SIN(A)))), bx = mul(T(a), mul(SIN(A), inv(SIN(B))));
         const s1 = buildStep({
-          key: 'sine', goal: '正弦定理：邊 ÷ 對角的 sin 都一樣；BC 對 ∠A、AC 對 ∠B',
+          key: 'sine', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: '正弦定理：邊 ÷ 對角的 sin 都一樣；BC 對 ∠A、AC 對 ∠B',
           line: ['AC =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `[frac:${a} × sin ${B}°|sin ${A}°]` }, { key: 'ux', text: `[frac:${a} × sin ${A}°|sin ${B}°]`, trap: 'angle_swap' },
@@ -78,7 +80,8 @@
         const a = rnd(rng, 2, 9), b = rnd(rng, 2, 9), C = pick(rng, [60, 120, 90]);
         const N = a * a + b * b + (C === 60 ? -a * b : C === 120 ? a * b : 0), M = a * a + b * b;
         const s1 = buildStep({
-          key: 'cos2', goal: `餘弦定理：AB² = BC² + AC² − 2 × BC × AC × cos C；cos ${C}° = ${txt(COS(C))}`,
+          key: 'cos2', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `餘弦定理：AB² = BC² + AC² − 2 × BC × AC × cos C；cos ${C}° = ${txt(COS(C))}`,
           line: ['AB² =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `${a}² + ${b}² − 2 × ${a} × ${b} × cos ${C}°` },
@@ -122,7 +125,8 @@
       if (c * c !== N || a === b || c === a || c === b) return null;
       const cx = (a * a + c * c - b * b) / (2 * a * c);
       const s1 = buildStep({
-        key: 'cosC', goal: '三邊求角：cos C = [frac:a² + b² − c²|2ab]，c 是 ∠C 的對邊',
+        key: 'cosC', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: '三邊求角：cos C = [frac:a² + b² − c²|2ab]，c 是 ∠C 的對邊',
         line: ['cos C =', { slot: 'u' }, '=', { slot: 'v' }],
         cards: [
           { key: 'uu', text: `[frac:${a}² + ${b}² − ${c}²|2 × ${a} × ${b}]` },

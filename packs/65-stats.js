@@ -24,7 +24,8 @@
         if (S % n) return null;
         const sum = xs.join(' + ');
         const s1 = buildStep({
-          key: 'mean', goal: `${n} 個數加起來，除以 ${n}`,
+          key: 'mean', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `${n} 個數加起來，除以 ${n}`,
           line: ['平均數 =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `[frac:${sum}|${n}]` }, { key: 'un', text: `[frac:${sum}|${n - 1}]`, trap: 'count_n' },
@@ -56,7 +57,8 @@
           const md = ys[(n - 1) / 2], ox = xs[(n - 1) / 2];
           if (md === ox) return null;
           s2 = buildStep({
-            key: 'mid', goal: `${n} 個數，中間是第 ${(n + 1) / 2} 個`,
+            key: 'mid', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `${n} 個數，中間是第 ${(n + 1) / 2} 個`,
             line: ['中位數 =', { slot: 'v' }],
             cards: [ys[(n - 3) / 2] !== ox && { key: 'vp', text: String(ys[(n - 3) / 2]), trap: 'mid_off' }, { key: 'vv', text: String(md) }, { key: 'vx', text: String(ox), trap: 'no_sort' }],
             accept: [{ v: 'vv' }],
@@ -67,7 +69,8 @@
           const a = ys[n / 2 - 1], b = ys[n / 2], oa = xs[n / 2 - 1], ob = xs[n / 2];
           if (a === b || a + b === oa + ob) return null;
           s2 = buildStep({
-            key: 'mid', goal: `${n} 個數，中間有兩個：第 ${n / 2} 和第 ${n / 2 + 1} 個`,
+            key: 'mid', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `${n} 個數，中間有兩個：第 ${n / 2} 和第 ${n / 2 + 1} 個`,
             line: ['中位數 =', { slot: 'u' }, '=', { slot: 'v' }],
             cards: [
               { key: 'uu', text: `[frac:${a} + ${b}|2]` }, { key: 'ux', text: `[frac:${oa} + ${ob}|2]`, trap: 'no_sort' },
@@ -103,7 +106,8 @@
           hints: ['離差 = 資料 − 平均數。', `第一個：${xs[0]} − ${m} = ${num(ds[0])}。`, `${dT((d) => d)}。`],
         }, rng);
         const s1 = buildStep({
-          key: 'var', goal: '每個離差先平方，再取平均',
+          key: 'var', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: '每個離差先平方，再取平均',
           line: ['σ² =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `[frac:${sq}|${n}]` }, { key: 'us', text: `[frac:${ds.map(PN).join(' + ')}|${n}]`, trap: 'no_square' },
@@ -132,7 +136,8 @@
       const m = rnd(rng, 5, 20), s = rnd(rng, 2, 6), a = pick(rng, [-3, -2, 2, 3, 4]), b = rnd(rng, -10, 10), A = Math.abs(a);
       if (!b) return null;
       const s1 = buildStep({
-        key: 'ymean', goal: '平均數跟著一起變：a × 平均數 + b',
+        key: 'ymean', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: '平均數跟著一起變：a × 平均數 + b',
         line: ['y 的平均數 =', { slot: 'u' }, '=', { slot: 'v' }],
         cards: [
           { key: 'uu', text: `${num(a)} × ${m} ${b < 0 ? '−' : '+'} ${Math.abs(b)}` }, { key: 'un', text: `${num(a)} × ${m}`, trap: 'mean_no_b' },
@@ -146,7 +151,8 @@
         hints: ['ȳ = a·x̄ + b。', `${num(a)} × ${m} ${b < 0 ? '−' : '+'} ${Math.abs(b)}。`, `= ${num(a * m + b)}。`],
       }, rng);
       const s2 = buildStep({
-        key: 'ysd', goal: '標準差只乘 |a|，加減常數不改變分散程度',
+        key: 'ysd', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: '標準差只乘 |a|，加減常數不改變分散程度',
         line: ['y 的標準差 =', { slot: 'u' }, '=', { slot: 'v' }],
         cards: [
           { key: 'uu', text: `|${num(a)}| × ${s}` }, { key: 'ub', text: `|${num(a)}| × ${s} ${b < 0 ? '−' : '+'} ${Math.abs(b)}`, trap: 'sd_shift' },

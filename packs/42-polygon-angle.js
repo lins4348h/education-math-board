@@ -25,7 +25,8 @@
       if (type === 'each') {
         const n = pick(rng, [5, 6, 8, 9, 10, 12]), S = (n - 2) * 180;
         const s1 = buildStep({
-          key: 'sum', goal: `從一個頂點畫對角線，${n} 邊形可以切成幾個三角形？`,
+          key: 'sum', fallback: '括號裡放可以切成幾個三角形，後一格放算出來的度數。', orderFb: '卡片都選對了，只是位置要換：括號裡放可以切成幾個三角形，後一格放算出來的度數。',
+        goal: `從一個頂點畫對角線，${n} 邊形可以切成幾個三角形？`,
           line: ['內角和 = (', { slot: 'k' }, ') × 180° =', { slot: 's' }],
           cards: [
             { key: 'kk', text: `${n} − 2` }, { key: 'kn', text: String(n), trap: 'n_not_minus2' },
@@ -74,7 +75,8 @@
       const A = rnd(rng, 40, 85), B = rnd(rng, 30, 70), C = 180 - A - B;
       if (C <= 20 || C === B || C === A + B) return null;
       const s = buildStep({
-        key: 'tri', goal: '三角形的外角 = 和它不相鄰的兩個內角的和',
+        key: 'tri', fallback: '前一格放另一個不相鄰的內角，後一格放相加的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放另一個不相鄰的內角，後一格放相加的結果。',
+        goal: '三角形的外角 = 和它不相鄰的兩個內角的和',
         line: ['∠ACD = ∠A +', { slot: 'k' }, '=', { slot: 'v' }],
         cards: [
           { key: 'kk', text: '∠B' }, { key: 'kc', text: '∠ACB', trap: 'ext_adjacent' },

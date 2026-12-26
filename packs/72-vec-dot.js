@@ -23,7 +23,8 @@
         const d = a[0] * b[0] + a[1] * b[1], dx = a[0] * b[1] + a[1] * b[0];
         if (d === dx) return null;
         const s1 = buildStep({
-          key: 'dot', goal: 'x 分量乘 x 分量、y 分量乘 y 分量，再相加',
+          key: 'dot', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: 'x 分量乘 x 分量、y 分量乘 y 分量，再相加',
           line: ['a⃗ · b⃗ =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [{ key: 'uu', text: dotT(a, b) }, { key: 'ux', text: crossT(a, b), trap: 'cross' }, { key: 'vv', text: num(d) }, { key: 'vx', text: num(dx), trap: 'cross' }],
           accept: [{ u: 'uu', v: 'vv' }],
@@ -41,7 +42,8 @@
         const d = a[0] * b[0] + a[1] * b[1], dx = a[0] * b[1] + a[1] * b[0], A2 = a[0] ** 2 + a[1] ** 2, B2 = b[0] ** 2 + b[1] ** 2;
         if (d === dx) return null;
         const s1 = buildStep({
-          key: 'dot', goal: '先算內積',
+          key: 'dot', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: '先算內積',
           line: ['a⃗ · b⃗ =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [{ key: 'uu', text: dotT(a, b) }, { key: 'ux', text: crossT(a, b), trap: 'cross' }, { key: 'vv', text: num(d) }],
           accept: [{ u: 'uu', v: 'vv' }],
@@ -52,7 +54,8 @@
         const La = RT(A2), Lb = RT(B2), SS = (w) => `√(${pn(w[0])}² + ${pn(w[1])}²)`;
         const ta = ![La, Lb].includes(String(A2)), tb = ![La, Lb].includes(String(B2)) && A2 !== B2;
         const sL = buildStep({
-          key: 'len', goal: '算兩個向量的長度，根號要化簡',
+          key: 'len', fallback: '上面放 a⃗ 的長度，下面放 b⃗ 的長度。', orderFb: '卡片都選對了，只是位置要換：上面放 a⃗ 的長度，下面放 b⃗ 的長度。',
+        goal: '算兩個向量的長度，根號要化簡',
           line: [`|a⃗| = ${SS(a)} =`, { slot: 'a' }, { br: true }, `|b⃗| = ${SS(b)} =`, { slot: 'b' }],
           cards: [{ key: 'aa', text: La }, { key: 'bb', text: Lb }, ta && { key: 'ax', text: String(A2), trap: 'no_root' }, tb && { key: 'bx', text: String(B2), trap: 'no_root' }],
           accept: [{ a: 'aa', b: 'bb' }],
@@ -64,7 +67,8 @@
         }, rng);
         if (!sL) return null;
         const s2 = buildStep({
-          key: 'cos', goal: 'cos θ = 內積 ÷ 兩個長度相乘',
+          key: 'cos', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: 'cos θ = 內積 ÷ 兩個長度相乘',
           line: ['cos θ =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [{ key: 'uu', text: `[frac:${num(d)}|${La} × ${Lb}]` }, { key: 'ux', text: `[frac:${num(d)}|${A2} × ${B2}]`, trap: 'no_root' }, { key: 'vv', text: cv }, { key: 'vx', text: cx, trap: 'sign' }],
           accept: [{ u: 'uu', v: 'vv' }],
@@ -86,7 +90,8 @@
       if (Math.abs(a2) > 9 || Math.abs(t) === 1 || k === a2 * b2 / a1) return null;
       const kt = a1 === 1 ? 'k' : a1 === -1 ? '−k' : `${num(a1)}k`;
       const s1 = buildStep({
-        key: 'perp', goal: '垂直：內積 = 0',
+        key: 'perp', fallback: '前一格放內積的算式，後一格放 k 的值。', orderFb: '卡片都選對了，只是位置要換：前一格放內積的算式，後一格放 k 的值。',
+        goal: '垂直：內積 = 0',
         line: [{ slot: 'u' }, '= 0，k =', { slot: 'v' }],
         cards: [
           { key: 'uu', text: `${kt} ${SG(a2)} × ${pn(b2)}` }, { key: 'ux', text: `${num(a1)} × ${pn(b2)} ${a2 === 1 ? '+ k' : a2 === -1 ? '− k' : SG(a2) + 'k'}`, trap: 'cross' },

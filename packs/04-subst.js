@@ -2,6 +2,13 @@
 // 格式說明見 docs/pack-format.md；誘答卡、診斷規則、三層提示的寫法可以照這個檔案仿寫。
 (function () {
   const { buildStep, makeWith, divideStep, rnd, pick, nz, gcd, num, sg, pn, op, term, lin, eqXY, fracText } = SB.tools;
+  // 加減的順序不同也算對；往後放的卡片要自己帶正負號，才不會黏成相乘
+  const anyOrder = (spec) => {
+    const slots = Object.keys(spec.accept[0]), text = (k) => spec.cards.find((c) => c && c.key === k).text, out = [];
+    const go = (left, got) => (left.length ? left.forEach((k) => { if (!got.length || /^[+−]/.test(text(k))) go(left.filter((v) => v !== k), [...got, k]); }) : out.push(Object.fromEntries(slots.map((s, i) => [s, got[i]]))));
+    go(Object.values(spec.accept[0]), []);
+    return { ...spec, accept: [...spec.accept, ...out.filter((a) => slots.some((s) => a[s] !== spec.accept[0][s]))] };
+  };
 
   const subst = {
     id: 'subst', grade: '七下', title: '代入消去法', unit: '二元一次聯立方程式（代入消去）',
@@ -38,8 +45,9 @@
         ],
         hints: ['② 裡的 y，換成 ① 等號右邊的式子。', '代入的是「一整個」式子，要加括號。', `放 (${yexp})。`],
       }, rng);
-      const s2 = buildStep({
-        key: 'expand', goal: '去括號：括號前的數乘進每一項',
+      const s2 = buildStep(anyOrder({
+        key: 'expand', fallback: '前一格放乘開的 x 項，後一格放乘開的常數。', orderFb: '卡片都選對了，只是位置要換：前一格放乘開的 x 項，後一格放乘開的常數。',
+        goal: '去括號：括號前的數乘進每一項',
         line: [term(a, 'x'), { slot: 'u' }, { slot: 'v' }, '=', num(c)],
         cards: [
           { key: 'u', text: term(bp, 'x', true) }, { key: 'v', text: sg(bq) },
@@ -54,9 +62,10 @@
           { when: { u: 't3' }, kind: 'dist_sign', fb: `${pn(b)} × ${px} = ${term(bp, 'x')}。` },
         ],
         hints: [`${pn(b)} 要乘括號裡的每一項。`, `${pn(b)} × ${px}，以及 ${pn(b)} × ${pn(q)}。`, `x 項是 ${term(bp, 'x', true)}。`],
-      }, rng);
+      }), rng);
       const s3 = buildStep({
-        key: 'combine', goal: '合併 x 項，常數移到右邊',
+        key: 'combine', fallback: '等號左邊放合併後的 x 項，右邊放合併後的常數。', orderFb: '卡片都選對了，只是位置要換：等號左邊放合併後的 x 項，右邊放合併後的常數。',
+        goal: '合併 x 項，常數移到右邊',
         line: [{ slot: 'l' }, '=', { slot: 'r' }],
         cards: [
           { key: 'l', text: term(A, 'x') }, { key: 'r', text: num(K) },

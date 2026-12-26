@@ -45,7 +45,8 @@
         hints: [`${n} 個 ${pn(r)} 連乘。`, `${pn(r)}^${n - 1} = ${num(r ** (n - 1))}，再乘一次 ${pn(r)}。`, `= ${num(R)}。`],
       }, rng));
       steps.push(buildStep({
-        key: 'sum', goal: `代公式：Sₙ = a₁(rⁿ − 1) ÷ (r − 1)，n = ${n}`,
+        key: 'sum', fallback: '分子放首項 ×（公比的次方 − 1），分母放公比 − 1。', orderFb: '卡片都選對了，只是位置要換：分子放首項 ×（公比的次方 − 1），分母放公比 − 1。',
+        goal: `代公式：Sₙ = a₁(rⁿ − 1) ÷ (r − 1)，n = ${n}`,
         line: [`S${SUB(n)} =`, { frac: [[{ slot: 'u' }], [{ slot: 'v' }]] }],
         cards: [{ key: 'u1', text: u1 }, { key: 'v1', text: v1 }, { key: 'u2', text: u2 }, { key: 'v2', text: v2 }, { key: 'un', text: un, trap: 'n_minus1' }],
         accept: [{ u: 'u1', v: 'v1' }, { u: 'u2', v: 'v2' }],
@@ -59,7 +60,8 @@
       // 算出 S：首項 × (rⁿ − 1) ÷ (r − 1)。答案剛好等於 rⁿ − 1 時，括號裡的數先寫好（不然兩張卡會一樣）
       const same = S === R - 1, pre = a1 === 1 ? '' : `${num(a1)} ×`;
       steps.push(buildStep({
-        key: 'calc', goal: `把 ${pn(r)}^${n} = ${num(R)} 代進去，算出 S${SUB(n)}`,
+        key: 'calc', fallback: '分子的空格放「次方 − 1」的結果，最後一格放算出來的總和。', orderFb: '卡片都選對了，只是位置要換：分子的空格放「次方 − 1」的結果，最後一格放算出來的總和。',
+        goal: `把 ${pn(r)}^${n} = ${num(R)} 代進去，算出 S${SUB(n)}`,
         line: [`S${SUB(n)} =`, { frac: [same ? [pre ? `${pre} ${pn(R - 1)}` : num(R - 1)] : [...(pre ? [pre] : []), { slot: 'p' }], [num(r - 1)]] }, '=', { slot: 's' }],
         cards: [
           !same && { key: 'pp', text: pre ? pn(R - 1) : num(R - 1) }, { key: 'pn', text: pre && !same ? pn(R) : num(R), trap: 'no_minus1' },

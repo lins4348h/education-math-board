@@ -19,7 +19,8 @@
         if (tot * 3 === sx * D) return null;
         const terms = xs.map((x, i) => `${x} × ${Q(cs[i], D)}`).join(' + ');
         const s1 = buildStep({
-          key: 'sum', goal: '每個獎金乘上它的機率，再全部加起來',
+          key: 'sum', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: '每個獎金乘上它的機率，再全部加起來',
           line: ['E(X) =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: terms }, { key: 'un', text: `[frac:${xs.join(' + ')}|3]`, trap: 'no_weight' },
@@ -49,7 +50,8 @@
       }, rng);
       const i = dl < 0 ? 0 : dl === 0 ? 1 : 2, CM = ['<', '=', '>'], SAY = ['對買的人不利', '公平', '對買的人有利'];
       const s2 = buildStep({
-        key: 'judge', goal: `期望值是 ${num(dl)}：先和 0 比，再判斷公不公平`,
+        key: 'judge', fallback: '前一格放 >、< 或 =，後一格放判斷的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放 >、< 或 =，後一格放判斷的結果。',
+        goal: `期望值是 ${num(dl)}：先和 0 比，再判斷公不公平`,
         line: [num(dl), { slot: 's' }, '0，所以', { slot: 'j' }],
         cards: [
           ...CM.map((t, j) => ({ key: 's' + j, text: t, trap: j === i ? undefined : 'cmp' })),

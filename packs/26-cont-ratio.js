@@ -36,7 +36,8 @@
           hints: [`找同時是 ${b1} 和 ${b2} 倍數的數。`, '要找最小的那一個。', `是 ${L}。`],
         }, rng);
         const s2 = buildStep({
-          key: 'scale', goal: `兩個比各自同乘一個數，讓 b 都變成 ${L}`,
+          key: 'scale', fallback: '每個比的兩個數，要乘同一個倍數。', orderFb: '卡片都選對了，只是位置要換：每個比的兩個數，要乘同一個倍數。',
+        goal: `兩個比各自同乘一個數，讓 b 都變成 ${L}`,
           line: [`${a1} : ${b1} =`, { slot: 'a' }, `: ${L}`, { br: 1 }, `${b2} : ${c2} = ${L} :`, { slot: 'c' }],
           cards: [
             { key: 'aa', text: String(A) }, { key: 'aw', text: String(a1 + L - b1), trap: 'add_scale' }, { key: 'ao', text: String(a1), trap: 'not_unify' },
@@ -52,7 +53,8 @@
           hints: [`${b1} 乘多少會變成 ${L}？${b2} 乘多少會變成 ${L}？`, `第一個比乘 ${m1}，第二個比乘 ${m2}。`, `${a1} × ${m1} = ${A}，${c2} × ${m2} = ${C}。`],
         }, rng);
         const s4 = buildStep({
-          key: 'join', goal: `b 都是 ${L} 了，接成連比`,
+          key: 'join', fallback: '照 a、b、c 的順序，放擴大以後的數。', orderFb: '卡片都選對了，只是位置要換：照 a、b、c 的順序，放擴大以後的數。',
+        goal: `b 都是 ${L} 了，接成連比`,
           line: ['a : b : c =', { slot: 'a' }, ':', { slot: 'b' }, ':', { slot: 'c' }],
           cards: [
             { key: 'aa', text: String(A) }, { key: 'bb', text: String(L) }, { key: 'cc', text: String(C) },
@@ -90,7 +92,8 @@
       }, rng);
       const eq = T % 3 === 0 ? T / 3 : null;
       const s3 = buildStep({
-        key: 'value', goal: `a = ${term(p, 'k')}、b = ${term(q, 'k')}、c = ${term(r, 'k')}，代入 k = ${k}`,
+        key: 'value', fallback: 'a、b、c 各是自己的份數乘 k，照順序放。', orderFb: '卡片都選對了，只是位置要換：a、b、c 各是自己的份數乘 k，照順序放。',
+        goal: `a = ${term(p, 'k')}、b = ${term(q, 'k')}、c = ${term(r, 'k')}，代入 k = ${k}`,
         line: [`a = ${p} × ${k} =`, { slot: 'a' }, `，b = ${q} × ${k} =`, { slot: 'b' }, `，c = ${r} × ${k} =`, { slot: 'c' }],
         cards: [
           { key: 'aa', text: String(p * k) }, { key: 'bb', text: String(q * k) }, { key: 'cc', text: String(r * k) },

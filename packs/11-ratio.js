@@ -3,6 +3,7 @@
 // 誘答卡來自「外項內項配錯」「式子沒加括號」「只乘到第一項」「分配時正負號錯」「移項沒有變號」「除錯數」「分子分母顛倒」「答案正負號錯」。
 (function () {
   const { buildStep, makeWith, divideStep, rnd, pick, gcd, num, sg, pn, op, term } = SB.tools;
+  const divideFb = (st) => st && { ...st, fallback: '分子放右邊的常數，分母放 x 的係數，最後一格放相除的結果。', orderFb: '卡片都選對了，只是位置要換：分子放右邊的常數，分母放 x 的係數，最後一格放相除的結果。' };
 
   const pack = {
     id: 'ratio', grade: '七下', title: '比例式', unit: '比例（比例式）',
@@ -56,7 +57,8 @@
       const steps = [s1];
       if (k) {
         steps.push(buildStep({
-          key: 'expand', goal: `去括號：${m} 要乘進括號裡的每一項`,
+          key: 'expand', fallback: '前一格放乘開的 x 項，後一格放乘開的常數。', orderFb: '卡片都選對了，只是位置要換：前一格放乘開的 x 項，後一格放乘開的常數。',
+        goal: `去括號：${m} 要乘進括號裡的每一項`,
           line: [{ slot: 'p' }, { slot: 'q' }, '=', num(N)],
           cards: [
             { key: 'px', text: term(m, 'x') },
@@ -73,7 +75,8 @@
         }, rng));
         const K = N - m * k;
         steps.push(buildStep({
-          key: 'move', goal: '移項：常數移到右邊要變號',
+          key: 'move', fallback: '前一格放移過來、變號後的數，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放移過來、變號後的數，後一格放算出來的結果。',
+        goal: '移項：常數移到右邊要變號',
           line: [term(m, 'x'), '=', num(N), { slot: 'n' }, '=', { slot: 'r' }],
           cards: [
             { key: 'mn', text: sg(-m * k) },
@@ -88,9 +91,9 @@
           ],
           hints: ['把常數移到等號右邊。', '移過去要變號。', `右邊是 ${num(N)} ${op(-m * k)}。`],
         }, rng));
-        steps.push(divideStep(rng, { A: m, K, x, wrongCoef: inner ? a : b, label: `不是另一個數 ${inner ? a : b}` }));
+        steps.push(divideFb(divideStep(rng, { A: m, K, x, wrongCoef: inner ? a : b, label: `不是另一個數 ${inner ? a : b}` })));
       } else {
-        steps.push(divideStep(rng, { A: m, K: N, x, wrongCoef: inner ? a : b, label: `不是另一個數 ${inner ? a : b}` }));
+        steps.push(divideFb(divideStep(rng, { A: m, K: N, x, wrongCoef: inner ? a : b, label: `不是另一個數 ${inner ? a : b}` })));
       }
       return { stem: [stem], task: '解比例式', params: { a, b, c, k, inner }, answer: { x }, answerText: `x = ${num(x)}`, steps };
     }),

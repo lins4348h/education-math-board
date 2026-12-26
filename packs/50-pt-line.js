@@ -56,7 +56,8 @@
       if (String(top) === H1 || ans === H1) return null; // 卡片文字會重複
       if (root && gcd(top, H) > 1) return null; // 5/√5、4/√2 這種還要再化簡的不出
       steps.push(buildStep({
-        key: 'num', goal: isPt ? '分子：把點代進直線的式子，取絕對值' : '分子：兩個常數相減，取絕對值',
+        key: 'num', fallback: '絕對值裡放代入後的算式，後一格放算出來的數。', orderFb: '卡片都選對了，只是位置要換：絕對值裡放代入後的算式，後一格放算出來的數。',
+        goal: isPt ? '分子：把點代進直線的式子，取絕對值' : '分子：兩個常數相減，取絕對值',
         line: ['|', { slot: 'u' }, '| =', { slot: 'n' }],
         cards: [...ucards, { key: 'nn', text: String(top) }, { key: 'nw', text: String(wrongN), trap: bad }, N < 0 && { key: 'na', text: num(N), trap: 'no_abs' }],
         accept: [{ u: 'uu', n: 'nn' }],
@@ -70,7 +71,8 @@
       const flip = root ? `[frac:${root}|${top}]` : Q(h, top);
       const flipOk = top > 1 && flip !== H1 && flip !== String(H);
       steps.push(buildStep({
-        key: 'den', goal: '分母是 √(a² + b²)，a、b 是 x、y 的係數；再算分子 ÷ 分母',
+        key: 'den', fallback: '根號裡放係數的平方相加，下一格放開根號的結果，最後一格放分子 ÷ 分母。', orderFb: '卡片都選對了，只是位置要換：根號裡放係數的平方相加，下一格放開根號的結果，最後一格放分子 ÷ 分母。',
+        goal: '分母是 √(a² + b²)，a、b 是 x、y 的係數；再算分子 ÷ 分母',
         line: ['√(', { slot: 'v' }, ') =', { slot: 'h' }, { br: 1 }, isPt ? 'd(P, L) =' : 'd(L₁, L₂) =', { slot: 'd' }],
         cards: [
           { key: 'vv', text: `${pn(a)}² + ${b}²` }, a + b !== H && { key: 'vn', text: `${num(a)} + ${b}`, trap: 'no_sq' },

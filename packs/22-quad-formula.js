@@ -29,7 +29,8 @@
       const steps = [];
 
       steps.push(buildStep({
-        key: 'abc', goal: '對照 ax² + bx + c = 0，寫出 a、b、c（正負號要一起帶）',
+        key: 'abc', fallback: 'a 是 x² 的係數，b 是 x 的係數，c 是常數。', orderFb: '卡片都選對了，只是位置要換：a 是 x² 的係數，b 是 x 的係數，c 是常數。',
+        goal: '對照 ax² + bx + c = 0，寫出 a、b、c（正負號要一起帶）',
         line: ['a =', { slot: 'a' }, '，b =', { slot: 'b' }, '，c =', { slot: 'c' }],
         cards: [
           { key: 'aa', text: num(a) }, { key: 'bb', text: num(b) }, { key: 'cc', text: num(c) },
@@ -60,7 +61,8 @@
       }, rng));
 
       steps.push(buildStep({
-        key: 'formula', goal: '代入公式 x = (−b ± √(b² − 4ac)) / 2a',
+        key: 'formula', fallback: '分子的空格放 −b，分母的空格放 2a。', orderFb: '卡片都選對了，只是位置要換：分子的空格放 −b，分母的空格放 2a。',
+        goal: '代入公式 x = (−b ± √(b² − 4ac)) / 2a',
         line: ['x =', { frac: [[{ slot: 'n' }, `± √${D}`], [{ slot: 'd' }]] }],
         cards: [
           { key: 'nn', text: num(-b) }, { key: 'dd', text: num(A2) },
@@ -95,7 +97,8 @@
       if (g > 1) {
         const body = [{ slot: 'n' }, '±', { slot: 'r' }];
         steps.push(buildStep({
-          key: 'reduce', goal: `約分：分子的每一項和分母都除以 ${g}`,
+          key: 'reduce', fallback: '分子、分母的每一個數都除以同一個數，照原來的位置放。', orderFb: '卡片都選對了，只是位置要換：分子、分母的每一個數都除以同一個數，照原來的位置放。',
+        goal: `約分：分子的每一項和分母都除以 ${g}`,
           line: Dn === 1 ? ['x =', ...body] : ['x =', { frac: [body, [{ slot: 'd' }]] }],
           cards: [
             { key: 'nn', text: num(N) }, { key: 'rr', text: R(K, p) },

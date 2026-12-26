@@ -20,13 +20,14 @@
       if (N > 1500) return null;
       const full = `${pw(p1, e1)} × ${pw(p2, e2)} × ${pw(p3, e3)}`;
       const s1 = buildStep({
-        key: 'first', goal: `${N} 一直除以 ${p1}，除到不能再除為止`,
+        key: 'first', fallback: '前一格放最小的質數（除了幾次就是幾次方），後一格放剩下的數。', orderFb: '卡片都選對了，只是位置要換：前一格放最小的質數（除了幾次就是幾次方），後一格放剩下的數。',
+        goal: `${N} 一直除以 ${p1}，除到不能再除為止`,
         line: [`${N} =`, { slot: 'a' }, '×', { slot: 'b' }],
         cards: [
           { key: 'aa', text: pw(p1, e1) }, { key: 'bb', text: String(b) },
           { key: 'aw', text: pw(p1, e1 - 1), trap: 'not_fully' }, { key: 'bw', text: String(b * p1), trap: 'not_fully' },
         ],
-        accept: [{ a: 'aa', b: 'bb' }],
+        accept: [{ a: 'aa', b: 'bb' }, { a: 'bb', b: 'aa' }],
         diagnose: [
           { when: { a: 'aw' }, kind: 'not_fully', fb: `${b * p1} 還能再除以 ${p1}，要除到不能除為止。` },
           { when: { b: 'bw' }, kind: 'not_fully', fb: `${b * p1} 還能再除以 ${p1}，要除到不能除為止。` },

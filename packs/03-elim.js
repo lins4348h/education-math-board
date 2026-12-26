@@ -64,7 +64,8 @@
       const Aw = same ? A1 + A2 : A1 - A2, Bw = same ? B1 + B2 : B1 - B2, Kw = same ? C1 + C2 : C1 - C2;
       const Ke = same ? C1 + C2 : C1 - C2;
       const s3 = buildStep({
-        key: 'eliminate', goal: 'y 的係數同號要相減、異號要相加，才能消去 y',
+        key: 'eliminate', fallback: '前一格放兩式要相加還是相減，後一格放算完剩下的式子。', orderFb: '卡片都選對了，只是位置要換：前一格放兩式要相加還是相減，後一格放算完剩下的式子。',
+        goal: 'y 的係數同號要相減、異號要相加，才能消去 y',
         line: [{ slot: 'o' }, '，得', { slot: 'r' }],
         cards: [
           { key: 'oa', text: '①′ + ②′' }, { key: 'os', text: '①′ − ②′' },
@@ -97,7 +98,8 @@
       }, rng);
       const R1 = c1 - a1 * x0;
       const s5 = buildStep({
-        key: 'back', goal: '把 x 代回 ①，求出 y',
+        key: 'back', fallback: '前一格放移項後含 y 的式子，後一格放 y 的值。', orderFb: '卡片都選對了，只是位置要換：前一格放移項後含 y 的式子，後一格放 y 的值。',
+        goal: '把 x 代回 ①，求出 y',
         scaffold: `代入 ①：${num(a1)} × ${pn(x0)} ${b1 < 0 ? '−' : '+'} ${term(Math.abs(b1), 'y')} = ${num(c1)}`,
         line: [{ slot: 'k' }, '，y =', { slot: 'y' }],
         cards: [

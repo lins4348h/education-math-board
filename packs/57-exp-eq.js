@@ -29,14 +29,15 @@
         const wrongAdd = lin([[p, 'x'], [q + m, '']]);
         if (m > 1 && p * (j - c) / a + q + m === j) return null; // 誘答（指數用加的）剛好也對答案成立，換一題
         steps.push(buildStep({
-          key: 'base', goal: `兩邊都寫成 ${t} 的次方${m === 1 ? '' : '；次方的次方，指數相乘'}`,
+          key: 'base', fallback: '兩邊都寫成同一個底數的次方：一邊含 x，一邊是數字。', orderFb: '卡片都選對了，只是位置要換：兩邊都寫成同一個底數的次方：一邊含 x，一邊是數字。',
+        goal: `兩邊都寫成 ${t} 的次方${m === 1 ? '' : '；次方的次方，指數相乘'}`,
           line: [{ slot: 'L' }, '=', { slot: 'R' }],
           cards: [
             { key: 'LL', text: `${t}^${P(lhsE)}` }, m > 1 && { key: 'La', text: `${t}^${P(wrongAdd)}`, trap: 'add_exp' },
             { key: 'RR', text: `${t}^${j}` },
             Number.isInteger(N / t) && N / t !== j && N / t > 1 && { key: 'Rd', text: `${t}^${N / t}`, trap: 'div' },
           ],
-          accept: [{ L: 'LL', R: 'RR' }],
+          accept: [{ L: 'LL', R: 'RR' }, { L: 'RR', R: 'LL' }],
           diagnose: [
             { when: { L: 'La' }, kind: 'add_exp', fb: `(${t}^${m})^${P(E)}：次方的次方是指數「相乘」，${m} × ${P(E)}。` },
             { when: { R: 'Rd' }, kind: 'div', fb: `${N} 是 ${t} 的幾次方？${t}^${N / t} 太大了，是 ${t} 自乘幾次會得到 ${N}。` },
@@ -50,7 +51,8 @@
         a = -p; c = -q; lhsE = lin([[a, 'x'], [c, '']]); j = jj;
         stem = `([frac:1|${t}])^${P(E)} = ${N}`;
         steps.push(buildStep({
-          key: 'base', goal: `[frac:1|${t}] = ${t}^−1：底數換成 ${t}，指數要乘上 −1`,
+          key: 'base', fallback: '兩邊都寫成同一個底數的次方：一邊含 x，一邊是數字。', orderFb: '卡片都選對了，只是位置要換：兩邊都寫成同一個底數的次方：一邊含 x，一邊是數字。',
+        goal: `[frac:1|${t}] = ${t}^−1：底數換成 ${t}，指數要乘上 −1`,
           line: [{ slot: 'L' }, `= ${t}^${j}`],
           cards: [c !== 0 && { key: 'Lf', text: `${t}^${P(lin([[a, 'x'], [-c, '']]))}`, trap: 'recip_sign' }, { key: 'LL', text: `${t}^${P(lhsE)}` }, { key: 'Ls', text: `${t}^${P(E)}`, trap: 'recip_sign' }],
           accept: [{ L: 'LL' }],
@@ -62,7 +64,8 @@
       const rhs = stem.split('= ')[1], one = a === 1, Nc = Number(rhs) - c;
       if (!one && j === c) return null; // 移項後是 0，不用再除
       steps.push(buildStep({
-        key: 'solve', goal: `底數相同，指數就相等；移項${one ? '' : '，再除以 x 的係數'}`,
+        key: 'solve', fallback: '前一格放移項後的數，後一格放 x 的值。', orderFb: '卡片都選對了，只是位置要換：前一格放移項後的數，後一格放 x 的值。',
+        goal: `底數相同，指數就相等；移項${one ? '' : '，再除以 x 的係數'}`,
         line: [`${lhsE} = ${j}`, { br: 1 }, ...(one ? [] : [`${term(a, 'x')} =`, { slot: 'm' }, '，']), 'x =', { slot: 'x' }],
         cards: [
           !one && { key: 'mm', text: num(j - c) }, !one && { key: 'mw', text: num(j + c), trap: 'move_sign' },

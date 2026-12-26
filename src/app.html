@@ -71,6 +71,12 @@ sup { font-size: .62em; line-height: 0; vertical-align: .75em; margin-left: 1px;
 .frac > span:last-child { padding: 2px 3px 0; }
 .fig { margin: 4px 0 10px; }
 .fig svg { display: block; max-width: 240px; width: 100%; height: auto; margin: 0 auto; }
+.nb { white-space: nowrap; }
+/* 向量箭頭自己畫：很多手機字型沒有 U+20D7，會變成方塊 */
+.vec { position: relative; display: inline-block; line-height: 1; padding-top: .3em; }
+.vec::before { content: ''; position: absolute; left: 0; right: 0; top: .2em; border-top: .07em solid currentColor; }
+.vec::after { content: ''; position: absolute; right: 0; top: .1em; width: .2em; height: .2em; border-top: .07em solid currentColor; border-right: .07em solid currentColor; transform: rotate(45deg); }
+.frac .m + .m { margin-left: .22em; }
 .rad { display: inline-block; line-height: 1; border-top: .08em solid currentColor; padding: .06em .08em 0; margin-left: -.06em; }
 
 .btn { min-height: 48px; padding: 8px 18px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; font-weight: 500; display: inline-flex; align-items: center; justify-content: center; gap: 6px; color: var(--ink); }
@@ -142,7 +148,7 @@ html[data-track="vb"][data-theme="dark"] { --blue: #4fd1c0; --blue-soft: #163d3a
 .toc-g ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .toc-row { width: 100%; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 12px; align-items: center; text-align: left; min-height: 64px; padding: 10px 16px; background: var(--panel); border: 1.5px solid var(--line); border-radius: var(--radius); cursor: pointer; }
 .toc-row:hover { border-color: var(--blue); }
-.toc-row .ic { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--ok); color: var(--panel); font-size: 15px; font-weight: 700; }
+.toc-row .ic { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--blue-soft); color: var(--blue); font-size: 14px; font-weight: 700; }
 .toc-row .nm { font-size: 19px; font-weight: 500; min-width: 0; }
 .toc-row .nm small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
 .toc-row .go { color: var(--blue); font-weight: 700; white-space: nowrap; }
@@ -365,12 +371,13 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   function M(s) {
     return esc(s)
+      .replace(/([A-Z]{2}|[A-Za-z])\u20D7/g, '<span class="vec">$1</span>')
       .replace(/(^|[^A-Za-z])([xy])(?![A-Za-z])/g, '$1<i>$2</i>')
       .replace(/\^\[frac:([^|\]]+)\|([^|\]]+)\]/g, '<sup>$1/$2</sup>')
       .replace(/\^\(([^()]+)\)/g, '<sup>$1</sup>')
       .replace(/\^(<i>[xy]<\/i>)/g, '<sup>$1</sup>')
       .replace(/\[frac:([^|\]]+)\|([^|\]]+)\]/g, '<span class="frac"><span>$1</span><span>$2</span></span>')
-      .replace(/√(\d+)/g, '√<span class="rad">$1</span>')
+      .replace(/√(\d+)/g, '<span class="nb">√<span class="rad">$1</span></span>')
       .replace(/\^(−?\d+)/g, '<sup>$1</sup>');
   }
   let timers = [];
@@ -435,7 +442,17 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
     renderPlay();
   }
   function tapCard(id) { if (S.shown) return; S.sel = S.sel === id ? null : id; renderPlay(); }
-  const wrongHTML = (res) => `<span class="kind">${esc(S.pack.kinds[res.kind] || '這一行還不成立')}</span>${M(res.fb)}`;
+  // 這一步第一次答錯：只講原因，算出來的答案先換成「？」；再錯一次（或已經看到第二層提示）才講完整
+  function hideAnswer(res) {
+    const st = step(), text = (slot) => st.cards.find((c) => c.id === st.accept[0][slot]).text.replace(/^\+\s*/, '');
+    return res.wrong.map(text).sort((a, b) => b.length - a.length).reduce((out, t) => {
+      const T = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const hid = out.replace(new RegExp(`(=|＝|≈|→|得|是|寫成|變成|剩下) ?\\+?${T}(?=$|[，。：；、）」]| 和)`, 'g'), '$1 ？');
+      // 同一個數在別的地方還看得到（多半是題目給的數），遮了反而看不懂，就不遮
+      return new RegExp(`(^|[^\\d.√])${T}(?![\\d.²³^])`).test(hid) ? out : hid;
+    }, res.fb);
+  }
+  const wrongHTML = (res) => `<span class="kind">${esc(S.pack.kinds[res.kind] || '這一行還要調整')}</span>${M(S.errors < 2 && S.hint < 2 ? hideAnswer(res) : res.fb)}`;
   // 三層提示都用完還是做不出來：把這一步的答案填好給學生看，這一步 0 分，再繼續下一步
   function showAnswer() {
     if (S.hint < 3 || S.shown) return;
@@ -645,13 +662,13 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
         <div class="clock" id="clock" aria-label="剩餘時間">${b.endsAt ? '' : '不限時'}</div></div>` : ''}
       <div class="work">
         <section class="panel">
-          <div class="ptitle">${esc(labelOf(S.pack).grade)}・${esc(TRACK === 'vb' ? labelOf(S.pack).chapter : S.pack.unit)}　第 ${S.problemNo} 題</div>
+          <div class="ptitle">${esc(labelOf(S.pack).grade)}・${esc(TRACK === 'vb' ? labelOf(S.pack).chapter : S.pack.unit)}　<span class="nb">第 ${S.problemNo} 題</span></div>
           ${stemHTML(p)}
           <div class="board">${doneLines}${!finished ? `<div class="bline cur"><span class="no">${S.stepIdx + 1}. ${esc(S.pack.stepLabels[step().key])}</span>${lineHTML(step(), S.pl, true)}</div>` : ''}</div>
         </section>
         <section class="panel">${right}</section>
       </div>
-      <details class="kinds-d"><summary>這個內容包對準的誤解（${Object.keys(S.pack.kinds).length} 種）</summary><div>${Object.values(S.pack.kinds).map((k) => `<span class="chip trap">${esc(k)}</span>`).join('')}</div></details>`;
+      <details class="kinds-d"><summary>給老師：這個單元會抓的錯誤（${Object.keys(S.pack.kinds).length} 種）</summary><div>${Object.values(S.pack.kinds).map((k) => `<span class="chip trap">${esc(k)}</span>`).join('')}</div></details>`;
     if (b) tickBoss();
     saveSession('play');
   }
@@ -681,7 +698,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
       : !ev.length ? '這一局還沒有檢查過任何一步，沒有資料可以判斷。'
       : other ? '有答錯，但沒有對到特定的誤解，可以請學生說說當時是怎麼想的。'
       : shown || hints ? '沒有出現誤解，但用了提示或看了答案，可以再練一次同一個單元。'
-      : '這一局沒有出現誤解，可以挑戰下一個內容包。';
+      : '這一局沒有出現誤解，可以挑戰下一個單元。';
     const now = new Date(S.endAt);
     const when = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     app.innerHTML = `
@@ -852,9 +869,9 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
       <div class="toc">${GRADES.filter((g) => playable(g).length).map((g) => `
         <section class="toc-g" data-grade="${esc(g)}"${g === cur ? '' : ' hidden'}>
           <h2>${esc(g)}</h2>
-          <ul>${playable(g).map((pk) => {
+          <ul>${playable(g).map((pk, i) => {
             const u = unitOf(pk.id);
-            return `<li><button class="toc-row" data-intro="${esc(pk.id)}"><span class="ic">✓</span><span class="nm">${esc(pk.title)}<small>${esc(u ? u.chapter : pk.unit)}</small></span><span class="go">開始 →</span></button></li>`;
+            return `<li><button class="toc-row" data-intro="${esc(pk.id)}"><span class="ic" aria-hidden="true">${i + 1}</span><span class="nm">${esc(pk.title)}<small>${esc(u ? u.chapter : pk.unit)}</small></span><span class="go">開始 →</span></button></li>`;
           }).join('')}</ul>
         </section>`).join('')}
       </div>
@@ -917,7 +934,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
       <div class="toc">${UNITS_B.filter((g) => flatUnits([g]).some(has)).map((g) => `
         <section class="toc-g" data-grade="${esc(g.grade)}"${g.grade === cur ? '' : ' hidden'}>
           <h2>${esc(g.grade)}</h2>
-          <ul>${flatUnits([g]).filter(has).map((u) => `<li><button class="toc-row" data-intro="${esc(u.id)}"><span class="ic">✓</span><span class="nm">${esc(u.name)}<small>${esc(u.chapter)}</small></span><span class="go">開始 →</span></button></li>`).join('')}</ul>
+          <ul>${flatUnits([g]).filter(has).map((u, i) => `<li><button class="toc-row" data-intro="${esc(u.id)}"><span class="ic" aria-hidden="true">${i + 1}</span><span class="nm">${esc(u.name)}<small>${esc(u.chapter)}</small></span><span class="go">開始 →</span></button></li>`).join('')}</ul>
         </section>`).join('')}
       </div>
       <details class="teacher">

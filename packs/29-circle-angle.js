@@ -54,7 +54,8 @@
             hints: ['∠ACB 和 ∠AOB 對同一段弧 AB。', '圓周角是圓心角的一半。', `${2 * al} ÷ 2 = ${al}。`],
           }, rng);
         const s2 = buildStep({
-          key: 'opposite', goal: 'ACBD 是圓內接四邊形：一組對角相加是多少度？',
+          key: 'opposite', fallback: '前一格放一組對角的總和，後一格放相減的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放一組對角的總和，後一格放相減的結果。',
+        goal: 'ACBD 是圓內接四邊形：一組對角相加是多少度？',
           line: ['∠ADB =', { slot: 's' }, `− ${al}° =`, { slot: 'v' }],
           cards: [
             { key: 'ss', text: '180°' }, { key: 's3', text: '360°', trap: 'sum_360' },

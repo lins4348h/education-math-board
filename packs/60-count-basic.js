@@ -18,7 +18,8 @@
         const fs = []; for (let i = n; i > m; i--) fs.push(i);
         const V = fact(n) / fact(m), F = `[frac:${n}!|${m}!]`;
         const s1 = buildStep({
-          key: 'cancel', goal: `${n}! 和 ${m}! 相同的部分 1 × 2 × … × ${m} 消掉`,
+          key: 'cancel', fallback: '前一格放約掉之後剩下的乘法，後一格放算出來的數。', orderFb: '卡片都選對了，只是位置要換：前一格放約掉之後剩下的乘法，後一格放算出來的數。',
+        goal: `${n}! 和 ${m}! 相同的部分 1 × 2 × … × ${m} 消掉`,
           line: [`${F} =`, { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: fs.join(' × ') }, { key: 'us', text: `${d}!`, trap: 'fact_sub' },
@@ -46,7 +47,8 @@
         hints: [`先一直除以 ${p}。`, `${p} 可以除 ${a} 次，剩下 ${q ** b}。`, `${N} = ${PW(p, a)} × ${PW(q, b)}。`],
       }, rng);
       const s2 = buildStep({
-        key: 'count', goal: `${p} 的次方可以取 0～${a}，有幾種取法？${q} 的次方呢？再相乘`,
+        key: 'count', fallback: '前一格放「次方 + 1」相乘的式子，後一格放算出來的個數。', orderFb: '卡片都選對了，只是位置要換：前一格放「次方 + 1」相乘的式子，後一格放算出來的個數。',
+        goal: `${p} 的次方可以取 0～${a}，有幾種取法？${q} 的次方呢？再相乘`,
         line: ['正因數個數 =', { slot: 'u' }, '=', { slot: 'v' }],
         cards: [
           { key: 'uu', text: `(${a} + 1)(${b} + 1)` }, { key: 'un', text: `${a} × ${b}`, trap: 'no_plus1' },

@@ -31,7 +31,8 @@
 
       const s1 = c
         ? buildStep({
-          key: 'move', goal: '移項：x 項移到左邊、常數移到右邊，移過去要變號（不等號不變）',
+          key: 'move', fallback: '放「從另一邊移過來」的那一項：x 項放左邊，常數放右邊。', orderFb: '卡片都選對了，只是位置要換：放「從另一邊移過來」的那一項：x 項放左邊，常數放右邊。',
+        goal: '移項：x 項移到左邊、常數移到右邊，移過去要變號（不等號不變）',
           line: [term(a, 'x'), { slot: 'm' }, o, num(d), { slot: 'n' }],
           cards: [
             { key: 'mx', text: term(-c, 'x', true) },
@@ -47,7 +48,8 @@
           hints: ['含 x 的項都到左邊，常數都到右邊。', '移過去要變號；移項時不等號的方向不變。', `右邊的 ${term(c, 'x')} 搬到左邊會變成 ${term(-c, 'x', true)}。`],
         }, rng)
         : buildStep({
-          key: 'move', goal: '移項：常數移到右邊，移過去要變號（不等號不變）',
+          key: 'move', fallback: '放「從另一邊移過來」的那一項：x 項放左邊，常數放右邊。', orderFb: '卡片都選對了，只是位置要換：放「從另一邊移過來」的那一項：x 項放左邊，常數放右邊。',
+        goal: '移項：常數移到右邊，移過去要變號（不等號不變）',
           line: [term(a, 'x'), o, num(d), { slot: 'n' }],
           cards: [d / b !== d - b && { key: 'pd', text: `÷ ${pn(b)}`, trap: 'op_confuse' }, 
             { key: 'mn', text: sg(-b) },
@@ -59,7 +61,8 @@
         }, rng);
 
       const s2 = buildStep({
-        key: 'combine', goal: '合併同類項：左邊合成一個 x 項，右邊合成一個數',
+        key: 'combine', fallback: '不等號左邊放合併後的 x 項，右邊放合併後的常數。', orderFb: '卡片都選對了，只是位置要換：不等號左邊放合併後的 x 項，右邊放合併後的常數。',
+        goal: '合併同類項：左邊合成一個 x 項，右邊合成一個數',
         line: [{ slot: 'l' }, o, { slot: 'r' }],
         cards: [
           { key: 'cl', text: term(A, 'x') },
@@ -76,7 +79,8 @@
       }, rng);
 
       const s3 = buildStep({
-        key: 'divide', goal: `兩邊同除以 ${num(A)}：${A < 0 ? 'x 的係數是負的，想一想不等號的方向' : 'x 的係數是正的，想一想不等號的方向'}`,
+        key: 'divide', fallback: '前一格放不等號，後一格放相除的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放不等號，後一格放相除的結果。',
+        goal: `兩邊同除以 ${num(A)}：${A < 0 ? 'x 的係數是負的，想一想不等號的方向' : 'x 的係數是正的，想一想不等號的方向'}`,
         line: ['x', { slot: 'o' }, { slot: 'v' }],
         cards: [
           { key: 'oo', text: fo },

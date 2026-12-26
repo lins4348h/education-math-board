@@ -30,7 +30,8 @@
           hints: ['有沒有順序？', '位置（順序）不同算不同 → 排列 P。', `P(${n}, ${k})。`],
         }, rng);
         const s2 = buildStep({
-          key: 'calc', goal: `P(${n}, ${k}) 從 ${n} 往下乘 ${k} 個數`,
+          key: 'calc', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `P(${n}, ${k}) 從 ${n} 往下乘 ${k} 個數`,
           line: [`P(${n}, ${k}) =`, { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: prod(n, k) }, { key: 'ux', text: prod(n, k + 1), trap: 'extra' },
@@ -66,7 +67,8 @@
           hints: [`每一${ctx[1].slice(0, 1)}有幾種選擇？`, `每一${ctx[1].slice(0, 1)}都有 ${n} 種，共 ${k} ${ctx[1]}。`, `${n}^${k}。`],
         }, rng);
         const s2 = buildStep({
-          key: 'calc', goal: `算出 ${n}^${k}`,
+          key: 'calc', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `算出 ${n}^${k}`,
           line: [`${n}^${k} =`, { slot: 'v' }],
           cards: [k ** n !== n ** k && k ** n !== n * k && k ** n < 1e6 && { key: 'vs', text: String(k ** n), trap: 'base_exp' }, { key: 'vv', text: String(n ** k) }, n * k !== n ** k && { key: 'vm', text: String(n * k), trap: 'pow_mul' }],
           accept: [{ v: 'vv' }],
@@ -88,7 +90,8 @@
         hints: ['有沒有順序？', '選到同一組就算同一種 → 組合 C。', `C(${n}, ${k})。`],
       }, rng);
       const s2 = buildStep({
-        key: 'calc', goal: `C(${n}, ${k}) = P(${n}, ${k}) ÷ ${k}!`,
+        key: 'calc', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `C(${n}, ${k}) = P(${n}, ${k}) ÷ ${k}!`,
         line: [`C(${n}, ${k}) =`, { slot: 'u' }, '=', { slot: 'v' }],
         cards: [
           { key: 'uu', text: `[frac:${prod(n, k)}|${k}!]` }, { key: 'un', text: prod(n, k), trap: 'no_div' },

@@ -24,7 +24,8 @@
       }, rng);
       const back = lin([[q, 'x'], [q * p, '']]);
       const s2 = buildStep({
-        key: 'quot', goal: `商的第二項：用剩下的 ${term(q, 'x')} 除以 x，再乘回除式 ${divisor}`,
+        key: 'quot', fallback: '上面放商的第二項，下面放它乘回除式的結果。', orderFb: '卡片都選對了，只是位置要換：上面放商的第二項，下面放它乘回除式的結果。',
+        goal: `商的第二項：用剩下的 ${term(q, 'x')} 除以 x，再乘回除式 ${divisor}`,
         line: [`${term(q, 'x')} ÷ x =`, { slot: 'k' }, { br: 1 }, `乘回 (${divisor})，得`, { slot: 'b' }],
         cards: [
           { key: 'kk', text: num(q) }, { key: 'kw', text: num(-q), trap: 'quot_sign' },
@@ -46,7 +47,8 @@
         hints: ['x 項會減掉，只剩常數。', `${num(c)} − ${pn(q * p)}。`, `餘式是 ${num(r)}。`],
       }, rng);
       const s3 = buildStep({
-        key: 'result', goal: '被除式 = 除式 × 商式 + 餘式',
+        key: 'result', fallback: '括號裡放商式，最後一格放餘式。', orderFb: '卡片都選對了，只是位置要換：括號裡放商式，最後一格放餘式。',
+        goal: '被除式 = 除式 × 商式 + 餘式',
         line: [`${dividend} = (${divisor})(`, { slot: 'Q' }, ') +', { slot: 'R' }],
         cards: [
           { key: 'QQ', text: `x ${op(q)}` }, { key: 'RR', text: pn(r) },

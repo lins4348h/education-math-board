@@ -201,6 +201,14 @@
 // 格式說明見 docs/pack-format.md；誘答卡、診斷規則、三層提示的寫法可以照這個檔案仿寫。
 (function () {
   const { buildStep, makeWith, divideStep, rnd, pick, nz, gcd, num, sg, pn, op, term, lin, eqXY, fracText } = SB.tools;
+  const divideFb = (st) => st && { ...st, fallback: '分子放右邊的常數，分母放 x 的係數，最後一格放相除的結果。', orderFb: '卡片都選對了，只是位置要換：分子放右邊的常數，分母放 x 的係數，最後一格放相除的結果。' };
+  // 加減的順序不同也算對；往後放的卡片要自己帶正負號，才不會黏成相乘
+  const anyOrder = (spec) => {
+    const slots = Object.keys(spec.accept[0]), text = (k) => spec.cards.find((c) => c && c.key === k).text, out = [];
+    const go = (left, got) => (left.length ? left.forEach((k) => { if (!got.length || /^[+−]/.test(text(k))) go(left.filter((v) => v !== k), [...got, k]); }) : out.push(Object.fromEntries(slots.map((s, i) => [s, got[i]]))));
+    go(Object.values(spec.accept[0]), []);
+    return { ...spec, accept: [...spec.accept, ...out.filter((a) => slots.some((s) => a[s] !== spec.accept[0][s]))] };
+  };
 
   const paren = {
     id: 'paren', grade: '七上', title: '去括號解方程式', unit: '一元一次方程式（分配律、移項、合併）',
@@ -222,8 +230,9 @@
       if (!d || Math.abs(d) > 40) return null;
       const rhs = lin([[c, 'x'], [d, '']]);
       const stem = `${num(a)}(x ${op(b)}) = ${rhs}`;
-      const s1 = buildStep({
-        key: 'expand', goal: '去括號：括號外的數，要乘進括號裡的每一項',
+      const s1 = buildStep(anyOrder({
+        key: 'expand', fallback: '前一格放乘開的 x 項，後一格放乘開的常數。', orderFb: '卡片都選對了，只是位置要換：前一格放乘開的 x 項，後一格放乘開的常數。',
+        goal: '去括號：括號外的數，要乘進括號裡的每一項',
         line: [{ slot: 'p' }, { slot: 'q' }, '=', rhs],
         cards: [
           { key: 'px', text: term(a, 'x') },
@@ -239,7 +248,7 @@
           { when: { p: 't3' }, kind: 'dist_sign', fb: `${pn(a)} × x = ${term(a, 'x')}，括號外的正負號也要乘進去。` },
         ],
         hints: ['括號外的數要乘進括號裡的「每一項」。', `${num(a)}(x ${op(b)}) = ${pn(a)} × x + ${pn(a)} × ${pn(b)}`, `第一項是 ${term(a, 'x')}。`],
-      }, rng);
+      }), rng);
       const s2 = buildStep({
         key: 'move', goal: '移項：x 項移到左邊、常數移到右邊，移過去要變號',
         line: [term(a, 'x'), { slot: 'm' }, '=', num(d), { slot: 'n' }],
@@ -259,7 +268,8 @@
         hints: ['含 x 的項都到左邊，常數都到右邊。', '移項就是兩邊同時加或減同一個量，所以搬過去要變號。', `右邊的 ${term(c, 'x')} 搬到左邊會變成 ${term(-c, 'x', true)}。`],
       }, rng);
       const s3 = buildStep({
-        key: 'combine', goal: '合併同類項：左邊合成一個 x 項，右邊合成一個數',
+        key: 'combine', fallback: '等號左邊放合併後的 x 項，右邊放合併後的常數。', orderFb: '卡片都選對了，只是位置要換：等號左邊放合併後的 x 項，右邊放合併後的常數。',
+        goal: '合併同類項：左邊合成一個 x 項，右邊合成一個數',
         line: [{ slot: 'l' }, '=', { slot: 'r' }],
         cards: [
           { key: 'cl', text: term(A, 'x') },
@@ -274,7 +284,7 @@
         ],
         hints: ['左邊兩個 x 項合併，右邊兩個數合併。', `x 的係數：${num(a)} ${op(-c)}；常數：${num(d)} ${op(-ab)}。`, `左邊合併後是 ${term(A, 'x')}。`],
       }, rng);
-      const s4 = divideStep(rng, { A, K, x, wrongCoef: a, label: `不是括號外的 ${num(a)}` });
+      const s4 = divideFb(divideStep(rng, { A, K, x, wrongCoef: a, label: `不是括號外的 ${num(a)}` }));
       return { stem: [stem], params: { a, b, c, d }, answer: { x }, answerText: `x = ${num(x)}`, steps: [s1, s2, s3, s4] };
     }),
   };
@@ -408,7 +418,8 @@
       }, rng);
       const X = w.x;
       const s4 = buildStep({
-        key: 'solve', goal: '解出 x，並用完整的句子回答',
+        key: 'solve', fallback: '前一格放 x 的值，後一格放答案（看清楚題目問的是哪一個）。', orderFb: '卡片都選對了，只是位置要換：前一格放 x 的值，後一格放答案（看清楚題目問的是哪一個）。',
+        goal: '解出 x，並用完整的句子回答',
         line: ['x =', { slot: 'v' }, '　答：', { slot: 'a' }],
         cards: [
           { key: 'v', text: num(X) },
@@ -499,7 +510,8 @@
       const Aw = same ? A1 + A2 : A1 - A2, Bw = same ? B1 + B2 : B1 - B2, Kw = same ? C1 + C2 : C1 - C2;
       const Ke = same ? C1 + C2 : C1 - C2;
       const s3 = buildStep({
-        key: 'eliminate', goal: 'y 的係數同號要相減、異號要相加，才能消去 y',
+        key: 'eliminate', fallback: '前一格放兩式要相加還是相減，後一格放算完剩下的式子。', orderFb: '卡片都選對了，只是位置要換：前一格放兩式要相加還是相減，後一格放算完剩下的式子。',
+        goal: 'y 的係數同號要相減、異號要相加，才能消去 y',
         line: [{ slot: 'o' }, '，得', { slot: 'r' }],
         cards: [
           { key: 'oa', text: '①′ + ②′' }, { key: 'os', text: '①′ − ②′' },
@@ -532,7 +544,8 @@
       }, rng);
       const R1 = c1 - a1 * x0;
       const s5 = buildStep({
-        key: 'back', goal: '把 x 代回 ①，求出 y',
+        key: 'back', fallback: '前一格放移項後含 y 的式子，後一格放 y 的值。', orderFb: '卡片都選對了，只是位置要換：前一格放移項後含 y 的式子，後一格放 y 的值。',
+        goal: '把 x 代回 ①，求出 y',
         scaffold: `代入 ①：${num(a1)} × ${pn(x0)} ${b1 < 0 ? '−' : '+'} ${term(Math.abs(b1), 'y')} = ${num(c1)}`,
         line: [{ slot: 'k' }, '，y =', { slot: 'y' }],
         cards: [
@@ -565,6 +578,13 @@
 // 格式說明見 docs/pack-format.md；誘答卡、診斷規則、三層提示的寫法可以照這個檔案仿寫。
 (function () {
   const { buildStep, makeWith, divideStep, rnd, pick, nz, gcd, num, sg, pn, op, term, lin, eqXY, fracText } = SB.tools;
+  // 加減的順序不同也算對；往後放的卡片要自己帶正負號，才不會黏成相乘
+  const anyOrder = (spec) => {
+    const slots = Object.keys(spec.accept[0]), text = (k) => spec.cards.find((c) => c && c.key === k).text, out = [];
+    const go = (left, got) => (left.length ? left.forEach((k) => { if (!got.length || /^[+−]/.test(text(k))) go(left.filter((v) => v !== k), [...got, k]); }) : out.push(Object.fromEntries(slots.map((s, i) => [s, got[i]]))));
+    go(Object.values(spec.accept[0]), []);
+    return { ...spec, accept: [...spec.accept, ...out.filter((a) => slots.some((s) => a[s] !== spec.accept[0][s]))] };
+  };
 
   const subst = {
     id: 'subst', grade: '七下', title: '代入消去法', unit: '二元一次聯立方程式（代入消去）',
@@ -601,8 +621,9 @@
         ],
         hints: ['② 裡的 y，換成 ① 等號右邊的式子。', '代入的是「一整個」式子，要加括號。', `放 (${yexp})。`],
       }, rng);
-      const s2 = buildStep({
-        key: 'expand', goal: '去括號：括號前的數乘進每一項',
+      const s2 = buildStep(anyOrder({
+        key: 'expand', fallback: '前一格放乘開的 x 項，後一格放乘開的常數。', orderFb: '卡片都選對了，只是位置要換：前一格放乘開的 x 項，後一格放乘開的常數。',
+        goal: '去括號：括號前的數乘進每一項',
         line: [term(a, 'x'), { slot: 'u' }, { slot: 'v' }, '=', num(c)],
         cards: [
           { key: 'u', text: term(bp, 'x', true) }, { key: 'v', text: sg(bq) },
@@ -617,9 +638,10 @@
           { when: { u: 't3' }, kind: 'dist_sign', fb: `${pn(b)} × ${px} = ${term(bp, 'x')}。` },
         ],
         hints: [`${pn(b)} 要乘括號裡的每一項。`, `${pn(b)} × ${px}，以及 ${pn(b)} × ${pn(q)}。`, `x 項是 ${term(bp, 'x', true)}。`],
-      }, rng);
+      }), rng);
       const s3 = buildStep({
-        key: 'combine', goal: '合併 x 項，常數移到右邊',
+        key: 'combine', fallback: '等號左邊放合併後的 x 項，右邊放合併後的常數。', orderFb: '卡片都選對了，只是位置要換：等號左邊放合併後的 x 項，右邊放合併後的常數。',
+        goal: '合併 x 項，常數移到右邊',
         line: [{ slot: 'l' }, '=', { slot: 'r' }],
         cards: [
           { key: 'l', text: term(A, 'x') }, { key: 'r', text: num(K) },
@@ -756,7 +778,8 @@
       }, rng);
       const D = v2 - v1, R = V - v1 * N;
       const s4 = buildStep({
-        key: 'eliminate', goal: '加減消去：② 減去 ① 的幾倍，可以消去 x？',
+        key: 'eliminate', fallback: '前一格放要乘的倍數，後一格放相減後剩下的式子。', orderFb: '卡片都選對了，只是位置要換：前一格放要乘的倍數，後一格放相減後剩下的式子。',
+        goal: '加減消去：② 減去 ① 的幾倍，可以消去 x？',
         line: ['② − ① ×', { slot: 'k' }, '，得', { slot: 'r' }],
         cards: [
           { key: 'k', text: num(v1) },
@@ -772,7 +795,8 @@
         hints: [`② 的 x 係數是 ${v1}，① 的 x 係數是 1。`, `① × ${v1} 後再相減，x 就消去了。`, `${V} − ${v1} × ${N} = ${num(R)}。`],
       }, rng);
       const s5 = buildStep({
-        key: 'solve', goal: '先求 y，再代回 ① 求 x',
+        key: 'solve', fallback: '前一格放 y 的值，後一格放代回去算出來的 x。', orderFb: '卡片都選對了，只是位置要換：前一格放 y 的值，後一格放代回去算出來的 x。',
+        goal: '先求 y，再代回 ① 求 x',
         scaffold: `${term(D, 'y')} = ${num(R)}，y = ${num(R)} ÷ ${pn(D)}；再由 x + y = ${N} 求 x`,
         line: ['y =', { slot: 'y' }, `，x = ${N} − y =`, { slot: 'x' }],
         cards: [
@@ -805,6 +829,13 @@
 // 誘答卡來自「同號沒有得正」「異號沒有得負」「異號卻把數字相加」「同號卻把數字相減」「正負號取錯」。
 (function () {
   const { buildStep, makeWith, rnd, pick, num, sg, op } = SB.tools;
+  // 加減的順序不同也算對；往後放的卡片要自己帶正負號，才不會黏成相乘
+  const anyOrder = (spec) => {
+    const slots = Object.keys(spec.accept[0]), text = (k) => spec.cards.find((c) => c && c.key === k).text, out = [];
+    const go = (left, got) => (left.length ? left.forEach((k) => { if (!got.length || /^[+−]/.test(text(k))) go(left.filter((v) => v !== k), [...got, k]); }) : out.push(Object.fromEntries(slots.map((s, i) => [s, got[i]]))));
+    go(Object.values(spec.accept[0]), []);
+    return { ...spec, accept: [...spec.accept, ...out.filter((a) => slots.some((s) => a[s] !== spec.accept[0][s]))] };
+  };
 
   const P = (n) => `(${n < 0 ? '−' : '+'}${Math.abs(n)})`; // 題目裡一律帶括號：(−8)、(+5)
   const sgn = (n) => (n < 0 ? -1 : 1);
@@ -868,8 +899,9 @@
       const stem = `${P(a)} − ${P(b)} ${o2 < 0 ? '−' : '+'} ${P(c)}`;
 
       const m1 = mergeCard(-1, b, 'p'), m2 = mergeCard(o2, c, 'q');
-      const s1 = buildStep({
-        key: 'merge', goal: '去括號：兩個符號碰在一起，同號得正、異號得負',
+      const s1 = buildStep(anyOrder({
+        key: 'merge', fallback: '每個數去掉括號後，帶著自己的正負號，一格放一個。', orderFb: '卡片都選對了，只是位置要換：每個數去掉括號後，帶著自己的正負號，一格放一個。',
+        goal: '去括號：兩個符號碰在一起，同號得正、異號得負',
         line: [`${stem} =`, num(a), { slot: 'p' }, { slot: 'q' }],
         cards: [m1.ok, m2.ok, m1.trap, { ...m2.trap, key: 'qw' }],
         accept: [{ p: 'p', q: 'q' }],
@@ -878,7 +910,7 @@
           { when: { q: 'qw' }, kind: m2.trap.trap, fb: m2.fb },
         ],
         hints: ['看括號外的符號和括號裡的符號：同號得正、異號得負。', `「− ${P(b)}」：${m1.rule}。`, `第一格是 ${m1.ok.text}。`],
-      }, rng);
+      }), rng);
       const s2 = addStep('first', '由左往右，先算前兩項', a, y1, op(y2), rng);
       const s3 = addStep('last', '再算最後一項', r1, y2, '', rng);
       return { stem: [stem], task: '計算', params: { a, b, c, o2 }, answer: { identity: true }, answerText: num(r2), steps: [s1, s2, s3] };
@@ -919,7 +951,8 @@
       const stem = `${pn(a)} × ${pn(b)} − ${pn(c)} ÷ ${pn(d)}`;
 
       const s1 = buildStep({
-        key: 'muldiv', goal: '先算乘除：同號得正、異號得負，再算數字',
+        key: 'muldiv', fallback: '前一格放第一組乘除的結果，後一格放第二組乘除的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放第一組乘除的結果，後一格放第二組乘除的結果。',
+        goal: '先算乘除：同號得正、異號得負，再算數字',
         line: [`${stem} =`, { slot: 'p' }, '−', { slot: 'q' }],
         cards: [
           { key: 'pp', text: num(p) },
@@ -1050,7 +1083,8 @@
       }, rng);
 
       const s3 = buildStep({
-        key: 'lcd', goal: `通分：分母都變成 ${L}，分子也要乘上同一個數`,
+        key: 'lcd', fallback: '兩格都放分子：前面是第一個分數擴分後的，後面是第二個分數擴分後的。', orderFb: '卡片都選對了，只是位置要換：兩格都放分子：前面是第一個分數擴分後的，後面是第二個分數擴分後的。',
+        goal: `通分：分母都變成 ${L}，分子也要乘上同一個數`,
         line: [`${P} + ${C} =`, { frac: [[{ slot: 'u' }], [String(L)]] }, '+', { frac: [[{ slot: 'v' }], [String(L)]] }],
         cards: [
           { key: 'uu', text: num(n1) },
@@ -1196,6 +1230,13 @@
 // 誘答卡來自「只乘到第一項」「分配時正負號錯」「減號只乘到第一項」「合併時正負號錯」「x 項和常數硬合併」。
 (function () {
   const { buildStep, makeWith, rnd, pick, num, sg, pn, op, term, lin } = SB.tools;
+  // 加減的順序不同也算對；往後放的卡片要自己帶正負號，才不會黏成相乘
+  const anyOrder = (spec) => {
+    const slots = Object.keys(spec.accept[0]), text = (k) => spec.cards.find((c) => c && c.key === k).text, out = [];
+    const go = (left, got) => (left.length ? left.forEach((k) => { if (!got.length || /^[+−]/.test(text(k))) go(left.filter((v) => v !== k), [...got, k]); }) : out.push(Object.fromEntries(slots.map((s, i) => [s, got[i]]))));
+    go(Object.values(spec.accept[0]), []);
+    return { ...spec, accept: [...spec.accept, ...out.filter((a) => slots.some((s) => a[s] !== spec.accept[0][s]))] };
+  };
 
   const pack = {
     id: 'simplify', grade: '七上', title: '化簡代數式', unit: '一元一次方程式（式子的運算）',
@@ -1217,7 +1258,8 @@
       const X1 = term(ab, 'x'), C1 = sg(ac);
 
       const s1 = buildStep({
-        key: 'first', goal: `去第一個括號：${a} 要乘進括號裡的每一項`,
+        key: 'first', fallback: '前一格放乘開的 x 項，後一格放乘開的常數。', orderFb: '卡片都選對了，只是位置要換：前一格放乘開的 x 項，後一格放乘開的常數。',
+        goal: `去第一個括號：${a} 要乘進括號裡的每一項`,
         line: [`${stem} =`, { slot: 'p' }, { slot: 'q' }, `− ${second}`],
         cards: [
           { key: 'px', text: X1 },
@@ -1234,8 +1276,9 @@
       }, rng);
 
       const X2 = term(-de, 'x', true), C2 = sg(-df);
-      const s2 = buildStep({
-        key: 'second', goal: `去第二個括號：前面是「− ${d}」，乘進去每一項都要變號`,
+      const s2 = buildStep(anyOrder({
+        key: 'second', fallback: '前一格放乘開的 x 項，後一格放乘開的常數。', orderFb: '卡片都選對了，只是位置要換：前一格放乘開的 x 項，後一格放乘開的常數。',
+        goal: `去第二個括號：前面是「− ${d}」，乘進去每一項都要變號`,
         line: [`${X1} ${op(ac)} − ${second} =`, `${X1} ${op(ac)}`, { slot: 'r' }, { slot: 's' }],
         cards: [
           { key: 'rx', text: X2 },
@@ -1251,12 +1294,13 @@
           { when: { r: 'rw' }, kind: 'dist_sign', fb: `(−${d}) × ${term(e, 'x')} = ${term(-de, 'x')}，前面的減號要一起乘進去。` },
         ],
         hints: [`把「− ${d}」當成一個數，乘進括號裡的每一項。`, `(−${d}) × ${term(e, 'x')} 和 (−${d}) × ${pn(f)}。`, `第一格是 ${X2}。`],
-      }, rng);
+      }), rng);
 
       const XT = term(T, 'x'), CU = sg(U);
       const full = `${X1} ${op(ac)} − ${de === 1 ? '' : de}x ${op(-df)}`;
-      const s3 = buildStep({
-        key: 'combine', goal: 'x 項和 x 項合併、常數和常數合併',
+      const s3 = buildStep(anyOrder({
+        key: 'combine', fallback: '前一格放合併後的 x 項，後一格放合併後的常數。', orderFb: '卡片都選對了，只是位置要換：前一格放合併後的 x 項，後一格放合併後的常數。',
+        goal: 'x 項和 x 項合併、常數和常數合併',
         line: [`${full} =`, { slot: 't' }, { slot: 'u' }],
         cards: [
           { key: 'tt', text: XT },
@@ -1272,7 +1316,7 @@
           { when: { u: 'uw' }, kind: 'combine_sign', fb: `常數要連同正負號合併：${num(ac)} ${op(-df)} = ${num(U)}。` },
         ],
         hints: ['只有同類項才能合併：x 項和 x 項、常數和常數。', `x 項：${num(ab)} − ${de}；常數：${num(ac)} ${op(-df)}。`, `x 項合併後是 ${XT}。`],
-      }, rng);
+      }), rng);
 
       return { stem: [stem], task: '化簡', params: { a, b, c, d, e, f }, answer: { identity: true }, answerText: `${XT} ${op(U)}`, steps: [s1, s2, s3] };
     }),
@@ -1287,6 +1331,7 @@
 // 誘答卡來自「外項內項配錯」「式子沒加括號」「只乘到第一項」「分配時正負號錯」「移項沒有變號」「除錯數」「分子分母顛倒」「答案正負號錯」。
 (function () {
   const { buildStep, makeWith, divideStep, rnd, pick, gcd, num, sg, pn, op, term } = SB.tools;
+  const divideFb = (st) => st && { ...st, fallback: '分子放右邊的常數，分母放 x 的係數，最後一格放相除的結果。', orderFb: '卡片都選對了，只是位置要換：分子放右邊的常數，分母放 x 的係數，最後一格放相除的結果。' };
 
   const pack = {
     id: 'ratio', grade: '七下', title: '比例式', unit: '比例（比例式）',
@@ -1340,7 +1385,8 @@
       const steps = [s1];
       if (k) {
         steps.push(buildStep({
-          key: 'expand', goal: `去括號：${m} 要乘進括號裡的每一項`,
+          key: 'expand', fallback: '前一格放乘開的 x 項，後一格放乘開的常數。', orderFb: '卡片都選對了，只是位置要換：前一格放乘開的 x 項，後一格放乘開的常數。',
+        goal: `去括號：${m} 要乘進括號裡的每一項`,
           line: [{ slot: 'p' }, { slot: 'q' }, '=', num(N)],
           cards: [
             { key: 'px', text: term(m, 'x') },
@@ -1357,7 +1403,8 @@
         }, rng));
         const K = N - m * k;
         steps.push(buildStep({
-          key: 'move', goal: '移項：常數移到右邊要變號',
+          key: 'move', fallback: '前一格放移過來、變號後的數，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放移過來、變號後的數，後一格放算出來的結果。',
+        goal: '移項：常數移到右邊要變號',
           line: [term(m, 'x'), '=', num(N), { slot: 'n' }, '=', { slot: 'r' }],
           cards: [
             { key: 'mn', text: sg(-m * k) },
@@ -1372,9 +1419,9 @@
           ],
           hints: ['把常數移到等號右邊。', '移過去要變號。', `右邊是 ${num(N)} ${op(-m * k)}。`],
         }, rng));
-        steps.push(divideStep(rng, { A: m, K, x, wrongCoef: inner ? a : b, label: `不是另一個數 ${inner ? a : b}` }));
+        steps.push(divideFb(divideStep(rng, { A: m, K, x, wrongCoef: inner ? a : b, label: `不是另一個數 ${inner ? a : b}` })));
       } else {
-        steps.push(divideStep(rng, { A: m, K: N, x, wrongCoef: inner ? a : b, label: `不是另一個數 ${inner ? a : b}` }));
+        steps.push(divideFb(divideStep(rng, { A: m, K: N, x, wrongCoef: inner ? a : b, label: `不是另一個數 ${inner ? a : b}` })));
       }
       return { stem: [stem], task: '解比例式', params: { a, b, c, k, inner }, answer: { x }, answerText: `x = ${num(x)}`, steps };
     }),
@@ -1417,7 +1464,8 @@
 
       const s1 = c
         ? buildStep({
-          key: 'move', goal: '移項：x 項移到左邊、常數移到右邊，移過去要變號（不等號不變）',
+          key: 'move', fallback: '放「從另一邊移過來」的那一項：x 項放左邊，常數放右邊。', orderFb: '卡片都選對了，只是位置要換：放「從另一邊移過來」的那一項：x 項放左邊，常數放右邊。',
+        goal: '移項：x 項移到左邊、常數移到右邊，移過去要變號（不等號不變）',
           line: [term(a, 'x'), { slot: 'm' }, o, num(d), { slot: 'n' }],
           cards: [
             { key: 'mx', text: term(-c, 'x', true) },
@@ -1433,7 +1481,8 @@
           hints: ['含 x 的項都到左邊，常數都到右邊。', '移過去要變號；移項時不等號的方向不變。', `右邊的 ${term(c, 'x')} 搬到左邊會變成 ${term(-c, 'x', true)}。`],
         }, rng)
         : buildStep({
-          key: 'move', goal: '移項：常數移到右邊，移過去要變號（不等號不變）',
+          key: 'move', fallback: '放「從另一邊移過來」的那一項：x 項放左邊，常數放右邊。', orderFb: '卡片都選對了，只是位置要換：放「從另一邊移過來」的那一項：x 項放左邊，常數放右邊。',
+        goal: '移項：常數移到右邊，移過去要變號（不等號不變）',
           line: [term(a, 'x'), o, num(d), { slot: 'n' }],
           cards: [d / b !== d - b && { key: 'pd', text: `÷ ${pn(b)}`, trap: 'op_confuse' }, 
             { key: 'mn', text: sg(-b) },
@@ -1445,7 +1494,8 @@
         }, rng);
 
       const s2 = buildStep({
-        key: 'combine', goal: '合併同類項：左邊合成一個 x 項，右邊合成一個數',
+        key: 'combine', fallback: '不等號左邊放合併後的 x 項，右邊放合併後的常數。', orderFb: '卡片都選對了，只是位置要換：不等號左邊放合併後的 x 項，右邊放合併後的常數。',
+        goal: '合併同類項：左邊合成一個 x 項，右邊合成一個數',
         line: [{ slot: 'l' }, o, { slot: 'r' }],
         cards: [
           { key: 'cl', text: term(A, 'x') },
@@ -1462,7 +1512,8 @@
       }, rng);
 
       const s3 = buildStep({
-        key: 'divide', goal: `兩邊同除以 ${num(A)}：${A < 0 ? 'x 的係數是負的，想一想不等號的方向' : 'x 的係數是正的，想一想不等號的方向'}`,
+        key: 'divide', fallback: '前一格放不等號，後一格放相除的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放不等號，後一格放相除的結果。',
+        goal: `兩邊同除以 ${num(A)}：${A < 0 ? 'x 的係數是負的，想一想不等號的方向' : 'x 的係數是正的，想一想不等號的方向'}`,
         line: ['x', { slot: 'o' }, { slot: 'v' }],
         cards: [
           { key: 'oo', text: fo },
@@ -1494,6 +1545,13 @@
 // 套公式 → 化簡。誘答卡來自「係數沒有平方」「中間項沒有乘 2」「把平方當成乘以 2」「中間項正負號錯」「最後一項變負」「平方差多了中間項」「平方差變成平方和」。
 (function () {
   const { buildStep, makeWith, rnd, pick, num, sg, term } = SB.tools;
+  // 加減的順序不同也算對；往後放的卡片要自己帶正負號，才不會黏成相乘
+  const anyOrder = (spec) => {
+    const slots = Object.keys(spec.accept[0]), text = (k) => spec.cards.find((c) => c && c.key === k).text, out = [];
+    const go = (left, got) => (left.length ? left.forEach((k) => { if (!got.length || /^[+−]/.test(text(k))) go(left.filter((v) => v !== k), [...got, k]); }) : out.push(Object.fromEntries(slots.map((s, i) => [s, got[i]]))));
+    go(Object.values(spec.accept[0]), []);
+    return { ...spec, accept: [...spec.accept, ...out.filter((a) => slots.some((s) => a[s] !== spec.accept[0][s]))] };
+  };
 
   const pack = {
     id: 'mult-formula', grade: '八上', title: '乘法公式', unit: '乘法公式與多項式（乘法公式）',
@@ -1516,7 +1574,8 @@
       if (type === 'prod') {
         const stem = `(${A} + ${q})(${A} − ${q})`;
         const s1 = buildStep({
-          key: 'formula', goal: '平方差公式：(a + b)(a − b) = a² − b²',
+          key: 'formula', fallback: '先認出誰是 a、誰是 b，再照公式的順序放。', orderFb: '卡片都選對了，只是位置要換：先認出誰是 a、誰是 b，再照公式的順序放。',
+        goal: '平方差公式：(a + b)(a − b) = a² − b²',
           line: [`${stem} =`, { slot: 'u' }, '−', { slot: 'v' }],
           cards: [
             { key: 'uu', text: A2 },
@@ -1532,8 +1591,9 @@
           ],
           hints: ['(a + b)(a − b) = a² − b²。', `這題 a = ${A}、b = ${q}。`, `第一格是 ${A2}。`],
         }, rng);
-        const s2 = buildStep({
-          key: 'simplify', goal: '算出平方：係數也要平方',
+        const s2 = buildStep(anyOrder({
+          key: 'simplify', fallback: '每一項各自算出來，再照原來的順序放。', orderFb: '卡片都選對了，只是位置要換：每一項各自算出來，再照原來的順序放。',
+        goal: '算出平方：係數也要平方',
           line: [`${A2} − ${B2} =`, { slot: 'u' }, { slot: 'v' }],
           cards: [
             { key: 'uu', text: P2 },
@@ -1547,7 +1607,7 @@
             { when: { v: 'vs' }, kind: 'diff_as_sum', fb: `平方差是「相減」：a² − b²，所以是 ${sg(-Q2)}。` },
           ],
           hints: ['把每個平方算出來。', `${A2} = ${P2}，${B2} = ${Q2}。`, `第一格是 ${P2}。`],
-        }, rng);
+        }), rng);
         return { stem: [stem], task: '展開', params: { type, p, q }, answer: { identity: true }, answerText: `${P2} − ${Q2}`, steps: [s1, s2] };
       }
 
@@ -1555,7 +1615,8 @@
       const s = neg ? '−' : '+';
       const stem = `(${A} ${s} ${q})²`;
       const s1 = buildStep({
-        key: 'formula', goal: neg ? '差的平方：(a − b)² = a² − 2ab + b²' : '和的平方：(a + b)² = a² + 2ab + b²',
+        key: 'formula', fallback: '先認出誰是 a、誰是 b，再照公式的順序放。', orderFb: '卡片都選對了，只是位置要換：先認出誰是 a、誰是 b，再照公式的順序放。',
+        goal: neg ? '差的平方：(a − b)² = a² − 2ab + b²' : '和的平方：(a + b)² = a² + 2ab + b²',
         line: [`${stem} =`, { slot: 'u' }, s, { slot: 'm' }, '+', { slot: 'v' }],
         cards: [
           { key: 'uu', text: A2 },
@@ -1564,15 +1625,17 @@
           p > 1 && { key: 'uc', text: `${p}x²`, trap: 'coef_not_squared' },
           { key: 'm1', text: `${A} × ${q}`, trap: 'missing_double' },
         ],
-        accept: [{ u: 'uu', m: 'mm', v: 'vv' }],
+        accept: [{ u: 'uu', m: 'mm', v: 'vv' }, { u: 'vv', m: 'mm', v: 'uu' },
+          ...(s === '+' ? [{ u: 'uu', m: 'vv', v: 'mm' }, { u: 'vv', m: 'uu', v: 'mm' }, { u: 'mm', m: 'uu', v: 'vv' }, { u: 'mm', m: 'vv', v: 'uu' }] : [])],
         diagnose: [
           { when: { u: 'uc' }, kind: 'coef_not_squared', fb: `a 是 ${A}，a² 要把係數一起平方：(${A})²。` },
           { when: { m: 'm1' }, kind: 'missing_double', fb: `中間項是 2ab，要乘 2：2 × ${A} × ${q}。` },
         ],
         hints: [neg ? '(a − b)² = a² − 2ab + b²。' : '(a + b)² = a² + 2ab + b²。', `這題 a = ${A}、b = ${q}。`, `中間項是 ${mid}。`],
       }, rng);
-      const s2 = buildStep({
-        key: 'simplify', goal: '算出每一項：平方一定是正的',
+      const s2 = buildStep(anyOrder({
+        key: 'simplify', fallback: '每一項各自算出來，再照原來的順序放。', orderFb: '卡片都選對了，只是位置要換：每一項各自算出來，再照原來的順序放。',
+        goal: '算出每一項：平方一定是正的',
         line: [`${A2} ${s} ${mid} + ${B2} =`, { slot: 'u' }, { slot: 'm' }, { slot: 'v' }],
         cards: [
           { key: 'uu', text: P2 },
@@ -1591,7 +1654,7 @@
           { when: { v: 'vd' }, kind: 'square_as_double', fb: `${q}² 是 ${q} × ${q} = ${Q2}，不是 2 × ${q}。` },
         ],
         hints: ['把每一項算出來。', `${A2} = ${P2}，${mid} = ${term(M, 'x')}，${B2} = ${Q2}。`, `第一格是 ${P2}。`],
-      }, rng);
+      }), rng);
       return { stem: [stem], task: '展開', params: { type, p, q }, answer: { identity: true }, answerText: `${P2} ${s} ${term(M, 'x')} + ${Q2}`, steps: [s1, s2] };
     }),
   };
@@ -1605,6 +1668,13 @@
 // 誘答卡來自「括號前的減號沒有乘進去」「減號只乘到第一項」「括號前是加號卻變號」「合併時正負號錯」「不同次的項硬合併」。
 (function () {
   const { buildStep, makeWith, rnd, pick, num, sg, term, lin } = SB.tools;
+  // 加減的順序不同也算對；往後放的卡片要自己帶正負號，才不會黏成相乘
+  const anyOrder = (spec) => {
+    const slots = Object.keys(spec.accept[0]), text = (k) => spec.cards.find((c) => c && c.key === k).text, out = [];
+    const go = (left, got) => (left.length ? left.forEach((k) => { if (!got.length || /^[+−]/.test(text(k))) go(left.filter((v) => v !== k), [...got, k]); }) : out.push(Object.fromEntries(slots.map((s, i) => [s, got[i]]))));
+    go(Object.values(spec.accept[0]), []);
+    return { ...spec, accept: [...spec.accept, ...out.filter((a) => slots.some((s) => a[s] !== spec.accept[0][s]))] };
+  };
 
   const T2 = (c, signed) => term(c, 'x²', signed);
   const T1 = (c, signed) => term(c, 'x', signed);
@@ -1629,8 +1699,9 @@
       const stem = `(${P1}) ${minus ? '−' : '+'} (${P2})`;
 
       const t = minus ? 'minus_first_only' : 'over_flip';
-      const s1 = buildStep({
-        key: 'expand', goal: minus ? '去括號：括號前是減號，括號裡每一項都要變號' : '去括號：括號前是加號，括號裡照抄',
+      const s1 = buildStep(anyOrder({
+        key: 'expand', fallback: '照括號裡原來的順序，一項一項放。', orderFb: '卡片都選對了，只是位置要換：照括號裡原來的順序，一項一項放。',
+        goal: minus ? '去括號：括號前是減號，括號裡每一項都要變號' : '去括號：括號前是加號，括號裡照抄',
         line: [`${stem} =`, P1, { slot: 'p' }, { slot: 'q' }, { slot: 'r' }],
         cards: [
           { key: 'pp', text: T2(o * a2, true) },
@@ -1653,11 +1724,12 @@
             : { when: { r: 'rw' }, kind: 'over_flip', fb: '括號前是加號，括號裡每一項照抄，不用變號。' },
         ],
         hints: [minus ? '括號前是減號：括號裡每一項都要變號。' : '括號前是加號：括號裡照抄。', minus ? '同號得正、異號得負。' : '每一項的正負號都不變。', `第一格是 ${T2(o * a2, true)}。`],
-      }, rng);
+      }), rng);
 
       const full = `${P1} ${lin([[o * a2, 'x²'], [o * b2, 'x'], [o * c2, '']]).replace(/^(?!−)/, '+ ').replace(/^−/, '− ')}`;
-      const s2 = buildStep({
-        key: 'combine', goal: '合併同類項：x² 和 x²、x 和 x、常數和常數',
+      const s2 = buildStep(anyOrder({
+        key: 'combine', fallback: '照 x² 項、x 項、常數的順序，各放一張。', orderFb: '卡片都選對了，只是位置要換：照 x² 項、x 項、常數的順序，各放一張。',
+        goal: '合併同類項：x² 和 x²、x 和 x、常數和常數',
         line: [`${full} =`, { slot: 'p' }, { slot: 'q' }, { slot: 'r' }],
         cards: [
           { key: 'pp', text: T2(A) },
@@ -1674,7 +1746,7 @@
           { when: { q: 'qw' }, kind: 'combine_sign', fb: `x 項連同正負號合併：${num(b1)} ${o * b2 < 0 ? '−' : '+'} ${Math.abs(b2)} = ${num(B)}，得 ${T1(B)}。` },
         ],
         hints: ['只有同類項（次數相同）才能合併。', `x² 項：${num(a1)} 和 ${num(o * a2)}；x 項：${num(b1)} 和 ${num(o * b2)}。`, `第一格是 ${T2(A)}。`],
-      }, rng);
+      }), rng);
 
       return { stem: [stem], task: '化簡', params: { a1, b1, c1, a2, b2, c2, minus }, answer: { identity: true }, answerText: lin([[A, 'x²'], [B, 'x'], [C, '']]), steps: [s1, s2] };
     }),
@@ -1689,6 +1761,13 @@
 // 誘答卡來自「x 乘 x 沒有變成 x²」「分配時正負號錯」「只乘到第一項」「合併時正負號錯」「不同次的項硬合併」。
 (function () {
   const { buildStep, makeWith, rnd, pick, num, sg, pn, term, lin } = SB.tools;
+  // 加減的順序不同也算對；往後放的卡片要自己帶正負號，才不會黏成相乘
+  const anyOrder = (spec) => {
+    const slots = Object.keys(spec.accept[0]), text = (k) => spec.cards.find((c) => c && c.key === k).text, out = [];
+    const go = (left, got) => (left.length ? left.forEach((k) => { if (!got.length || /^[+−]/.test(text(k))) go(left.filter((v) => v !== k), [...got, k]); }) : out.push(Object.fromEntries(slots.map((s, i) => [s, got[i]]))));
+    go(Object.values(spec.accept[0]), []);
+    return { ...spec, accept: [...spec.accept, ...out.filter((a) => slots.some((s) => a[s] !== spec.accept[0][s]))] };
+  };
 
   const T2 = (c, s) => term(c, 'x²', s);
   const T1 = (c, s) => term(c, 'x', s);
@@ -1714,7 +1793,8 @@
       const rest = `${b < 0 ? '−' : '+'} ${Math.abs(b)}(${F2})`;
 
       const s1 = buildStep({
-        key: 'first', goal: `第一項 ${ax} 乘以後面括號的每一項`,
+        key: 'first', fallback: '前一格放 x² 項，後一格放 x 項。', orderFb: '卡片都選對了，只是位置要換：前一格放 x² 項，後一格放 x 項。',
+        goal: `第一項 ${ax} 乘以後面括號的每一項`,
         line: [`${stem} =`, { slot: 'p' }, { slot: 'q' }, rest],
         cards: [
           { key: 'pp', text: T2(ac) },
@@ -1730,8 +1810,9 @@
         hints: [`把 ${ax} 乘進 (${F2}) 的每一項。`, `${ax} × ${T1(c)} 和 ${ax} × ${pn(d)}。`, `第一格是 ${T2(ac)}。`],
       }, rng);
 
-      const s2 = buildStep({
-        key: 'second', goal: `第二項 ${num(b)} 乘以後面括號的每一項`,
+      const s2 = buildStep(anyOrder({
+        key: 'second', fallback: '前一格放 x 項，後一格放常數。', orderFb: '卡片都選對了，只是位置要換：前一格放 x 項，後一格放常數。',
+        goal: `第二項 ${num(b)} 乘以後面括號的每一項`,
         line: [`${T2(ac)} ${sp(T1(ad, true))} ${rest} =`, `${T2(ac)} ${sp(T1(ad, true))}`, { slot: 'r' }, { slot: 's' }],
         cards: [
           { key: 'rr', text: T1(bc, true) },
@@ -1745,11 +1826,12 @@
           { when: { s: 'sw' }, kind: 'dist_sign', fb: `${pn(b)} × ${pn(d)}：${(b < 0) === (d < 0) ? '同號得正' : '異號得負'}，等於 ${num(bd)}。` },
         ],
         hints: [`把 ${num(b)} 乘進 (${F2}) 的每一項。`, `${pn(b)} × ${T1(c)} 和 ${pn(b)} × ${pn(d)}。`, `第一格是 ${T1(bc, true)}。`],
-      }, rng);
+      }), rng);
 
       const full = `${T2(ac)} ${sp(T1(ad, true))} ${sp(T1(bc, true))} ${sp(sg(bd))}`;
-      const s3 = buildStep({
-        key: 'combine', goal: '合併同類項：兩個 x 項合併',
+      const s3 = buildStep(anyOrder({
+        key: 'combine', fallback: '照 x² 項、x 項、常數的順序，各放一張。', orderFb: '卡片都選對了，只是位置要換：照 x² 項、x 項、常數的順序，各放一張。',
+        goal: '合併同類項：兩個 x 項合併',
         line: [`${full} =`, { slot: 'p' }, { slot: 'q' }, { slot: 'r' }],
         cards: [
           { key: 'pp', text: T2(ac) },
@@ -1764,7 +1846,7 @@
           { when: { q: 'qw' }, kind: 'combine_sign', fb: `x 項連同正負號合併：${num(ad)} ${bc < 0 ? '−' : '+'} ${Math.abs(bc)} = ${num(M)}。` },
         ],
         hints: ['只有同類項才能合併：這題只有兩個 x 項要合併。', `${T1(ad)} 和 ${T1(bc, true)}：${num(ad)} ${bc < 0 ? '−' : '+'} ${Math.abs(bc)}。`, `中間是 ${T1(M, true)}。`],
-      }, rng);
+      }), rng);
 
       return { stem: [stem], task: '展開', params: { a, b, c, d }, answer: { identity: true }, answerText: lin([[ac, 'x²'], [M, 'x'], [bd, '']]), steps: [s1, s2, s3] };
     }),
@@ -1801,7 +1883,8 @@
       const badSign = type === 'diff' ? lin([[1, 'x²'], [b * b, '']]) : lin([[1, 'x²'], [-2 * s * b, 'x'], [b * b, '']]);
 
       const s1 = buildStep({
-        key: 'common', goal: '先提出每一項都有的公因數，括號裡每一項都要除以它',
+        key: 'common', fallback: '括號外面放公因式，括號裡面放除以公因式後剩下的式子。', orderFb: '卡片都選對了，只是位置要換：括號外面放公因式，括號裡面放除以公因式後剩下的式子。',
+        goal: '先提出每一項都有的公因數，括號裡每一項都要除以它',
         line: [`${stem} =`, { slot: 'g' }, '(', { slot: 'i' }, ')'],
         cards: [
           { key: 'gg', text: String(g) },
@@ -2047,7 +2130,8 @@
       }, rng);
 
       const s2 = buildStep({
-        key: 'add', goal: `兩邊同加上（${Math.abs(b)} 的一半）²`,
+        key: 'add', fallback: '左邊放要補的數，右邊放加完之後的結果。', orderFb: '卡片都選對了，只是位置要換：左邊放要補的數，右邊放加完之後的結果。',
+        goal: `兩邊同加上（${Math.abs(b)} 的一半）²`,
         line: [`${lhs} +`, { slot: 'u' }, '=', { slot: 'v' }],
         cards: [
           { key: 'uu', text: String(H) },
@@ -2120,6 +2204,13 @@
 // 誘答卡來自「關係寫反」「把『多 k』寫成『k 倍』」「連續整數差錯」「只乘到第一項」「移項沒有變號」「因式的正負號錯」「負的解沒有捨去」「解的正負號錯」。
 (function () {
   const { buildStep, makeWith, rnd, pick, num, sg, op, term, lin } = SB.tools;
+  // 加減的順序不同也算對；往後放的卡片要自己帶正負號，才不會黏成相乘
+  const anyOrder = (spec) => {
+    const slots = Object.keys(spec.accept[0]), text = (k) => spec.cards.find((c) => c && c.key === k).text, out = [];
+    const go = (left, got) => (left.length ? left.forEach((k) => { if (!got.length || /^[+−]/.test(text(k))) go(left.filter((v) => v !== k), [...got, k]); }) : out.push(Object.fromEntries(slots.map((s, i) => [s, got[i]]))));
+    go(Object.values(spec.accept[0]), []);
+    return { ...spec, accept: [...spec.accept, ...out.filter((a) => slots.some((s) => a[s] !== spec.accept[0][s]))] };
+  };
 
   const pack = {
     id: 'quad-word', grade: '八上', title: '一元二次應用題', unit: '一元二次方程式（應用問題）',
@@ -2164,8 +2255,9 @@
         hints: [type === 'rect' ? '先把「長」用 x 表示。' : '先把「較大的數」用 x 表示。', type === 'rect' ? `長比寬多 ${k}。` : `相差 ${k}。`, `是 x + ${k}。`],
       }, rng);
 
-      const s2 = buildStep({
-        key: 'expand', goal: '去括號，再把右邊的數移到左邊，整理成 ＝ 0',
+      const s2 = buildStep(anyOrder({
+        key: 'expand', fallback: '照 x² 項、x 項、常數的順序，各放一張。', orderFb: '卡片都選對了，只是位置要換：照 x² 項、x 項、常數的順序，各放一張。',
+        goal: '去括號，再把右邊的數移到左邊，整理成 ＝ 0',
         line: [{ slot: 'p' }, { slot: 'q' }, { slot: 'r' }, '= 0'],
         cards: [
           { key: 'pp', text: 'x²' },
@@ -2180,7 +2272,7 @@
           { when: { r: 'rw' }, kind: 'move_sign', fb: `右邊的 ${A} 移到左邊要變號，變成 ${sg(-A)}。` },
         ],
         hints: [`x(x + ${k}) = x² + ${term(k, 'x')}。`, `再把 ${A} 移到左邊，要變號。`, `最後一格是 ${sg(-A)}。`],
-      }, rng);
+      }), rng);
 
       const s3 = buildStep({
         key: 'factor', goal: `因式分解：找兩個數，相乘是 ${num(-A)}、相加是 ${k}`,
@@ -2254,7 +2346,8 @@
         if (N2 > 150) return null;
         const o = minus ? '−' : '+', c = minus ? k1 - k2 : k1 + k2;
         const s1 = buildStep({
-          key: 'simp', goal: `把根號裡的數拆成「平方數 × ${p}」，平方數開根號後拿到外面`,
+          key: 'simp', fallback: '兩格照順序放：各自從根號裡拿出來的數。', orderFb: '卡片都選對了，只是位置要換：兩格照順序放：各自從根號裡拿出來的數。',
+        goal: `把根號裡的數拆成「平方數 × ${p}」，平方數開根號後拿到外面`,
           line: [`√${N1} ${o} √${N2} =`, { slot: 'a' }, `√${p} ${o}`, { slot: 'b' }, `√${p}`],
           cards: [
             { key: 'aa', text: String(k1) }, { key: 'bb', text: String(k2) },
@@ -2304,7 +2397,8 @@
           hints: ['√a × √b = √(a × b)。', `${a} × ${b} = ?`, `放 √${N}。`],
         }, rng);
         const s2 = buildStep({
-          key: 'simp', goal: `化成最簡根式：${N} 裡面最大的平方數是多少？`,
+          key: 'simp', fallback: '兩格照順序放：各自從根號裡拿出來的數。', orderFb: '卡片都選對了，只是位置要換：兩格照順序放：各自從根號裡拿出來的數。',
+        goal: `化成最簡根式：${N} 裡面最大的平方數是多少？`,
           line: [`√${N} =`, { slot: 'r' }],
           cards: [k !== 4 && k !== p && { key: 'ri', text: `${p}√${k}`, trap: 'swap_io' }, 
             { key: 'rr', text: R(k, p) },
@@ -2324,7 +2418,8 @@
       // rat：a / √p，a = m·p
       const m = rnd(rng, 2, 5), a = m * p;
       const s1 = buildStep({
-        key: 'times', goal: `分母有理化：分子、分母同乘 √${p}`,
+        key: 'times', fallback: '分子放分子相乘的結果，分母放分母相乘的結果。', orderFb: '卡片都選對了，只是位置要換：分子放分子相乘的結果，分母放分母相乘的結果。',
+        goal: `分母有理化：分子、分母同乘 √${p}`,
         line: [`[frac:${a}|√${p}] =`, { frac: [[`${a} × √${p}`], [`√${p} × √${p}`]] }, '=', { frac: [[{ slot: 'n' }], [{ slot: 'd' }]] }],
         cards: [
           { key: 'nn', text: `${a}√${p}` }, { key: 'dd', text: String(p) },
@@ -2384,7 +2479,8 @@
       const steps = [];
 
       steps.push(buildStep({
-        key: 'abc', goal: '對照 ax² + bx + c = 0，寫出 a、b、c（正負號要一起帶）',
+        key: 'abc', fallback: 'a 是 x² 的係數，b 是 x 的係數，c 是常數。', orderFb: '卡片都選對了，只是位置要換：a 是 x² 的係數，b 是 x 的係數，c 是常數。',
+        goal: '對照 ax² + bx + c = 0，寫出 a、b、c（正負號要一起帶）',
         line: ['a =', { slot: 'a' }, '，b =', { slot: 'b' }, '，c =', { slot: 'c' }],
         cards: [
           { key: 'aa', text: num(a) }, { key: 'bb', text: num(b) }, { key: 'cc', text: num(c) },
@@ -2415,7 +2511,8 @@
       }, rng));
 
       steps.push(buildStep({
-        key: 'formula', goal: '代入公式 x = (−b ± √(b² − 4ac)) / 2a',
+        key: 'formula', fallback: '分子的空格放 −b，分母的空格放 2a。', orderFb: '卡片都選對了，只是位置要換：分子的空格放 −b，分母的空格放 2a。',
+        goal: '代入公式 x = (−b ± √(b² − 4ac)) / 2a',
         line: ['x =', { frac: [[{ slot: 'n' }, `± √${D}`], [{ slot: 'd' }]] }],
         cards: [
           { key: 'nn', text: num(-b) }, { key: 'dd', text: num(A2) },
@@ -2450,7 +2547,8 @@
       if (g > 1) {
         const body = [{ slot: 'n' }, '±', { slot: 'r' }];
         steps.push(buildStep({
-          key: 'reduce', goal: `約分：分子的每一項和分母都除以 ${g}`,
+          key: 'reduce', fallback: '分子、分母的每一個數都除以同一個數，照原來的位置放。', orderFb: '卡片都選對了，只是位置要換：分子、分母的每一個數都除以同一個數，照原來的位置放。',
+        goal: `約分：分子的每一項和分母都除以 ${g}`,
           line: Dn === 1 ? ['x =', ...body] : ['x =', { frac: [body, [{ slot: 'd' }]] }],
           cards: [
             { key: 'nn', text: num(N) }, { key: 'rr', text: R(K, p) },
@@ -2542,7 +2640,8 @@
           hints: [`第 ${n} 項加了幾次公差？`, '第 2 項加 1 次、第 3 項加 2 次……', `是 ${n - 1}d。`],
         }, rng);
         const s2 = buildStep({
-          key: 'solve', goal: '首項移到右邊（要變號），再兩邊同除',
+          key: 'solve', fallback: '前一格放移項後的數，後一格放相除的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放移項後的數，後一格放相除的結果。',
+        goal: '首項移到右邊（要變號），再兩邊同除',
           line: [`${n - 1}d =`, { slot: 'm' }, '，d =', { slot: 'd' }],
           cards: [
             { key: 'mm', text: num(m) }, { key: 'mw', text: num(an + a1), trap: 'move_sign' }, { key: 'dd', text: num(d) },
@@ -2569,7 +2668,8 @@
         hints: ['先求公差。', `${num(a1 + d)} − ${pn(a1)}。`, `公差是 ${num(d)}。`],
       }, rng);
       const s2 = buildStep({
-        key: 'solve', goal: '首項移到右邊（要變號），再兩邊同除以公差',
+        key: 'solve', fallback: '前一格放移項後的數，後一格放相除的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放移項後的數，後一格放相除的結果。',
+        goal: '首項移到右邊（要變號），再兩邊同除以公差',
         line: [`(n − 1) × ${pn(d)} =`, { slot: 'm' }, '，n − 1 =', { slot: 'k' }],
         cards: [
           { key: 'mm', text: num(m) }, { key: 'mw', text: num(v + a1), trap: 'move_sign' }, { key: 'kk', text: String(n - 1) },
@@ -2637,7 +2737,8 @@
       }
       const an = a1 + (n - 1) * d, S = (a1 + an) * n / 2;
       steps.push(buildStep({
-        key: 'sum', goal: '和 =（首項 + 末項）× 項數 ÷ 2',
+        key: 'sum', fallback: '分子的空格放項數，最後一格放算出來的和。', orderFb: '卡片都選對了，只是位置要換：分子的空格放項數，最後一格放算出來的和。',
+        goal: '和 =（首項 + 末項）× 項數 ÷ 2',
         line: ['和 =', { frac: [[`(${num(a1)} + ${pn(an)}) ×`, { slot: 'n' }], ['2']] }, '=', { slot: 's' }],
         cards: [
           { key: 'nn', text: String(n) }, { key: 'nw', text: String(n - 1), trap: 'count_plus1' },
@@ -2698,7 +2799,8 @@
         }, rng);
         const pf = (a1 * r) ** k, mm = a1 * r * k;
         const s2 = buildStep({
-          key: 'value', goal: `第 ${n} 項 = 首項 × 公比^(${n} − 1)：先算次方再乘`,
+          key: 'value', fallback: '前一格放公比的次方，後一格放算出來的值。', orderFb: '卡片都選對了，只是位置要換：前一格放公比的次方，後一格放算出來的值。',
+        goal: `第 ${n} 項 = 首項 × 公比^(${n} − 1)：先算次方再乘`,
           line: [`第 ${n} 項 = ${num(a1)} ×`, { slot: 'p' }, '=', { slot: 'v' }],
           cards: [
             { key: 'pp', text: `${pn(r)}^${k}` }, { key: 'pn', text: `${pn(r)}^${n}`, trap: 'n_not_minus1' },
@@ -2792,7 +2894,8 @@
           hints: [`找同時是 ${b1} 和 ${b2} 倍數的數。`, '要找最小的那一個。', `是 ${L}。`],
         }, rng);
         const s2 = buildStep({
-          key: 'scale', goal: `兩個比各自同乘一個數，讓 b 都變成 ${L}`,
+          key: 'scale', fallback: '每個比的兩個數，要乘同一個倍數。', orderFb: '卡片都選對了，只是位置要換：每個比的兩個數，要乘同一個倍數。',
+        goal: `兩個比各自同乘一個數，讓 b 都變成 ${L}`,
           line: [`${a1} : ${b1} =`, { slot: 'a' }, `: ${L}`, { br: 1 }, `${b2} : ${c2} = ${L} :`, { slot: 'c' }],
           cards: [
             { key: 'aa', text: String(A) }, { key: 'aw', text: String(a1 + L - b1), trap: 'add_scale' }, { key: 'ao', text: String(a1), trap: 'not_unify' },
@@ -2808,7 +2911,8 @@
           hints: [`${b1} 乘多少會變成 ${L}？${b2} 乘多少會變成 ${L}？`, `第一個比乘 ${m1}，第二個比乘 ${m2}。`, `${a1} × ${m1} = ${A}，${c2} × ${m2} = ${C}。`],
         }, rng);
         const s4 = buildStep({
-          key: 'join', goal: `b 都是 ${L} 了，接成連比`,
+          key: 'join', fallback: '照 a、b、c 的順序，放擴大以後的數。', orderFb: '卡片都選對了，只是位置要換：照 a、b、c 的順序，放擴大以後的數。',
+        goal: `b 都是 ${L} 了，接成連比`,
           line: ['a : b : c =', { slot: 'a' }, ':', { slot: 'b' }, ':', { slot: 'c' }],
           cards: [
             { key: 'aa', text: String(A) }, { key: 'bb', text: String(L) }, { key: 'cc', text: String(C) },
@@ -2846,7 +2950,8 @@
       }, rng);
       const eq = T % 3 === 0 ? T / 3 : null;
       const s3 = buildStep({
-        key: 'value', goal: `a = ${term(p, 'k')}、b = ${term(q, 'k')}、c = ${term(r, 'k')}，代入 k = ${k}`,
+        key: 'value', fallback: 'a、b、c 各是自己的份數乘 k，照順序放。', orderFb: '卡片都選對了，只是位置要換：a、b、c 各是自己的份數乘 k，照順序放。',
+        goal: `a = ${term(p, 'k')}、b = ${term(q, 'k')}、c = ${term(r, 'k')}，代入 k = ${k}`,
         line: [`a = ${p} × ${k} =`, { slot: 'a' }, `，b = ${q} × ${k} =`, { slot: 'b' }, `，c = ${r} × ${k} =`, { slot: 'c' }],
         cards: [
           { key: 'aa', text: String(p * k) }, { key: 'bb', text: String(q * k) }, { key: 'cc', text: String(r * k) },
@@ -2918,7 +3023,8 @@
           hints: ['D 把 AB 分成兩段，E 把 AC 分成兩段。', '上段對上段、下段對下段。', 'AD : DB = AE : EC。'],
         }, rng);
         const s2 = buildStep({
-          key: 'cross', goal: '設 EC = x，外項乘積 = 內項乘積',
+          key: 'cross', fallback: '前一格放內項相乘的結果，後一格放 x 的值。', orderFb: '卡片都選對了，只是位置要換：前一格放內項相乘的結果，後一格放 x 的值。',
+        goal: '設 EC = x，外項乘積 = 內項乘積',
           line: [`${AD} : ${DB} = ${AE} : x，${AD}x =`, { slot: 'm' }, '，x =', { slot: 'x' }],
           cards: [
             { key: 'mm', text: String(m) }, { key: 'mw', text: String(mw), trap: 'cross_wrong' }, { key: 'xx', text: String(EC) },
@@ -2947,7 +3053,8 @@
         hints: ['△ADE 是小三角形，△ABC 是大三角形。', '小三角形的邊 : 大三角形的對應邊。', 'AD 對應 AB。'],
       }, rng);
       const s2 = buildStep({
-        key: 'cross', goal: `設 BC = x，AB = ${AD} + ${DB}，外項乘積 = 內項乘積`,
+        key: 'cross', fallback: '前一格放內項相乘的結果，後一格放 x 的值。', orderFb: '卡片都選對了，只是位置要換：前一格放內項相乘的結果，後一格放 x 的值。',
+        goal: `設 BC = x，AB = ${AD} + ${DB}，外項乘積 = 內項乘積`,
         line: [`${DE} : x = ${AD} : (${AD} + ${DB})，${AD}x =`, { slot: 'm' }, '，x =', { slot: 'x' }],
         cards: [
           { key: 'mm', text: String(m) }, { key: 'mw', text: String(mw), trap: 'de_part' }, { key: 'xx', text: String(BC) },
@@ -3144,7 +3251,8 @@
             hints: ['∠ACB 和 ∠AOB 對同一段弧 AB。', '圓周角是圓心角的一半。', `${2 * al} ÷ 2 = ${al}。`],
           }, rng);
         const s2 = buildStep({
-          key: 'opposite', goal: 'ACBD 是圓內接四邊形：一組對角相加是多少度？',
+          key: 'opposite', fallback: '前一格放一組對角的總和，後一格放相減的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放一組對角的總和，後一格放相減的結果。',
+        goal: 'ACBD 是圓內接四邊形：一組對角相加是多少度？',
           line: ['∠ADB =', { slot: 's' }, `− ${al}° =`, { slot: 'v' }],
           cards: [
             { key: 'ss', text: '180°' }, { key: 's3', text: '360°', trap: 'sum_360' },
@@ -3250,7 +3358,8 @@
         hints: [`x 的係數 ${num(-2 * h)} 取一半是 ${num(-h)}。`, `${num(-h)} 的平方是 ${h * h}。`, `加 ${h * h}，再減 ${h * h}。`],
       }, rng));
       steps.push(buildStep({
-        key: 'square', goal: `前三項寫成完全平方，剩下的常數合併${a === 1 ? '' : `（− ${h * h} 拿到括號外要乘 ${num(a)}）`}`,
+        key: 'square', fallback: '括號裡放配方後的數，括號外面放剩下的常數。', orderFb: '卡片都選對了，只是位置要換：括號裡放配方後的數，括號外面放剩下的常數。',
+        goal: `前三項寫成完全平方，剩下的常數合併${a === 1 ? '' : `（− ${h * h} 拿到括號外要乘 ${num(a)}）`}`,
         line: [`y = ${A}(x`, { slot: 'p' }, ')²', { slot: 'q' }],
         cards: [
           { key: 'pp', text: sgn(-h) }, { key: 'pw', text: sgn(h), trap: 'square_sign' },
@@ -3267,7 +3376,8 @@
         hints: [`x 的係數 ${num(-2 * h)} 取一半是 ${num(-h)}。`, `(x ${sgn(-h)})² = x² ${tx(-2 * h)} + ${h * h}，多加的 ${h * h} 要減回來${a === 1 ? '' : `（乘 ${num(a)}）`}。`, `常數項：${num(c)} − ${aX}${h * h} = ${num(k)}。`],
       }, rng));
       steps.push(buildStep({
-        key: 'vertex', goal: 'y = a(x − h)² + k 的頂點是 (h, k)',
+        key: 'vertex', fallback: '前一格放 x 坐標，後一格放 y 坐標。', orderFb: '卡片都選對了，只是位置要換：前一格放 x 坐標，後一格放 y 坐標。',
+        goal: 'y = a(x − h)² + k 的頂點是 (h, k)',
         line: ['頂點 (', { slot: 'h' }, ',', { slot: 'k' }, ')'],
         cards: [
           { key: 'hh', text: num(h) }, { key: 'kk', text: num(k) },
@@ -3282,7 +3392,8 @@
       }, rng));
       const up = a > 0;
       steps.push(buildStep({
-        key: 'extreme', goal: `a = ${num(a)}，${up ? '大於' : '小於'} 0：判斷開口方向和最大（小）值`,
+        key: 'extreme', fallback: '前一格放開口方向，後一格放最大值或最小值。', orderFb: '卡片都選對了，只是位置要換：前一格放開口方向，後一格放最大值或最小值。',
+        goal: `a = ${num(a)}，${up ? '大於' : '小於'} 0：判斷開口方向和最大（小）值`,
         line: ['開口向', { slot: 'o' }, `，當 x = ${num(h)} 時，y 有`, { slot: 'm' }],
         cards: [
           { key: 'up', text: '上', trap: up ? undefined : 'open_dir' }, { key: 'dn', text: '下', trap: up ? 'open_dir' : undefined },
@@ -3332,7 +3443,8 @@
         if (m % 2 === 0) {
           const i = m / 2 - 1, A = arr[i], B = arr[i + 1], Q = (A + B) / 2, nb = arr[i - 1];
           return { Q, step: buildStep({
-            key: label, goal: `${word}的中位數：${m} 筆是偶數，取中間兩筆（第 ${i + 1}、${i + 2} 筆）的平均`,
+            key: label, fallback: '括號裡放排在正中間的兩個數，最後一格放它們的平均。', orderFb: '卡片都選對了，只是位置要換：括號裡放排在正中間的兩個數，最後一格放它們的平均。',
+        goal: `${word}的中位數：${m} 筆是偶數，取中間兩筆（第 ${i + 1}、${i + 2} 筆）的平均`,
             line: [`${label === 'q2' ? 'Q₂' : label === 'q1' ? 'Q₁' : 'Q₃'} = (`, { slot: 'a' }, '+', { slot: 'b' }, ') ÷ 2 =', { slot: 'v' }],
             cards: [
               { key: 'aa', text: fmt(A) }, { key: 'bb', text: fmt(B) }, { key: 'vv', text: fmt(Q) },
@@ -3488,7 +3600,8 @@
       const V = cone ? (R2 * h) / 3 : R2 * h;
       if (cone) steps.push(coneVol(rng, P(R2), h, P(V), P(R2 * h), String(V)));
       else steps.push(buildStep({
-        key: 'vol', goal: '柱體體積 = 底面積 × 高',
+        key: 'vol', fallback: '前一格放錐體要乘的幾分之幾，後一格放算出來的體積。', orderFb: '卡片都選對了，只是位置要換：前一格放錐體要乘的幾分之幾，後一格放算出來的體積。',
+        goal: '柱體體積 = 底面積 × 高',
         line: [`體積 = ${P(R2)} × ${h} =`, { slot: 'v' }],
         cards: [r !== 2 && { key: 'vc', text: P(2 * r * h), trap: 'circ_area' }, { key: 'vv', text: P(V) }, { key: 'vp', text: String(V), trap: 'drop_pi' }],
         accept: [{ v: 'vv' }],
@@ -3505,7 +3618,8 @@
   // 錐體體積：選係數和算體積放在同一步（B 底面積、V 體積、cyl 同底同高柱體的體積、noPi 漏掉 π 的答案）
   function coneVol(rng, B, h, V, cyl, noPi) {
     return buildStep({
-      key: 'vol', goal: '錐體的體積是同底同高柱體的幾分之幾？乘上去，算出體積',
+      key: 'vol', fallback: '前一格放錐體要乘的幾分之幾，後一格放算出來的體積。', orderFb: '卡片都選對了，只是位置要換：前一格放錐體要乘的幾分之幾，後一格放算出來的體積。',
+        goal: '錐體的體積是同底同高柱體的幾分之幾？乘上去，算出體積',
       line: [`體積 = ${B} × ${h} ×`, { slot: 'k' }, '=', { slot: 'v' }],
       cards: [
         { key: 'kk', text: '[frac:1|3]' }, { key: 'kh', text: '[frac:1|2]', trap: 'half_not_third' },
@@ -3550,7 +3664,8 @@
         if (type === 'big') {
           const e = rnd(rng, len, 9), N = String(m) + '0'.repeat(e - (len - 1));
           const s = buildStep({
-            key: 'write', goal: '係數放在 1 到 10 之間；數一數，小數點往左移了幾位',
+            key: 'write', fallback: '前一格放係數（1 以上、不到 10），後一格放 10 的次方。', orderFb: '卡片都選對了，只是位置要換：前一格放係數（1 以上、不到 10），後一格放 10 的次方。',
+        goal: '係數放在 1 到 10 之間；數一數，小數點往左移了幾位',
             line: [`${N} =`, { slot: 'c' }, '×', { slot: 'p' }],
             cards: [
               { key: 'cc', text: c }, { key: 'pp', text: P10(e) },
@@ -3567,7 +3682,8 @@
         }
         const e = rnd(rng, 2, 6), N = '0.' + '0'.repeat(e - 1) + String(m);
         const s = buildStep({
-          key: 'write', goal: `${N} 小於 1：小數點往右移到第一個不是 0 的數字後面，移了幾位，指數就是負幾`,
+          key: 'write', fallback: '前一格放係數（1 以上、不到 10），後一格放 10 的次方。', orderFb: '卡片都選對了，只是位置要換：前一格放係數（1 以上、不到 10），後一格放 10 的次方。',
+        goal: `${N} 小於 1：小數點往右移到第一個不是 0 的數字後面，移了幾位，指數就是負幾`,
           line: [`${N} =`, { slot: 'c' }, '×', { slot: 'p' }],
           cards: [
             { key: 'cc', text: c }, { key: 'pp', text: P10(-e) },
@@ -3589,7 +3705,8 @@
       if (m * n === m + n) return null;
       const stem = `(${a} × ${P10(m)}) × (${b} × ${P10(n)})`;
       const steps = [buildStep({
-        key: 'mul', goal: '係數和係數相乘、10 的次方和 10 的次方相乘（指數相加）',
+        key: 'mul', fallback: '前一格放係數相乘的結果，後一格放 10 的次方。', orderFb: '卡片都選對了，只是位置要換：前一格放係數相乘的結果，後一格放 10 的次方。',
+        goal: '係數和係數相乘、10 的次方和 10 的次方相乘（指數相加）',
         line: [`${stem} =`, { slot: 'c' }, '×', { slot: 'p' }],
         cards: [
           { key: 'cc', text: String(ab) }, { key: 'pp', text: P10(m + n) },
@@ -3606,7 +3723,8 @@
       if (ab >= 10) {
         const c = dec(ab, 1);
         steps.push(buildStep({
-          key: 'adjust', goal: `${ab} 不在 1 到 10 之間：拆成「小數 × 10」，多出來的 10 併進 10 的次方`,
+          key: 'adjust', fallback: '前一格放係數（1 以上、不到 10），後一格放 10 的次方。', orderFb: '卡片都選對了，只是位置要換：前一格放係數（1 以上、不到 10），後一格放 10 的次方。',
+        goal: `${ab} 不在 1 到 10 之間：拆成「小數 × 10」，多出來的 10 併進 10 的次方`,
           line: [`${ab} × ${P10(m + n)} =`, { slot: 'c' }, '×', { slot: 'p' }],
           cards: [
             { key: 'cc', text: c }, { key: 'pp', text: P10(m + n + 1) },
@@ -3651,13 +3769,14 @@
       if (N > 1500) return null;
       const full = `${pw(p1, e1)} × ${pw(p2, e2)} × ${pw(p3, e3)}`;
       const s1 = buildStep({
-        key: 'first', goal: `${N} 一直除以 ${p1}，除到不能再除為止`,
+        key: 'first', fallback: '前一格放最小的質數（除了幾次就是幾次方），後一格放剩下的數。', orderFb: '卡片都選對了，只是位置要換：前一格放最小的質數（除了幾次就是幾次方），後一格放剩下的數。',
+        goal: `${N} 一直除以 ${p1}，除到不能再除為止`,
         line: [`${N} =`, { slot: 'a' }, '×', { slot: 'b' }],
         cards: [
           { key: 'aa', text: pw(p1, e1) }, { key: 'bb', text: String(b) },
           { key: 'aw', text: pw(p1, e1 - 1), trap: 'not_fully' }, { key: 'bw', text: String(b * p1), trap: 'not_fully' },
         ],
-        accept: [{ a: 'aa', b: 'bb' }],
+        accept: [{ a: 'aa', b: 'bb' }, { a: 'bb', b: 'aa' }],
         diagnose: [
           { when: { a: 'aw' }, kind: 'not_fully', fb: `${b * p1} 還能再除以 ${p1}，要除到不能除為止。` },
           { when: { b: 'bw' }, kind: 'not_fully', fb: `${b * p1} 還能再除以 ${p1}，要除到不能除為止。` },
@@ -3732,7 +3851,8 @@
       const G = val(gE), L = val(lE);
       if (form(gMax) === form(gE) || form(lMin) === form(lE)) return null;
       const s1 = buildStep({
-        key: 'gcd', goal: '最大公因數：兩個數都有的質因數，次方取小的',
+        key: 'gcd', fallback: '前一格放質因數相乘的式子，後一格放算出來的數。', orderFb: '卡片都選對了，只是位置要換：前一格放質因數相乘的式子，後一格放算出來的數。',
+        goal: '最大公因數：兩個數都有的質因數，次方取小的',
         line: [`(${A}, ${B}) =`, { slot: 'f' }, '=', { slot: 'v' }],
         cards: [
           { key: 'ff', text: form(gE) }, { key: 'vv', text: String(G) },
@@ -3746,7 +3866,8 @@
         hints: ['找兩個數都有的質因數。', '每個共同的質因數，次方取比較小的。', `(${A}, ${B}) = ${form(gE)} = ${G}。`],
       }, rng);
       const s2 = buildStep({
-        key: 'lcm', goal: '最小公倍數：所有出現過的質因數，次方取大的',
+        key: 'lcm', fallback: '前一格放質因數相乘的式子，後一格放算出來的數。', orderFb: '卡片都選對了，只是位置要換：前一格放質因數相乘的式子，後一格放算出來的數。',
+        goal: '最小公倍數：所有出現過的質因數，次方取大的',
         line: [`[${A}, ${B}] =`, { slot: 'f' }, '=', { slot: 'v' }],
         cards: [
           { key: 'ff', text: form(lE) }, { key: 'vv', text: String(L) },
@@ -3897,7 +4018,8 @@
         hints: [`總共是 ${a} + ${b}x。`, `題目說「${op === '≤' ? '不能超過' : op === '>' ? '超過' : '至少'}」。`, `用 ${op}。`],
       }, rng);
       const s2 = buildStep({
-        key: 'solve', goal: `${a} 移到右邊（要變號），再兩邊同除以 ${b}（正數，不等號不變）`,
+        key: 'solve', fallback: '前一格放移項後的數，後一格放相除的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放移項後的數，後一格放相除的結果。',
+        goal: `${a} 移到右邊（要變號），再兩邊同除以 ${b}（正數，不等號不變）`,
         line: [`${b}x ${op}`, { slot: 'm' }, `，x ${op}`, { slot: 'q' }],
         cards: [
           { key: 'mm', text: String(m) }, { key: 'mw', text: String(c + a), trap: 'move_sign' },
@@ -3955,7 +4077,8 @@
       }, rng);
       const back = lin([[q, 'x'], [q * p, '']]);
       const s2 = buildStep({
-        key: 'quot', goal: `商的第二項：用剩下的 ${term(q, 'x')} 除以 x，再乘回除式 ${divisor}`,
+        key: 'quot', fallback: '上面放商的第二項，下面放它乘回除式的結果。', orderFb: '卡片都選對了，只是位置要換：上面放商的第二項，下面放它乘回除式的結果。',
+        goal: `商的第二項：用剩下的 ${term(q, 'x')} 除以 x，再乘回除式 ${divisor}`,
         line: [`${term(q, 'x')} ÷ x =`, { slot: 'k' }, { br: 1 }, `乘回 (${divisor})，得`, { slot: 'b' }],
         cards: [
           { key: 'kk', text: num(q) }, { key: 'kw', text: num(-q), trap: 'quot_sign' },
@@ -3977,7 +4100,8 @@
         hints: ['x 項會減掉，只剩常數。', `${num(c)} − ${pn(q * p)}。`, `餘式是 ${num(r)}。`],
       }, rng);
       const s3 = buildStep({
-        key: 'result', goal: '被除式 = 除式 × 商式 + 餘式',
+        key: 'result', fallback: '括號裡放商式，最後一格放餘式。', orderFb: '卡片都選對了，只是位置要換：括號裡放商式，最後一格放餘式。',
+        goal: '被除式 = 除式 × 商式 + 餘式',
         line: [`${dividend} = (${divisor})(`, { slot: 'Q' }, ') +', { slot: 'R' }],
         cards: [
           { key: 'QQ', text: `x ${op(q)}` }, { key: 'RR', text: pn(r) },
@@ -4016,7 +4140,8 @@
       if (a * a === N || a < 2) return null;
       const steps = [];
       steps.push(buildStep({
-        key: 'int', goal: `平方數是 1、4、9、16……：找出最靠近 ${N} 的兩個，一個比它小、一個比它大`,
+        key: 'int', fallback: '前一格放比較小的平方數，後一格放比較大的平方數。', orderFb: '卡片都選對了，只是位置要換：前一格放比較小的平方數，後一格放比較大的平方數。',
+        goal: `平方數是 1、4、9、16……：找出最靠近 ${N} 的兩個，一個比它小、一個比它大`,
         line: [{ slot: 'p' }, `< ${N} <`, { slot: 'q' }],
         cards: [
           { key: 'pp', text: String(a * a) }, { key: 'qq', text: String((a + 1) ** 2) },
@@ -4030,7 +4155,8 @@
         hints: ['把 1、2、3……一個一個平方，寫成一列。', `${a}² = ${a * a}，${a + 1}² = ${(a + 1) ** 2}。`, `${a * a} < ${N} < ${(a + 1) ** 2}。`],
       }, rng));
       steps.push(buildStep({
-        key: 'root', goal: '三個數都開根號，看夾在哪兩個整數之間',
+        key: 'root', fallback: '兩格都放開根號以後的整數，小的在前、大的在後。', orderFb: '卡片都選對了，只是位置要換：兩格都放開根號以後的整數，小的在前、大的在後。',
+        goal: '三個數都開根號，看夾在哪兩個整數之間',
         line: [{ slot: 'p' }, `< √${N} <`, { slot: 'q' }],
         cards: [
           { key: 'pp', text: String(a) }, { key: 'qq', text: String(a + 1) },
@@ -4050,7 +4176,8 @@
         while (T * T > 100 * N) T--;
         if (T % 10 === 0) return null;
         steps.push(buildStep({
-          key: 'tenth', goal: `十分逼近：試 ${a}.1、${a}.2……的平方，看 ${N} 夾在哪兩個之間`,
+          key: 'tenth', fallback: '前一格放平方後比較小的，後一格放平方後比較大的。', orderFb: '卡片都選對了，只是位置要換：前一格放平方後比較小的，後一格放平方後比較大的。',
+        goal: `十分逼近：試 ${a}.1、${a}.2……的平方，看 ${N} 夾在哪兩個之間`,
           line: [{ slot: 'p' }, `² < ${N} <`, { slot: 'q' }, '²'],
           cards: [
             { key: 'pp', text: t1(T) }, { key: 'qq', text: t1(T + 1) },
@@ -4300,7 +4427,8 @@
       if (type === 'each') {
         const n = pick(rng, [5, 6, 8, 9, 10, 12]), S = (n - 2) * 180;
         const s1 = buildStep({
-          key: 'sum', goal: `從一個頂點畫對角線，${n} 邊形可以切成幾個三角形？`,
+          key: 'sum', fallback: '括號裡放可以切成幾個三角形，後一格放算出來的度數。', orderFb: '卡片都選對了，只是位置要換：括號裡放可以切成幾個三角形，後一格放算出來的度數。',
+        goal: `從一個頂點畫對角線，${n} 邊形可以切成幾個三角形？`,
           line: ['內角和 = (', { slot: 'k' }, ') × 180° =', { slot: 's' }],
           cards: [
             { key: 'kk', text: `${n} − 2` }, { key: 'kn', text: String(n), trap: 'n_not_minus2' },
@@ -4349,7 +4477,8 @@
       const A = rnd(rng, 40, 85), B = rnd(rng, 30, 70), C = 180 - A - B;
       if (C <= 20 || C === B || C === A + B) return null;
       const s = buildStep({
-        key: 'tri', goal: '三角形的外角 = 和它不相鄰的兩個內角的和',
+        key: 'tri', fallback: '前一格放另一個不相鄰的內角，後一格放相加的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放另一個不相鄰的內角，後一格放相加的結果。',
+        goal: '三角形的外角 = 和它不相鄰的兩個內角的和',
         line: ['∠ACD = ∠A +', { slot: 'k' }, '=', { slot: 'v' }],
         cards: [
           { key: 'kk', text: '∠B' }, { key: 'kc', text: '∠ACB', trap: 'ext_adjacent' },
@@ -4423,7 +4552,8 @@
         hints: ['先看：兩個角都在兩條平行線之間嗎？', '再看：在截線的同一側還是兩側？', `是${rel}。`],
       }, rng);
       const s2 = buildStep({
-        key: 'value', goal: eq ? `${rel}相等` : '同側內角互補：相加是 180°',
+        key: 'value', fallback: '前一格放兩個角的關係，後一格放算出來的度數。', orderFb: '卡片都選對了，只是位置要換：前一格放兩個角的關係，後一格放算出來的度數。',
+        goal: eq ? `${rel}相等` : '同側內角互補：相加是 180°',
         line: [`∠${j} =`, { slot: 'e' }, '=', { slot: 'v' }],
         cards: [
           { key: 'ee', text: `∠${i}`, trap: eq ? undefined : 'eq_supp_mix' }, { key: 'es', text: `180° − ∠${i}`, trap: eq ? 'eq_supp_mix' : undefined },
@@ -4467,7 +4597,8 @@
       if (type === 'dist') {
         const d = b - a;
         const s1 = buildStep({
-          key: 'set', goal: 'AB = |B 的坐標 − A 的坐標|',
+          key: 'set', fallback: '前一格放兩個坐標相減的算式，後一格放相減的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放兩個坐標相減的算式，後一格放相減的結果。',
+        goal: 'AB = |B 的坐標 − A 的坐標|',
           line: ['AB = |', { slot: 'e' }, '| = |', { slot: 'v' }, '|'],
           cards: [
             { key: 'ee', text: `${num(b)} − ${pn(a)}` }, { key: 'ea', text: `${num(b)} + ${pn(a)}`, trap: 'add_not_sub' },
@@ -4493,7 +4624,8 @@
 
       const s = a + b;
       const s1 = buildStep({
-        key: 'mid', goal: '中點坐標 = (兩個坐標相加) ÷ 2',
+        key: 'mid', fallback: '分子放兩個坐標的算式，後一格放算出來的答案。', orderFb: '卡片都選對了，只是位置要換：分子放兩個坐標的算式，後一格放算出來的答案。',
+        goal: '中點坐標 = (兩個坐標相加) ÷ 2',
         line: ['M 的坐標 =', { frac: [[{ slot: 's' }], ['2']] }, '=', { slot: 'm' }],
         cards: [
           { key: 'ss', text: `${num(a)} + ${pn(b)}` }, { key: 'sd', text: `${num(b)} − ${pn(a)}`, trap: 'mid_sub' },
@@ -4539,7 +4671,8 @@
         const big = (a + c) / p, small = (a - c) / p;
         const E = lin([[p, 'x'], [-a, '']]), F = lin([[p, 'x'], [a, '']]);
         const s1 = buildStep({
-          key: 'split', goal: `絕對值是 ${c} 的數有兩個，所以分成兩種情形`,
+          key: 'split', fallback: '先看清楚是「等於」「小於」還是「大於」，再決定怎麼拆。', orderFb: '卡片都選對了，只是位置要換：先看清楚是「等於」「小於」還是「大於」，再決定怎麼拆。',
+        goal: `絕對值是 ${c} 的數有兩個，所以分成兩種情形`,
           line: [{ slot: 'L' }, `= ${c} 或`, { slot: 'R' }],
           cards: [
             { key: 'LL', text: E }, { key: 'RR', text: `${E} = ${num(-c)}` },
@@ -4554,7 +4687,8 @@
         }, rng);
         const wrong = (-c - a) / p;
         const s2 = buildStep({
-          key: 'solve', goal: '兩種情形各自解出 x',
+          key: 'solve', fallback: '每一邊都做一樣的運算，照原來的位置放。', orderFb: '卡片都選對了，只是位置要換：每一邊都做一樣的運算，照原來的位置放。',
+        goal: '兩種情形各自解出 x',
           line: ['x =', { slot: 'a' }, '或 x =', { slot: 'b' }],
           cards: [
             { key: 'aa', text: num(big) }, { key: 'bb', text: num(small) },
@@ -4581,7 +4715,8 @@
       const inside = `${num(-c)} ${LT} ${E} ${LT} ${c}`, outside = `${E} ${LT} ${num(-c)} 或 ${E} ${GT} ${c}`;
       const lt = type === 'lt';
       const s1 = buildStep({
-        key: 'split', goal: `${E} 到原點的距離${lt ? (incl ? '不超過' : '小於') : (incl ? '至少' : '大於')} ${c}：在數線上想想看是哪一段`,
+        key: 'split', fallback: '先看清楚是「等於」「小於」還是「大於」，再決定怎麼拆。', orderFb: '卡片都選對了，只是位置要換：先看清楚是「等於」「小於」還是「大於」，再決定怎麼拆。',
+        goal: `${E} 到原點的距離${lt ? (incl ? '不超過' : '小於') : (incl ? '至少' : '大於')} ${c}：在數線上想想看是哪一段`,
         line: [{ slot: 's' }],
         cards: [
           { key: 'ok', text: lt ? inside : outside },
@@ -4596,7 +4731,8 @@
         hints: ['絕對值是到原點的距離。', lt ? `距離${incl ? '不超過' : '小於'} ${c}：在 ${num(-c)} 和 ${c} 之間。` : `距離${incl ? '至少' : '大於'} ${c}：在 ${num(-c)} 左邊或 ${c} 右邊。`, `是 ${lt ? inside : outside}。`],
       }, rng);
       const s2 = buildStep({
-        key: 'solve', goal: `每一段都${a > 0 ? '加上' : '減去'} ${Math.abs(a)}`,
+        key: 'solve', fallback: '每一邊都做一樣的運算，照原來的位置放。', orderFb: '卡片都選對了，只是位置要換：每一邊都做一樣的運算，照原來的位置放。',
+        goal: `每一段都${a > 0 ? '加上' : '減去'} ${Math.abs(a)}`,
         line: lt ? [{ slot: 'L' }, `${LT} x ${LT}`, { slot: 'R' }] : ['x', LT, { slot: 'L' }, `或 x ${GT}`, { slot: 'R' }],
         cards: [{ key: 'lo', text: num(lo) }, { key: 'hi', text: num(hi) }, { key: 'w', text: num(wrong), trap: 'move_sign' }],
         accept: [{ L: 'lo', R: 'hi' }],
@@ -4665,7 +4801,8 @@
         }, rng);
         const twoSlots = r !== `√${s}`;
         const s2 = buildStep({
-          key: 'val', goal: '先各自平方再相加，最後開根號',
+          key: 'val', fallback: '根號裡放平方相加的結果，最後一格放開根號後的答案。', orderFb: '卡片都選對了，只是位置要換：根號裡放平方相加的結果，最後一格放開根號後的答案。',
+        goal: '先各自平方再相加，最後開根號',
           line: [`AB = √(${pn(dx)}² + ${pn(dy)}²) = √`, { slot: 's' }, ...(twoSlots ? ['=', { slot: 'r' }] : [])],
           cards: [!twoSlots && Math.abs(dx) + Math.abs(dy) !== s && Math.abs(dx) + Math.abs(dy) !== sq && { key: 'sa', text: String(Math.abs(dx) + Math.abs(dy)), trap: 'split_root' }, 
             { key: 'ss', text: String(s) }, sq !== s && { key: 'sq', text: String(sq), trap: 'sq_sum' },
@@ -4695,7 +4832,8 @@
         const sum = (j) => P.map((p, i) => (i ? pn(p[j]) : num(p[j]))).join(' + ');
         const N = type === 'mid' ? 'M' : 'G';
         const s1 = buildStep({
-          key: type, goal: type === 'mid' ? '中點 = (x 坐標的平均, y 坐標的平均)' : '重心 = (三個 x 坐標的平均, 三個 y 坐標的平均)',
+          key: type, fallback: '前面的分子放 x 坐標的算式，後面的分子放 y 坐標的算式，最後一格放算好的坐標。', orderFb: '卡片都選對了，只是位置要換：前面的分子放 x 坐標的算式，後面的分子放 y 坐標的算式，最後一格放算好的坐標。',
+        goal: type === 'mid' ? '中點 = (x 坐標的平均, y 坐標的平均)' : '重心 = (三個 x 坐標的平均, 三個 y 坐標的平均)',
           line: [`${N} = (`, { frac: [[{ slot: 'u' }], [String(k)]] }, ',', { frac: [[{ slot: 'v' }], [String(k)]] }, ') =', { slot: 'm' }],
           cards: [
             { key: 'uu', text: sum(0) }, { key: 'vv', text: sum(1) },
@@ -4724,7 +4862,8 @@
       if (px === py || Math.abs(x2) > 12 || Math.abs(y2) > 12) return null;
       const w = (c1, c2, a, b) => `${a} × ${pn(c1)} + ${b} × ${pn(c2)}`;
       const s1 = buildStep({
-        key: 'div', goal: `AP : PB = ${m} : ${n}，P 比較靠近${m < n ? ' A' : ' B'}，想想 A、B 各要乘多少，再除以 ${m + n}`,
+        key: 'div', fallback: '分子放 x 坐標的算式，最後一格放算好的坐標。', orderFb: '卡片都選對了，只是位置要換：分子放 x 坐標的算式，最後一格放算好的坐標。',
+        goal: `AP : PB = ${m} : ${n}，P 比較靠近${m < n ? ' A' : ' B'}，想想 A、B 各要乘多少，再除以 ${m + n}`,
         line: ['P = (', { frac: [[{ slot: 'u' }], [String(m + n)]] }, ',', { frac: [[w(y1, y2, n, m)], [String(m + n)]] }, ') =', { slot: 'p' }],
         cards: [
           { key: 'uu', text: w(x1, x2, n, m) }, { key: 'uw', text: w(x1, x2, m, n), trap: 'div_swap' },
@@ -4853,7 +4992,8 @@
       const name = type === 'two' ? 'm' : 'm₁';
       const m1 = dy / dx, m = Q(dy, dx);
       const s1 = buildStep({
-        key: 'slope', goal: `${name} = (y₂ − y₁) ÷ (x₂ − x₁)：上下都用 B 減 A`,
+        key: 'slope', fallback: '分子放 y 坐標相減，分母放 x 坐標相減，最後一格放算出來的斜率。', orderFb: '卡片都選對了，只是位置要換：分子放 y 坐標相減，分母放 x 坐標相減，最後一格放算出來的斜率。',
+        goal: `${name} = (y₂ − y₁) ÷ (x₂ − x₁)：上下都用 B 減 A`,
         line: [`${name} =`, { frac: [[{ slot: 'u' }], [{ slot: 'v' }]] }, '=', { slot: 'm' }],
         cards: [
           { key: 'uu', text: `${num(y2)} − ${pn(y1)}` }, { key: 'vv', text: `${num(x2)} − ${pn(x1)}` },
@@ -4924,7 +5064,8 @@
         const dx = pick(rng, [1, 2, -1, -2]), x2 = x1 + dx, y2 = y1 + m * dx;
         if (Math.abs(m) === 1) return null; // 斜率 ±1 時分子分母對調還是一樣，誘答會變成對的
         steps.push(buildStep({
-          key: 'slope', goal: '先用兩點求斜率',
+          key: 'slope', fallback: '分子放 y 坐標相減，分母放 x 坐標相減，最後一格放算出來的斜率。', orderFb: '卡片都選對了，只是位置要換：分子放 y 坐標相減，分母放 x 坐標相減，最後一格放算出來的斜率。',
+        goal: '先用兩點求斜率',
           line: ['m =', { frac: [[{ slot: 'u' }], [{ slot: 'v' }]] }, '=', { slot: 'm' }],
           cards: [
             { key: 'uu', text: `${num(y2)} − ${pn(y1)}` }, { key: 'vv', text: `${num(x2)} − ${pn(x1)}` },
@@ -4944,13 +5085,14 @@
         story = `求通過點 ${pt(x1, y1)}、斜率為 ${num(m)} 的直線方程式，並寫成 y = mx + b 的形式。`;
       }
       steps.push(buildStep({
-        key: 'ps', goal: `點斜式：y − y₁ = m(x − x₁)，用點 ${pt(x1, y1)}`,
+        key: 'ps', fallback: '左邊放「y 減去點的 y 坐標」，右邊放「斜率乘（x 減去點的 x 坐標）」。', orderFb: '卡片都選對了，只是位置要換：左邊放「y 減去點的 y 坐標」，右邊放「斜率乘（x 減去點的 x 坐標）」。',
+        goal: `點斜式：y − y₁ = m(x − x₁)，用點 ${pt(x1, y1)}`,
         line: [{ slot: 'L' }, '=', { slot: 'R' }],
         cards: [
           { key: 'LL', text: ys(y1) }, { key: 'RR', text: xs(m, x1) },
           { key: 'Ls', text: ys(-y1), trap: 'pt_sign' }, { key: 'Rs', text: xs(m, -x1), trap: 'pt_sign' },
         ],
-        accept: [{ L: 'LL', R: 'RR' }],
+        accept: [{ L: 'LL', R: 'RR' }, { L: 'RR', R: 'LL' }],
         diagnose: [
           { when: { L: 'Ls' }, kind: 'pt_sign', fb: `是 y − (${num(y1)})：減去 y 坐標，${y1 < 0 ? '減負數變成加' : '寫成減'}。` },
           { when: { R: 'Rs' }, kind: 'pt_sign', fb: `是 x − (${num(x1)})：減去 x 坐標，${x1 < 0 ? '減負數變成加' : '寫成減'}。` },
@@ -5039,7 +5181,8 @@
       if (String(top) === H1 || ans === H1) return null; // 卡片文字會重複
       if (root && gcd(top, H) > 1) return null; // 5/√5、4/√2 這種還要再化簡的不出
       steps.push(buildStep({
-        key: 'num', goal: isPt ? '分子：把點代進直線的式子，取絕對值' : '分子：兩個常數相減，取絕對值',
+        key: 'num', fallback: '絕對值裡放代入後的算式，後一格放算出來的數。', orderFb: '卡片都選對了，只是位置要換：絕對值裡放代入後的算式，後一格放算出來的數。',
+        goal: isPt ? '分子：把點代進直線的式子，取絕對值' : '分子：兩個常數相減，取絕對值',
         line: ['|', { slot: 'u' }, '| =', { slot: 'n' }],
         cards: [...ucards, { key: 'nn', text: String(top) }, { key: 'nw', text: String(wrongN), trap: bad }, N < 0 && { key: 'na', text: num(N), trap: 'no_abs' }],
         accept: [{ u: 'uu', n: 'nn' }],
@@ -5053,7 +5196,8 @@
       const flip = root ? `[frac:${root}|${top}]` : Q(h, top);
       const flipOk = top > 1 && flip !== H1 && flip !== String(H);
       steps.push(buildStep({
-        key: 'den', goal: '分母是 √(a² + b²)，a、b 是 x、y 的係數；再算分子 ÷ 分母',
+        key: 'den', fallback: '根號裡放係數的平方相加，下一格放開根號的結果，最後一格放分子 ÷ 分母。', orderFb: '卡片都選對了，只是位置要換：根號裡放係數的平方相加，下一格放開根號的結果，最後一格放分子 ÷ 分母。',
+        goal: '分母是 √(a² + b²)，a、b 是 x、y 的係數；再算分子 ÷ 分母',
         line: ['√(', { slot: 'v' }, ') =', { slot: 'h' }, { br: 1 }, isPt ? 'd(P, L) =' : 'd(L₁, L₂) =', { slot: 'd' }],
         cards: [
           { key: 'vv', text: `${pn(a)}² + ${b}²` }, a + b !== H && { key: 'vn', text: `${num(a)} + ${b}`, trap: 'no_sq' },
@@ -5121,7 +5265,8 @@
         const terms = [[nz(rng, -3, 3), 3], [rnd(rng, -4, 4), 2], [rnd(rng, -5, 5), 1], [nz(rng, -9, 9), 0]];
         const R = valOf(terms, r), bad = valOf(terms, r, true), flip = valOf(terms, -r);
         const s2 = buildStep({
-          key: 'sub', goal: `把 x = ${num(r)} 代進 f(x)，負數要加括號`,
+          key: 'sub', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `把 x = ${num(r)} 代進 f(x)，負數要加括號`,
           line: [`${F} =`, { slot: 'e' }, '=', { slot: 'v' }],
           cards: [
             { key: 'ee', text: subText(terms, r) }, flip !== R && { key: 'es', text: subText(terms, -r), trap: 'sign' },
@@ -5154,7 +5299,8 @@
       const fx = lin([[1, 'x³'], [a, 'x²'], [1, 'kx'], [c, '']]);
       if ((-r) ** 3 + a * r * r - k * r + c === R) return null; // 代錯成 −r 剛好也等於餘式時，誘答會變成對的
       const s2 = buildStep({
-        key: 'sub', goal: type === 'fac' ? `${divisor(r)} 是因式 → ${F} = 0` : `餘式是 ${num(R)} → ${F} = ${num(R)}`,
+        key: 'sub', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: type === 'fac' ? `${divisor(r)} 是因式 → ${F} = 0` : `餘式是 ${num(R)} → ${F} = ${num(R)}`,
         line: [`${F} =`, { slot: 'e' }, `= ${num(R)}`],
         cards: [k !== 0 && { key: 'ek', text: `${subText(known, r)} ${kt(-r)} ${op(c)}`, trap: 'sign' }, { key: 'ee', text: subK }, { key: 'es', text: `${subText(known, -r)} ${kt(-r)} ${op(c)}`, trap: 'sign' }],
         accept: [{ e: 'ee' }],
@@ -5163,7 +5309,8 @@
       }, rng);
       const kLine = `${r === 1 ? '' : r === -1 ? '−' : num(r)}k`;
       const s3 = buildStep({
-        key: 'solve', goal: '整理成 □k = □，再除以 k 的係數',
+        key: 'solve', fallback: '前一格放移項後的數，後一格放相除的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放移項後的數，後一格放相除的結果。',
+        goal: '整理成 □k = □，再除以 k 的係數',
         line: [`${kLine} =`, { slot: 'm' }, '，k =', { slot: 'k' }],
         cards: [
           { key: 'mm', text: num(-C) }, { key: 'mw', text: num(C), trap: 'move_sign' },
@@ -5212,7 +5359,8 @@
         const N = lin([[1, 'x²'], [p + q, 'x'], [p * q, '']]), D = lin([[1, 'x²'], [p + r, 'x'], [p * r, '']]);
         const orig = `[frac:${N}|${D}]`;
         const s1 = buildStep({
-          key: 'factor', goal: '分子、分母分別因式分解',
+          key: 'factor', fallback: '上面放分子分解的結果，下面放分母分解的結果。', orderFb: '卡片都選對了，只是位置要換：上面放分子分解的結果，下面放分母分解的結果。',
+        goal: '分子、分母分別因式分解',
           line: [`${orig} =`, { frac: [[{ slot: 'u' }], [{ slot: 'v' }]] }],
           cards: [
             { key: 'uu', text: P(p) + P(q) }, { key: 'vv', text: P(p) + P(r) },
@@ -5226,7 +5374,8 @@
           hints: [`分子：相乘 ${num(p * q)}、相加 ${num(p + q)} 的兩個數。`, `分子 = ${P(p)}${P(q)}。`, `分母 = ${P(p)}${P(r)}。`],
         }, rng);
         const s2 = buildStep({
-          key: 'cancel', goal: `分子分母都有因式 ${P(p)}，約掉`,
+          key: 'cancel', fallback: '上面放分子約分後剩下的，下面放分母約分後剩下的。', orderFb: '卡片都選對了，只是位置要換：上面放分子約分後剩下的，下面放分母約分後剩下的。',
+        goal: `分子分母都有因式 ${P(p)}，約掉`,
           line: [`${orig} =`, { frac: [[{ slot: 'u' }], [{ slot: 'v' }]] }],
           cards: [
             { key: 'uu', text: X(q) }, { key: 'vv', text: X(r) },
@@ -5247,7 +5396,8 @@
       const minus = type === 'sub', sg = minus ? '−' : '+', s = minus ? -1 : 1;
       const orig = `[frac:${A}|${X(p)}] ${sg} [frac:${B}|${X(q)}]`, den = `${P(p)}${P(q)}`;
       const s1 = buildStep({
-        key: 'lcd', goal: `通分：公分母是 ${den}，分子乘上「對方的分母」`,
+        key: 'lcd', fallback: '每個分子都要乘「對方的分母」，照原來的順序放。', orderFb: '卡片都選對了，只是位置要換：每個分子都要乘「對方的分母」，照原來的順序放。',
+        goal: `通分：公分母是 ${den}，分子乘上「對方的分母」`,
         line: [`${orig} =`, { frac: [[{ slot: 'u' }, sg, { slot: 'v' }], [den]] }],
         cards: [
           { key: 'uu', text: mul(A, q) }, { key: 'vv', text: mul(B, p) },
@@ -5326,7 +5476,8 @@
         hints: [`${n} 個 ${pn(r)} 連乘。`, `${pn(r)}^${n - 1} = ${num(r ** (n - 1))}，再乘一次 ${pn(r)}。`, `= ${num(R)}。`],
       }, rng));
       steps.push(buildStep({
-        key: 'sum', goal: `代公式：Sₙ = a₁(rⁿ − 1) ÷ (r − 1)，n = ${n}`,
+        key: 'sum', fallback: '分子放首項 ×（公比的次方 − 1），分母放公比 − 1。', orderFb: '卡片都選對了，只是位置要換：分子放首項 ×（公比的次方 − 1），分母放公比 − 1。',
+        goal: `代公式：Sₙ = a₁(rⁿ − 1) ÷ (r − 1)，n = ${n}`,
         line: [`S${SUB(n)} =`, { frac: [[{ slot: 'u' }], [{ slot: 'v' }]] }],
         cards: [{ key: 'u1', text: u1 }, { key: 'v1', text: v1 }, { key: 'u2', text: u2 }, { key: 'v2', text: v2 }, { key: 'un', text: un, trap: 'n_minus1' }],
         accept: [{ u: 'u1', v: 'v1' }, { u: 'u2', v: 'v2' }],
@@ -5340,7 +5491,8 @@
       // 算出 S：首項 × (rⁿ − 1) ÷ (r − 1)。答案剛好等於 rⁿ − 1 時，括號裡的數先寫好（不然兩張卡會一樣）
       const same = S === R - 1, pre = a1 === 1 ? '' : `${num(a1)} ×`;
       steps.push(buildStep({
-        key: 'calc', goal: `把 ${pn(r)}^${n} = ${num(R)} 代進去，算出 S${SUB(n)}`,
+        key: 'calc', fallback: '分子的空格放「次方 − 1」的結果，最後一格放算出來的總和。', orderFb: '卡片都選對了，只是位置要換：分子的空格放「次方 − 1」的結果，最後一格放算出來的總和。',
+        goal: `把 ${pn(r)}^${n} = ${num(R)} 代進去，算出 S${SUB(n)}`,
         line: [`S${SUB(n)} =`, { frac: [same ? [pre ? `${pre} ${pn(R - 1)}` : num(R - 1)] : [...(pre ? [pre] : []), { slot: 'p' }], [num(r - 1)]] }, '=', { slot: 's' }],
         cards: [
           !same && { key: 'pp', text: pre ? pn(R - 1) : num(R - 1) }, { key: 'pn', text: pre && !same ? pn(R) : num(R), trap: 'no_minus1' },
@@ -5389,7 +5541,8 @@
         const eq = `${lin([[a, 'x²'], [b, 'x'], [c, '']])} = 0`;
         const e = `${pn(b)}² − 4 × ${a} × ${pn(c)}`;
         const s1 = buildStep({
-          key: 'D', goal: `D = b² − 4ac，a = ${a}、b = ${num(b)}、c = ${num(c)}`,
+          key: 'D', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `D = b² − 4ac，a = ${a}、b = ${num(b)}、c = ${num(c)}`,
           line: ['D =', { slot: 'e' }, '=', { slot: 'v' }],
           cards: [
             { key: 'ee', text: e }, { key: 'es', text: `${pn(b)}² + 4 × ${a} × ${pn(c)}`, trap: 'sign_4ac' },
@@ -5405,7 +5558,8 @@
         if (!s1 || s1.cards.length < 3) return null;
         const KS = ['pos', 'zero', 'neg'], CM = { pos: '>', zero: '=', neg: '<' };
         const s2 = buildStep({
-          key: 'judge', goal: `D = ${num(D)}：先和 0 比大小，再判斷根的情形`,
+          key: 'judge', fallback: '前一格放 >、< 或 =，後一格放判斷的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放 >、< 或 =，後一格放判斷的結果。',
+        goal: `D = ${num(D)}：先和 0 比大小，再判斷根的情形`,
           line: ['D', { slot: 's' }, '0，所以', { slot: 'j' }],
           cards: [
             ...KS.map((k) => ({ key: 's' + k, text: CM[k], trap: k === want ? undefined : 'cmp' })),
@@ -5427,7 +5581,8 @@
       const r1 = (-b + Math.sqrt(D)) / (2 * a), r2 = (-b - Math.sqrt(D)) / (2 * a);
       const eq = `${lin([[a, 'x²'], [b, 'x'], [c, '']])} = 0`;
       const s1 = buildStep({
-        key: 'vieta', goal: `α + β = −b ÷ a，αβ = c ÷ a（a = ${a}、b = ${num(b)}、c = ${num(c)}）`,
+        key: 'vieta', fallback: '前一格放兩根的和，後一格放兩根的積。', orderFb: '卡片都選對了，只是位置要換：前一格放兩根的和，後一格放兩根的積。',
+        goal: `α + β = −b ÷ a，αβ = c ÷ a（a = ${a}、b = ${num(b)}、c = ${num(c)}）`,
         line: ['α + β =', { slot: 's' }, '，αβ =', { slot: 'p' }],
         cards: [
           { key: 'ss', text: Q(-b, a) }, { key: 'pp', text: Q(c, a) },
@@ -5448,7 +5603,8 @@
       }
       const S = -b, P = c, V = S * S - 2 * P;
       const s2 = buildStep({
-        key: 'sq', goal: 'α² + β² = (α + β)² − 2αβ',
+        key: 'sq', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: 'α² + β² = (α + β)² − 2αβ',
         line: ['α² + β² = (α + β)² − 2αβ =', { slot: 'e' }, '=', { slot: 'v' }],
         cards: [
           { key: 'ee', text: `${pn(S)}² − 2 × ${pn(P)}` }, { key: 'ew', text: `${pn(S)}² + 2 × ${pn(P)}`, trap: 'plus_2ab' },
@@ -5592,7 +5748,8 @@
         if (b ** Math.abs(k) > 243) return null;
         const N = k > 0 ? String(b ** k) : `([frac:1|${b ** -k}])`; // 分數的真數加括號：log₃([frac:1|27])，不然 log₃1 會被看成分子
         const s1 = buildStep({
-          key: 'def', goal: `${N.replace(/^\(|\)$/g, '')} 是 ${b} 的幾次方？`,
+          key: 'def', fallback: '前一格放底數的次方，後一格放答案（就是那個次方）。', orderFb: '卡片都選對了，只是位置要換：前一格放底數的次方，後一格放答案（就是那個次方）。',
+        goal: `${N.replace(/^\(|\)$/g, '')} 是 ${b} 的幾次方？`,
           line: [`${LOG(b)}${N} = ${LOG(b)}`, { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `${b}^${num(k)}` },
@@ -5626,7 +5783,8 @@
         const add = type === 'add', sg = add ? '+' : '−', o = add ? '×' : '÷';
         const lhs = `${LOG(b)}${M} ${sg} ${LOG(b)}${N}`;
         const s1 = buildStep({
-          key: 'law', goal: add ? '對數相加 → 真數相乘' : '對數相減 → 真數相除',
+          key: 'law', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: add ? '對數相加 → 真數相乘' : '對數相減 → 真數相除',
           line: [`${lhs} =`, { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `${LOG(b).trim()}(${M} ${o} ${N})` }, { key: 'ua', text: `${LOG(b).trim()}(${M} ${sg} ${N})`, trap: 'log_add' },
@@ -5647,7 +5805,8 @@
       const N = b ** j;
       if (N > 1000 || j ** p === j * p) return null;
       const s1 = buildStep({
-        key: 'pow', goal: '真數的次方可以搬到 log 前面相乘',
+        key: 'pow', fallback: '第一格放次方搬到前面的式子，第二格放 log 的值，最後一格放答案。', orderFb: '卡片都選對了，只是位置要換：第一格放次方搬到前面的式子，第二格放 log 的值，最後一格放答案。',
+        goal: '真數的次方可以搬到 log 前面相乘',
         line: [`${LOG(b)}${N}^${p} =`, { slot: 'u' }, `= ${p} ×`, { slot: 'k' }, '=', { slot: 'v' }],
         cards: [
           { key: 'uu', text: `${p}${LOG(b).trim()}${b === 10 ? ' ' : ''}${N}` }, { key: 'uo', text: `(${LOG(b).trim()}${b === 10 ? ' ' : ''}${N})^${p}`, trap: 'pow_out' },
@@ -5699,14 +5858,15 @@
         const wrongAdd = lin([[p, 'x'], [q + m, '']]);
         if (m > 1 && p * (j - c) / a + q + m === j) return null; // 誘答（指數用加的）剛好也對答案成立，換一題
         steps.push(buildStep({
-          key: 'base', goal: `兩邊都寫成 ${t} 的次方${m === 1 ? '' : '；次方的次方，指數相乘'}`,
+          key: 'base', fallback: '兩邊都寫成同一個底數的次方：一邊含 x，一邊是數字。', orderFb: '卡片都選對了，只是位置要換：兩邊都寫成同一個底數的次方：一邊含 x，一邊是數字。',
+        goal: `兩邊都寫成 ${t} 的次方${m === 1 ? '' : '；次方的次方，指數相乘'}`,
           line: [{ slot: 'L' }, '=', { slot: 'R' }],
           cards: [
             { key: 'LL', text: `${t}^${P(lhsE)}` }, m > 1 && { key: 'La', text: `${t}^${P(wrongAdd)}`, trap: 'add_exp' },
             { key: 'RR', text: `${t}^${j}` },
             Number.isInteger(N / t) && N / t !== j && N / t > 1 && { key: 'Rd', text: `${t}^${N / t}`, trap: 'div' },
           ],
-          accept: [{ L: 'LL', R: 'RR' }],
+          accept: [{ L: 'LL', R: 'RR' }, { L: 'RR', R: 'LL' }],
           diagnose: [
             { when: { L: 'La' }, kind: 'add_exp', fb: `(${t}^${m})^${P(E)}：次方的次方是指數「相乘」，${m} × ${P(E)}。` },
             { when: { R: 'Rd' }, kind: 'div', fb: `${N} 是 ${t} 的幾次方？${t}^${N / t} 太大了，是 ${t} 自乘幾次會得到 ${N}。` },
@@ -5720,7 +5880,8 @@
         a = -p; c = -q; lhsE = lin([[a, 'x'], [c, '']]); j = jj;
         stem = `([frac:1|${t}])^${P(E)} = ${N}`;
         steps.push(buildStep({
-          key: 'base', goal: `[frac:1|${t}] = ${t}^−1：底數換成 ${t}，指數要乘上 −1`,
+          key: 'base', fallback: '兩邊都寫成同一個底數的次方：一邊含 x，一邊是數字。', orderFb: '卡片都選對了，只是位置要換：兩邊都寫成同一個底數的次方：一邊含 x，一邊是數字。',
+        goal: `[frac:1|${t}] = ${t}^−1：底數換成 ${t}，指數要乘上 −1`,
           line: [{ slot: 'L' }, `= ${t}^${j}`],
           cards: [c !== 0 && { key: 'Lf', text: `${t}^${P(lin([[a, 'x'], [-c, '']]))}`, trap: 'recip_sign' }, { key: 'LL', text: `${t}^${P(lhsE)}` }, { key: 'Ls', text: `${t}^${P(E)}`, trap: 'recip_sign' }],
           accept: [{ L: 'LL' }],
@@ -5732,7 +5893,8 @@
       const rhs = stem.split('= ')[1], one = a === 1, Nc = Number(rhs) - c;
       if (!one && j === c) return null; // 移項後是 0，不用再除
       steps.push(buildStep({
-        key: 'solve', goal: `底數相同，指數就相等；移項${one ? '' : '，再除以 x 的係數'}`,
+        key: 'solve', fallback: '前一格放移項後的數，後一格放 x 的值。', orderFb: '卡片都選對了，只是位置要換：前一格放移項後的數，後一格放 x 的值。',
+        goal: `底數相同，指數就相等；移項${one ? '' : '，再除以 x 的係數'}`,
         line: [`${lhsE} = ${j}`, { br: 1 }, ...(one ? [] : [`${term(a, 'x')} =`, { slot: 'm' }, '，']), 'x =', { slot: 'x' }],
         cards: [
           !one && { key: 'mm', text: num(j - c) }, !one && { key: 'mw', text: num(j + c), trap: 'move_sign' },
@@ -5765,7 +5927,7 @@
   const { buildStep, makeWith, rnd, pick, nz, num, gcd, fracText, lin, term } = SB.tools;
   const Q = (n, d) => { const g = gcd(n, d) || 1; n /= g; d /= g; if (d < 0) { n = -n; d = -d; } return d === 1 ? num(n) : fracText(n, d); };
   const SUB = (n) => String(n).replace(/\d/g, (d) => '₀₁₂₃₄₅₆₇₈₉'[d]);
-  const LOG = (b) => (b === 10 ? 'log' : `log${SUB(b)}`);
+  const LOG = (b) => (b === 10 ? 'log ' : `log${SUB(b)}`);
   const X = (c) => lin([[1, 'x'], [c, '']]);
 
   const pack = {
@@ -5781,7 +5943,8 @@
         if (k ** b === T) return null;
         const x = (T - q) / p, wrong = (T + q) / p;
         const s1 = buildStep({
-          key: 'def', goal: `對數的定義：真數 = ${b} 的幾次方？`,
+          key: 'def', fallback: '前一格放底數的次方，後一格放算出來的數。', orderFb: '卡片都選對了，只是位置要換：前一格放底數的次方，後一格放算出來的數。',
+        goal: `對數的定義：真數 = ${b} 的幾次方？`,
           line: [`${E} =`, { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `${b}^${k}` }, k ** b < 1e6 && { key: 'us', text: `${k}^${b}`, trap: 'def_swap' },
@@ -5792,7 +5955,7 @@
             { when: { u: 'us' }, kind: 'def_swap', fb: `${LOG(b)} 的底數是 ${b}：真數 = ${b} 的 ${k} 次方。` },
             { when: { v: 'vs' }, kind: 'def_swap', fb: `是 ${b}^${k}，不是 ${k}^${b}。` },
           ],
-          hints: [`log 問的是「${b} 的幾次方」。`, `${LOG(b)}(${E}) = ${k} → ${E} = ${b}^${k}。`, `${b}^${k} = ${T}。`],
+          hints: [`log 問的是「${b} 的幾次方」。`, `${LOG(b).trim()}(${E}) = ${k} → ${E} = ${b}^${k}。`, `${b}^${k} = ${T}。`],
         }, rng);
         const s2 = buildStep({
           key: 'solve', goal: '解一元一次方程式',
@@ -5803,7 +5966,7 @@
           hints: ['常數移到右邊（變號）。', `${term(p, 'x')} = ${T} ${q > 0 ? '−' : '+'} ${Math.abs(q)}。`, `x = ${Q(T - q, p)}。`],
         }, rng);
         if (!s1 || s1.cards.length < 3) return null;
-        return { stem: [`${LOG(b)}(${E}) = ${k}`], params: { type }, answer: { x }, answerText: `x = ${Q(T - q, p)}`, steps: [s1, s2] };
+        return { stem: [`${LOG(b).trim()}(${E}) = ${k}`], params: { type }, answer: { x }, answerText: `x = ${Q(T - q, p)}`, steps: [s1, s2] };
       }
 
       // merge：log_b x + log_b(x + c) = k
@@ -5811,17 +5974,18 @@
       const divs = []; for (let d = 1; d <= T; d++) if (T % d === 0 && d * d !== T) divs.push(d);
       const r = pick(rng, divs), r2 = -T / r, c = T / r - r;
       if (!c || r === -r2 || -r === r2 || k ** b === T || k ** b > 1e5) return null;
-      const lhs = `${LOG(b)}x + ${LOG(b)}(${X(c)})`;
+      const lhs = `${LOG(b)}x + ${LOG(b).trim()}(${X(c)})`;
       const s1 = buildStep({
         key: 'merge', goal: 'log 相加 → 真數相乘',
         line: [`${lhs} = ${LOG(b)}`, { slot: 'm' }, `= ${k}`],
         cards: [r !== 1 && { key: 'mf', text: `(${lin([[1, 'x²'], [c, '']])})`, trap: 'mult_first' }, { key: 'mm', text: `(x(${X(c)}))` }, { key: 'ma', text: `(${lin([[2, 'x'], [c, '']])})`, trap: 'log_add' }],
         accept: [{ m: 'mm' }],
         diagnose: [{ when: { m: 'mf' }, kind: 'mult_first', fb: `x 要乘 (${X(c)}) 的每一項，寫成 x(${X(c)})。` }, { when: { m: 'ma' }, kind: 'log_add', fb: 'log 相加，真數是「相乘」，不是相加。' }],
-        hints: ['log M + log N = log(M × N)。', `真數是 x 乘 (${X(c)})。`, `${LOG(b)}(x(${X(c)}))。`],
+        hints: ['log M + log N = log(M × N)。', `真數是 x 乘 (${X(c)})。`, `${LOG(b).trim()}(x(${X(c)}))。`],
       }, rng);
       const s2 = buildStep({
-        key: 'def', goal: `對數的定義：真數 = ${b} 的幾次方？`,
+        key: 'def', fallback: '前一格放底數的次方，後一格放算出來的數。', orderFb: '卡片都選對了，只是位置要換：前一格放底數的次方，後一格放算出來的數。',
+        goal: `對數的定義：真數 = ${b} 的幾次方？`,
         line: [`x(${X(c)}) =`, { slot: 'u' }],
         cards: [b * k !== T && { key: 'um', text: `${b} × ${k}`, trap: 'pow_mul' }, { key: 'uu', text: `${b}^${k}` }, { key: 'us', text: `${k}^${b}`, trap: 'def_swap' }],
         accept: [{ u: 'uu' }],
@@ -5894,7 +6058,8 @@
         const v = f(x, y);
         if (x === y || !v || f(y, x) === v) return null;
         return buildStep({
-          key, goal: `把 ${name}${pt(x, y)} 代進 ${lin([[a, 'x'], [b, 'y'], [c, '']])}：x 代 ${num(x)}、y 代 ${num(y)}`,
+          key, fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `把 ${name}${pt(x, y)} 代進 ${lin([[a, 'x'], [b, 'y'], [c, '']])}：x 代 ${num(x)}、y 代 ${num(y)}`,
           line: [`f(${name}) =`, { slot: 'e' }, '=', { slot: 'v' }],
           cards: [
             { key: 'ee', text: sub(a, b, c, x, y) }, { key: 'es', text: sub(a, b, c, y, x), trap: 'swap_xy' },
@@ -5915,7 +6080,8 @@
         const s1 = subStep('sub', 'P', x, y);
         if (!s1) return null;
         const s2 = buildStep({
-          key: 'judge', goal: `先看 ${num(v)} 是正還是負，再對照題目的 f(x, y) ${opr} 0`,
+          key: 'judge', fallback: '前一格放 >、< 或 =，後一格放判斷的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放 >、< 或 =，後一格放判斷的結果。',
+        goal: `先看 ${num(v)} 是正還是負，再對照題目的 f(x, y) ${opr} 0`,
           line: [num(v), { slot: 's' }, '0，所以 P', { slot: 'j' }],
           cards: [
             { key: 'gt', text: '>', trap: v > 0 ? undefined : 'cmp' }, { key: 'lt', text: '<', trap: v > 0 ? 'cmp' : undefined },
@@ -5936,7 +6102,8 @@
       if (!s1 || !s2 || (xA === xB && yA === yB)) return null;
       const same = vA * vB > 0;
       const s3 = buildStep({
-        key: 'judge', goal: '看 f(A)、f(B) 相乘的正負：同號在同側、異號在異側',
+        key: 'judge', fallback: '前一格放 >、< 或 =，後一格放判斷的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放 >、< 或 =，後一格放判斷的結果。',
+        goal: '看 f(A)、f(B) 相乘的正負：同號在同側、異號在異側',
         line: ['f(A) × f(B)', { slot: 's' }, '0，所以 A、B 在', { slot: 'j' }],
         cards: [
           { key: 'gt', text: '>', trap: same ? undefined : 'cmp' }, { key: 'lt', text: '<', trap: same ? 'cmp' : undefined },
@@ -5980,7 +6147,8 @@
         const fs = []; for (let i = n; i > m; i--) fs.push(i);
         const V = fact(n) / fact(m), F = `[frac:${n}!|${m}!]`;
         const s1 = buildStep({
-          key: 'cancel', goal: `${n}! 和 ${m}! 相同的部分 1 × 2 × … × ${m} 消掉`,
+          key: 'cancel', fallback: '前一格放約掉之後剩下的乘法，後一格放算出來的數。', orderFb: '卡片都選對了，只是位置要換：前一格放約掉之後剩下的乘法，後一格放算出來的數。',
+        goal: `${n}! 和 ${m}! 相同的部分 1 × 2 × … × ${m} 消掉`,
           line: [`${F} =`, { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: fs.join(' × ') }, { key: 'us', text: `${d}!`, trap: 'fact_sub' },
@@ -6008,7 +6176,8 @@
         hints: [`先一直除以 ${p}。`, `${p} 可以除 ${a} 次，剩下 ${q ** b}。`, `${N} = ${PW(p, a)} × ${PW(q, b)}。`],
       }, rng);
       const s2 = buildStep({
-        key: 'count', goal: `${p} 的次方可以取 0～${a}，有幾種取法？${q} 的次方呢？再相乘`,
+        key: 'count', fallback: '前一格放「次方 + 1」相乘的式子，後一格放算出來的個數。', orderFb: '卡片都選對了，只是位置要換：前一格放「次方 + 1」相乘的式子，後一格放算出來的個數。',
+        goal: `${p} 的次方可以取 0～${a}，有幾種取法？${q} 的次方呢？再相乘`,
         line: ['正因數個數 =', { slot: 'u' }, '=', { slot: 'v' }],
         cards: [
           { key: 'uu', text: `(${a} + 1)(${b} + 1)` }, { key: 'un', text: `${a} × ${b}`, trap: 'no_plus1' },
@@ -6061,7 +6230,8 @@
           hints: ['有沒有順序？', '位置（順序）不同算不同 → 排列 P。', `P(${n}, ${k})。`],
         }, rng);
         const s2 = buildStep({
-          key: 'calc', goal: `P(${n}, ${k}) 從 ${n} 往下乘 ${k} 個數`,
+          key: 'calc', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `P(${n}, ${k}) 從 ${n} 往下乘 ${k} 個數`,
           line: [`P(${n}, ${k}) =`, { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: prod(n, k) }, { key: 'ux', text: prod(n, k + 1), trap: 'extra' },
@@ -6097,7 +6267,8 @@
           hints: [`每一${ctx[1].slice(0, 1)}有幾種選擇？`, `每一${ctx[1].slice(0, 1)}都有 ${n} 種，共 ${k} ${ctx[1]}。`, `${n}^${k}。`],
         }, rng);
         const s2 = buildStep({
-          key: 'calc', goal: `算出 ${n}^${k}`,
+          key: 'calc', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `算出 ${n}^${k}`,
           line: [`${n}^${k} =`, { slot: 'v' }],
           cards: [k ** n !== n ** k && k ** n !== n * k && k ** n < 1e6 && { key: 'vs', text: String(k ** n), trap: 'base_exp' }, { key: 'vv', text: String(n ** k) }, n * k !== n ** k && { key: 'vm', text: String(n * k), trap: 'pow_mul' }],
           accept: [{ v: 'vv' }],
@@ -6119,7 +6290,8 @@
         hints: ['有沒有順序？', '選到同一組就算同一種 → 組合 C。', `C(${n}, ${k})。`],
       }, rng);
       const s2 = buildStep({
-        key: 'calc', goal: `C(${n}, ${k}) = P(${n}, ${k}) ÷ ${k}!`,
+        key: 'calc', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `C(${n}, ${k}) = P(${n}, ${k}) ÷ ${k}!`,
         line: [`C(${n}, ${k}) =`, { slot: 'u' }, '=', { slot: 'v' }],
         cards: [
           { key: 'uu', text: `[frac:${prod(n, k)}|${k}!]` }, { key: 'un', text: prod(n, k), trap: 'no_div' },
@@ -6157,7 +6329,8 @@
       const na = Math.floor(N / a), nb = Math.floor(N / b), nab = Math.floor(N / L), nx = Math.floor(N / (a * b));
       if (nab === nx || nab === 0) return null;
       const s1 = buildStep({
-        key: 'cnt', goal: `1～${N} 裡，${a} 的倍數和 ${b} 的倍數各有幾個？`,
+        key: 'cnt', fallback: '前一格放 A 有幾個，後一格放 B 有幾個。', orderFb: '卡片都選對了，只是位置要換：前一格放 A 有幾個，後一格放 B 有幾個。',
+        goal: `1～${N} 裡，${a} 的倍數和 ${b} 的倍數各有幾個？`,
         line: ['n(A) =', { slot: 'a' }, '，n(B) =', { slot: 'b' }],
         cards: [
           { key: 'aa', text: String(na) }, { key: 'bb', text: String(nb) },
@@ -6174,7 +6347,8 @@
       }, rng);
       if (!s1 || s1.cards.length < 3) return null;
       const s2 = buildStep({
-        key: 'both', goal: `同時是 ${a} 和 ${b} 的倍數 = 最小公倍數的倍數`,
+        key: 'both', fallback: '前一格放最小公倍數，後一格放它的倍數有幾個。', orderFb: '卡片都選對了，只是位置要換：前一格放最小公倍數，後一格放它的倍數有幾個。',
+        goal: `同時是 ${a} 和 ${b} 的倍數 = 最小公倍數的倍數`,
         line: [`${a}、${b} 的最小公倍數是`, { slot: 'l' }, '，n(A ∩ B) =', { slot: 'c' }],
         cards: [
           { key: 'll', text: String(L) }, { key: 'lx', text: String(a * b), trap: 'lcm_ab' },
@@ -6188,7 +6362,8 @@
         hints: [`${a} 和 ${b} 的最小公倍數是多少？`, `最小公倍數是 ${L}。`, `${N} ÷ ${L} 的整數部分 = ${nab}。`],
       }, rng);
       const s3 = buildStep({
-        key: 'union', goal: '兩邊都算到的部分要減掉一次',
+        key: 'union', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: '兩邊都算到的部分要減掉一次',
         line: ['n(A ∪ B) =', { slot: 'u' }, '=', { slot: 'v' }],
         cards: [
           { key: 'uu', text: `${na} + ${nb} − ${nab}` }, { key: 'un', text: `${na} + ${nb}`, trap: 'no_sub' },
@@ -6230,7 +6405,8 @@
       if (type === 'dice') {
         const s = rnd(rng, 3, 11), c = 6 - Math.abs(s - 7), un = Math.ceil(c / 2);
         const s1 = buildStep({
-          key: 'ss', goal: '第一顆有 6 種、第二顆有 6 種，一共有幾種結果？',
+          key: 'ss', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: '第一顆有 6 種、第二顆有 6 種，一共有幾種結果？',
           line: ['n(S) =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [{ key: 'uu', text: '6 × 6' }, { key: 'ua', text: '6 + 6', trap: 'add_ss' }, { key: 'vv', text: '36' }, { key: 'va', text: '12', trap: 'add_ss' }],
           accept: [{ u: 'uu', v: 'vv' }],
@@ -6243,7 +6419,8 @@
         const pairs = []; for (let i = 1; i <= 6; i++) if (s - i >= 1 && s - i <= 6) pairs.push(`(${i}, ${s - i})`);
         if (un === c) return null;
         const sC = buildStep({
-          key: 'cnt', goal: `把點數和是 ${s} 的情形全部列出來，再數有幾種`,
+          key: 'cnt', fallback: '上面列出所有情形，下面放一共有幾種。', orderFb: '卡片都選對了，只是位置要換：上面列出所有情形，下面放一共有幾種。',
+        goal: `把點數和是 ${s} 的情形全部列出來，再數有幾種`,
           line: ['有', { slot: 'l' }, { br: true }, 'n(A) =', { slot: 'n' }],
           cards: [
             { key: 'll', text: pairs.join('、') }, { key: 'lx', text: pairs.slice(0, un).join('、'), trap: 'order' },
@@ -6258,7 +6435,8 @@
         }, rng);
         const reduced = gcd(c, 36) > 1, vo = Q(un, 36), vs = `[frac:${c}|12]`;
         const s2 = buildStep({
-          key: 'prob', goal: `P(A) = n(A) ÷ n(S)${reduced ? '，再約分' : ''}`,
+          key: 'prob', fallback: '前一格放「符合的 ÷ 全部的」，後一格放約分後的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放「符合的 ÷ 全部的」，後一格放約分後的結果。',
+        goal: `P(A) = n(A) ÷ n(S)${reduced ? '，再約分' : ''}`,
           line: reduced ? ['P(A) =', { slot: 'u' }, '=', { slot: 'v' }] : ['P(A) =', { slot: 'v' }],
           cards: [
             reduced && { key: 'uu', text: `[frac:${c}|36]` }, reduced && { key: 'uo', text: `[frac:${un}|36]`, trap: 'order' },
@@ -6281,7 +6459,8 @@
       if (type === 'balls') {
         const r = rnd(rng, 3, 6), w = rnd(rng, 2, 5), n = r + w;
         const s1 = buildStep({
-          key: 'ss', goal: `${n} 顆球任取 2 顆，不排順序`,
+          key: 'ss', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `${n} 顆球任取 2 顆，不排順序`,
           line: [`n(S) = C(${n}, 2) =`, { slot: 'v' }],
           cards: [{ key: 'vr', text: String(n * n), trap: 'put_back' }, { key: 'vv', text: String(C2(n)) }, { key: 'vp', text: String(n * (n - 1)), trap: 'order' }],
           accept: [{ v: 'vv' }],
@@ -6289,7 +6468,8 @@
           hints: ['C(n, 2) = [frac:n(n − 1)|2]。', `[frac:${n} × ${n - 1}|2]。`, `= ${C2(n)}。`],
         }, rng);
         const s2 = buildStep({
-          key: 'prob', goal: `兩顆都是紅球：從 ${r} 顆紅球取 2 顆`,
+          key: 'prob', fallback: '前一格放「符合的 ÷ 全部的」，後一格放約分後的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放「符合的 ÷ 全部的」，後一格放約分後的結果。',
+        goal: `兩顆都是紅球：從 ${r} 顆紅球取 2 顆`,
           line: ['P(A) =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `[frac:C(${r}, 2)|C(${n}, 2)]` }, { key: 'ux', text: `[frac:${r}|${n}]`, trap: 'one_ball' },
@@ -6351,7 +6531,8 @@
         if (tot * 3 === sx * D) return null;
         const terms = xs.map((x, i) => `${x} × ${Q(cs[i], D)}`).join(' + ');
         const s1 = buildStep({
-          key: 'sum', goal: '每個獎金乘上它的機率，再全部加起來',
+          key: 'sum', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: '每個獎金乘上它的機率，再全部加起來',
           line: ['E(X) =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: terms }, { key: 'un', text: `[frac:${xs.join(' + ')}|3]`, trap: 'no_weight' },
@@ -6381,7 +6562,8 @@
       }, rng);
       const i = dl < 0 ? 0 : dl === 0 ? 1 : 2, CM = ['<', '=', '>'], SAY = ['對買的人不利', '公平', '對買的人有利'];
       const s2 = buildStep({
-        key: 'judge', goal: `期望值是 ${num(dl)}：先和 0 比，再判斷公不公平`,
+        key: 'judge', fallback: '前一格放 >、< 或 =，後一格放判斷的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放 >、< 或 =，後一格放判斷的結果。',
+        goal: `期望值是 ${num(dl)}：先和 0 比，再判斷公不公平`,
         line: [num(dl), { slot: 's' }, '0，所以', { slot: 'j' }],
         cards: [
           ...CM.map((t, j) => ({ key: 's' + j, text: t, trap: j === i ? undefined : 'cmp' })),
@@ -6431,7 +6613,8 @@
         if (S % n) return null;
         const sum = xs.join(' + ');
         const s1 = buildStep({
-          key: 'mean', goal: `${n} 個數加起來，除以 ${n}`,
+          key: 'mean', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `${n} 個數加起來，除以 ${n}`,
           line: ['平均數 =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `[frac:${sum}|${n}]` }, { key: 'un', text: `[frac:${sum}|${n - 1}]`, trap: 'count_n' },
@@ -6463,7 +6646,8 @@
           const md = ys[(n - 1) / 2], ox = xs[(n - 1) / 2];
           if (md === ox) return null;
           s2 = buildStep({
-            key: 'mid', goal: `${n} 個數，中間是第 ${(n + 1) / 2} 個`,
+            key: 'mid', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `${n} 個數，中間是第 ${(n + 1) / 2} 個`,
             line: ['中位數 =', { slot: 'v' }],
             cards: [ys[(n - 3) / 2] !== ox && { key: 'vp', text: String(ys[(n - 3) / 2]), trap: 'mid_off' }, { key: 'vv', text: String(md) }, { key: 'vx', text: String(ox), trap: 'no_sort' }],
             accept: [{ v: 'vv' }],
@@ -6474,7 +6658,8 @@
           const a = ys[n / 2 - 1], b = ys[n / 2], oa = xs[n / 2 - 1], ob = xs[n / 2];
           if (a === b || a + b === oa + ob) return null;
           s2 = buildStep({
-            key: 'mid', goal: `${n} 個數，中間有兩個：第 ${n / 2} 和第 ${n / 2 + 1} 個`,
+            key: 'mid', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `${n} 個數，中間有兩個：第 ${n / 2} 和第 ${n / 2 + 1} 個`,
             line: ['中位數 =', { slot: 'u' }, '=', { slot: 'v' }],
             cards: [
               { key: 'uu', text: `[frac:${a} + ${b}|2]` }, { key: 'ux', text: `[frac:${oa} + ${ob}|2]`, trap: 'no_sort' },
@@ -6510,7 +6695,8 @@
           hints: ['離差 = 資料 − 平均數。', `第一個：${xs[0]} − ${m} = ${num(ds[0])}。`, `${dT((d) => d)}。`],
         }, rng);
         const s1 = buildStep({
-          key: 'var', goal: '每個離差先平方，再取平均',
+          key: 'var', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: '每個離差先平方，再取平均',
           line: ['σ² =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `[frac:${sq}|${n}]` }, { key: 'us', text: `[frac:${ds.map(PN).join(' + ')}|${n}]`, trap: 'no_square' },
@@ -6539,7 +6725,8 @@
       const m = rnd(rng, 5, 20), s = rnd(rng, 2, 6), a = pick(rng, [-3, -2, 2, 3, 4]), b = rnd(rng, -10, 10), A = Math.abs(a);
       if (!b) return null;
       const s1 = buildStep({
-        key: 'ymean', goal: '平均數跟著一起變：a × 平均數 + b',
+        key: 'ymean', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: '平均數跟著一起變：a × 平均數 + b',
         line: ['y 的平均數 =', { slot: 'u' }, '=', { slot: 'v' }],
         cards: [
           { key: 'uu', text: `${num(a)} × ${m} ${b < 0 ? '−' : '+'} ${Math.abs(b)}` }, { key: 'un', text: `${num(a)} × ${m}`, trap: 'mean_no_b' },
@@ -6553,7 +6740,8 @@
         hints: ['ȳ = a·x̄ + b。', `${num(a)} × ${m} ${b < 0 ? '−' : '+'} ${Math.abs(b)}。`, `= ${num(a * m + b)}。`],
       }, rng);
       const s2 = buildStep({
-        key: 'ysd', goal: '標準差只乘 |a|，加減常數不改變分散程度',
+        key: 'ysd', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: '標準差只乘 |a|，加減常數不改變分散程度',
         line: ['y 的標準差 =', { slot: 'u' }, '=', { slot: 'v' }],
         cards: [
           { key: 'uu', text: `|${num(a)}| × ${s}` }, { key: 'ub', text: `|${num(a)}| × ${s} ${b < 0 ? '−' : '+'} ${Math.abs(b)}`, trap: 'sd_shift' },
@@ -6601,7 +6789,8 @@
       if (type === 'deg') {
         const t = pick(rng, [30, 45, 60, 90, 120, 135, 150, 180, 210, 225, 240, 270, 300, 315, 330, 360, 15, 18, 36, 72]);
         const s1 = buildStep({
-          key: 'conv', goal: '180° = π 弧度：度換成弧度，要乘上多少？',
+          key: 'conv', fallback: '前一格放要乘的換算分數，後一格放換算的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放要乘的換算分數，後一格放換算的結果。',
+        goal: '180° = π 弧度：度換成弧度，要乘上多少？',
           line: [`${t} ×`, { slot: 'f' }, '=', { slot: 'v' }],
           cards: [
             { key: 'ff', text: '[frac:π|180]' }, { key: 'fx', text: '[frac:180|π]', trap: 'flip' },
@@ -6619,7 +6808,8 @@
       if (type === 'rad') {
         const t = pick(rng, [30, 45, 60, 90, 120, 135, 150, 180, 210, 240, 270, 300, 330, 36, 72]), R = RAD(t, 180);
         const s1 = buildStep({
-          key: 'conv', goal: 'π 弧度 = 180°：弧度換成度，要乘上多少？',
+          key: 'conv', fallback: '前一格放要乘的換算分數，後一格放換算的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放要乘的換算分數，後一格放換算的結果。',
+        goal: 'π 弧度 = 180°：弧度換成度，要乘上多少？',
           line: [`${R} ×`, { slot: 'f' }, '=', { slot: 'v' }],
           cards: [{ key: 'ff', text: '[frac:180|π]' }, { key: 'fx', text: '[frac:π|180]', trap: 'flip' }, { key: 'vv', text: `${t}°` }],
           accept: [{ f: 'ff', v: 'vv' }],
@@ -6631,7 +6821,8 @@
       if (type === 'arc') {
         const r = rnd(rng, 2, 12), t = pick(rng, [30, 45, 60, 90, 120, 135, 150]), rad = RAD(t, 180), sT = RAD(r * t, 180);
         const s0 = buildStep({
-          key: 'conv', goal: `弧長公式的角要用弧度，先把 ${t}° 換成弧度`,
+          key: 'conv', fallback: '前一格放要乘的換算分數，後一格放換算的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放要乘的換算分數，後一格放換算的結果。',
+        goal: `弧長公式的角要用弧度，先把 ${t}° 換成弧度`,
           line: [`${t} × [frac:π|180] =`, { slot: 'v' }],
           cards: [{ key: 'vv', text: rad }, { key: 'vn', text: Qf(t, 180), trap: 'no_pi' }, { key: 'vh', text: RAD(t, 360), trap: 'pi_360' }],
           accept: [{ v: 'vv' }],
@@ -6642,7 +6833,8 @@
           hints: ['180° = π。', `${t} 和 180 約分。`, `${t}° = ${rad}。`],
         }, rng);
         const s1 = buildStep({
-          key: 'arc', goal: '弧長 = 半徑 × 圓心角（弧度）',
+          key: 'arc', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: '弧長 = 半徑 × 圓心角（弧度）',
           line: ['弧長 =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `${r} × ${rad}` }, { key: 'ud', text: `${r} × ${t}`, trap: 'deg_in' },
@@ -6657,7 +6849,8 @@
         }, rng);
         const A = RAD(r * r * t, 360), A2 = RAD(r * r * t, 180);
         const s2 = buildStep({
-          key: 'area', goal: '扇形面積 = [frac:1|2] × 半徑 × 弧長',
+          key: 'area', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: '扇形面積 = [frac:1|2] × 半徑 × 弧長',
           line: ['面積 =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `[frac:1|2] × ${r} × ${sT}` }, { key: 'un', text: `${r} × ${sT}`, trap: 'no_half' },
@@ -6678,7 +6871,8 @@
       if (Math.abs(th) > 1500) return null;
       const kx = k >= 2 ? k - 1 : k + 1, vx = neg ? th + 360 * kx : th - 360 * kx;
       const s1 = buildStep({
-        key: 'cot', goal: neg ? '負角加上整圈，加到落在 0°～360° 之間' : '減掉整圈，減到落在 0°～360° 之間',
+        key: 'cot', fallback: '前一格放圈數，後一格放算出來的角度。', orderFb: '卡片都選對了，只是位置要換：前一格放圈數，後一格放算出來的角度。',
+        goal: neg ? '負角加上整圈，加到落在 0°～360° 之間' : '減掉整圈，減到落在 0°～360° 之間',
         line: [`${num(th)}° ${neg ? '+' : '−'} 360° ×`, { slot: 'k' }, '=', { slot: 'v' }],
         cards: [
           { key: 'kk', text: String(k) }, { key: 'kx', text: String(kx), trap: 'not_min' },
@@ -6757,7 +6951,8 @@
         const ex = form === 'sum' ? `${CT(c1)}${f1} ${A}° ${sg} ${CT(c2)}${f2} ${B}°` : form === 'prod' ? `${CT(c1)}${f1} ${A}° × ${f2} ${B}°` : `(${f1} ${A}°)² + (${f2} ${B}°)²`;
         const R2 = calc(true);
         const s1 = buildStep({
-          key: 'sub', goal: 'sin 30° = [frac:1|2]、sin 45° = [frac:√2|2]、sin 60° = [frac:√3|2]；cos 反過來；tan = sin ÷ cos',
+          key: 'sub', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: 'sin 30° = [frac:1|2]、sin 45° = [frac:√2|2]、sin 60° = [frac:√3|2]；cos 反過來；tan = sin ÷ cos',
           line: [`${ex} =`, { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: sub(false) }, { key: 'us', text: sub(true), trap: 'swap' },
@@ -6782,7 +6977,8 @@
       let s1;
       if (f === 'tan') {
         s1 = buildStep({
-          key: 'side', goal: `tan θ = [frac:${o}|${a}]：對邊 ${o}、鄰邊 ${a}，求斜邊`,
+          key: 'side', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `tan θ = [frac:${o}|${a}]：對邊 ${o}、鄰邊 ${a}，求斜邊`,
           line: ['斜邊 =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [{ key: 'uu', text: `√(${o}² + ${a}²)` }, { key: 'ux', text: `${o} + ${a}`, trap: 'pyth_add' }, { key: 'vv', text: String(h) }],
           accept: [{ u: 'uu', v: 'vv' }],
@@ -6792,7 +6988,8 @@
       } else {
         const k = f === 'sin' ? o : a, other = f === 'sin' ? a : o;
         s1 = buildStep({
-          key: 'side', goal: `${f} θ = [frac:${k}|${h}]：${f === 'sin' ? '對邊' : '鄰邊'} ${k}、斜邊 ${h}，求另一股`,
+          key: 'side', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `${f} θ = [frac:${k}|${h}]：${f === 'sin' ? '對邊' : '鄰邊'} ${k}、斜邊 ${h}，求另一股`,
           line: ['另一股 =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [{ key: 'uu', text: `√(${h}² − ${k}²)` }, { key: 'ux', text: `√(${h}² + ${k}²)`, trap: 'pyth_add' }, { key: 'vv', text: String(other) }],
           accept: [{ u: 'uu', v: 'vv' }],
@@ -6863,7 +7060,8 @@
         const q = pick(rng, [2, 3, 4]), r = pick(rng, [30, 45, 60]), t = [0, 0, 180 - r, 180 + r, 360 - r][q], s = SG[q][f];
         const E = { 2: [`180° − ${t}°`, `${t}° − 180°`], 3: [`${t}° − 180°`, `180° − ${t}°`], 4: [`360° − ${t}°`, `${t}° − 180°`] }[q];
         const s1 = buildStep({
-          key: 'ref', goal: `${t}° 在第${'一二三四'[q - 1]}象限；參考角是它和 x 軸的夾角`,
+          key: 'ref', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `${t}° 在第${'一二三四'[q - 1]}象限；參考角是它和 x 軸的夾角`,
           line: [{ slot: 'e' }, '=', { slot: 'r' }],
           cards: [{ key: 'ee', text: E[0] }, { key: 'ex', text: E[1], trap: 'ref_wrong' }, { key: 'rr', text: `${r}°` }],
           accept: [{ e: 'ee', r: 'rr' }],
@@ -6894,7 +7092,8 @@
       if (f === 'tan' && (base === 90 || base === 270)) return null;
       const kx = k >= 2 ? k - 1 : k + 1;
       const s1 = buildStep({
-        key: 'cot', goal: '減掉整圈，化成 0°～360° 的同界角',
+        key: 'cot', fallback: '前一格放圈數，後一格放算出來的角度。', orderFb: '卡片都選對了，只是位置要換：前一格放圈數，後一格放算出來的角度。',
+        goal: '減掉整圈，化成 0°～360° 的同界角',
         line: [`${t}° − 360° ×`, { slot: 'k' }, '=', { slot: 'b' }],
         cards: [{ key: 'kk', text: String(k) }, { key: 'kx', text: String(kx), trap: 'not_min' }, { key: 'bb', text: `${base}°` }],
         accept: [{ k: 'kk', b: 'bb' }],
@@ -6957,7 +7156,8 @@
         const a = rnd(rng, 2, 12), b = rnd(rng, 2, 12), C = pick(rng, [30, 45, 60, 90, 120, 135, 150]);
         const A = mul(T(a * b, 2), SIN(C)), A2 = mul(T(a * b), SIN(C));
         const s1 = buildStep({
-          key: 'area', goal: '兩邊夾一角：面積 = [frac:1|2] × 兩邊 × 夾角的 sin',
+          key: 'area', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: '兩邊夾一角：面積 = [frac:1|2] × 兩邊 × 夾角的 sin',
           line: ['面積 =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `[frac:1|2] × ${a} × ${b} × sin ${C}°` }, { key: 'un', text: `${a} × ${b} × sin ${C}°`, trap: 'no_half' },
@@ -6979,7 +7179,8 @@
         if (A === B || A + B >= 180) return null;
         const b = mul(T(a), mul(SIN(B), inv(SIN(A)))), bx = mul(T(a), mul(SIN(A), inv(SIN(B))));
         const s1 = buildStep({
-          key: 'sine', goal: '正弦定理：邊 ÷ 對角的 sin 都一樣；BC 對 ∠A、AC 對 ∠B',
+          key: 'sine', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: '正弦定理：邊 ÷ 對角的 sin 都一樣；BC 對 ∠A、AC 對 ∠B',
           line: ['AC =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `[frac:${a} × sin ${B}°|sin ${A}°]` }, { key: 'ux', text: `[frac:${a} × sin ${A}°|sin ${B}°]`, trap: 'angle_swap' },
@@ -6998,7 +7199,8 @@
         const a = rnd(rng, 2, 9), b = rnd(rng, 2, 9), C = pick(rng, [60, 120, 90]);
         const N = a * a + b * b + (C === 60 ? -a * b : C === 120 ? a * b : 0), M = a * a + b * b;
         const s1 = buildStep({
-          key: 'cos2', goal: `餘弦定理：AB² = BC² + AC² − 2 × BC × AC × cos C；cos ${C}° = ${txt(COS(C))}`,
+          key: 'cos2', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `餘弦定理：AB² = BC² + AC² − 2 × BC × AC × cos C；cos ${C}° = ${txt(COS(C))}`,
           line: ['AB² =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `${a}² + ${b}² − 2 × ${a} × ${b} × cos ${C}°` },
@@ -7042,7 +7244,8 @@
       if (c * c !== N || a === b || c === a || c === b) return null;
       const cx = (a * a + c * c - b * b) / (2 * a * c);
       const s1 = buildStep({
-        key: 'cosC', goal: '三邊求角：cos C = [frac:a² + b² − c²|2ab]，c 是 ∠C 的對邊',
+        key: 'cosC', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: '三邊求角：cos C = [frac:a² + b² − c²|2ab]，c 是 ∠C 的對邊',
         line: ['cos C =', { slot: 'u' }, '=', { slot: 'v' }],
         cards: [
           { key: 'uu', text: `[frac:${a}² + ${b}² − ${c}²|2 × ${a} × ${b}]` },
@@ -7113,7 +7316,8 @@
       if (type === 'elev') {
         const d = rnd(rng, 2, 12) * 5 * (t === 30 ? 3 : 1), H = mul(T(d), TAN(t)), Hs = mul(T(d), SIN(t)), Hi = mul(T(d), inv(TAN(t)));
         const s1 = buildStep({
-          key: 'calc', goal: `由 [frac:高|水平距離] = tan ${t}° 求高：要乘還是要除？`,
+          key: 'calc', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `由 [frac:高|水平距離] = tan ${t}° 求高：要乘還是要除？`,
           line: ['高 =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `${d} × tan ${t}°` }, { key: 'us', text: `${d} × sin ${t}°`, trap: 'wrong_fn' },
@@ -7133,7 +7337,8 @@
       }
       const h = rnd(rng, 2, 12) * 5 * (t === 60 ? 3 : 1), D = mul(T(h), inv(TAN(t))), Dm = mul(T(h), TAN(t)), Ds = mul(T(h), inv(SIN(t)));
       const s1 = buildStep({
-        key: 'calc', goal: `由 [frac:高|水平距離] = tan ${t}° 求水平距離：要乘還是要除？`,
+        key: 'calc', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `由 [frac:高|水平距離] = tan ${t}° 求水平距離：要乘還是要除？`,
         line: ['水平距離 =', { slot: 'u' }, '=', { slot: 'v' }],
         cards: [
           { key: 'uu', text: `[frac:${h}|tan ${t}°]` }, t !== 45 && { key: 'um', text: `${h} × tan ${t}°`, trap: 'inverse' },
@@ -7194,7 +7399,8 @@
         const x1 = rnd(rng, -6, 6), y1 = rnd(rng, -6, 6), x2 = rnd(rng, -6, 6), y2 = rnd(rng, -6, 6);
         if (x1 === x2 || y1 === y2) return null;
         const s1 = buildStep({
-          key: 'ab', goal: 'AB⃗ = B 的坐標 − A 的坐標（終點減起點）',
+          key: 'ab', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: 'AB⃗ = B 的坐標 − A 的坐標（終點減起點）',
           line: ['AB⃗ =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `(${num(x2)} − ${pn(x1)}, ${num(y2)} − ${pn(y1)})` }, { key: 'ux', text: `(${num(x1)} − ${pn(x2)}, ${num(y1)} − ${pn(y2)})`, trap: 'start_end' },
@@ -7214,7 +7420,8 @@
         const r = [m * a1 - n * b1, m * a2 - n * b2], w = [m * a1 + n * b1, m * a2 + n * b2];
         const nm = `${m}a⃗ − ${n}b⃗`;
         const s1 = buildStep({
-          key: 'lin', goal: `每個分量分開算：x 分量 ${m} × ${pn(a1)} − ${n} × ${pn(b1)}`,
+          key: 'lin', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `每個分量分開算：x 分量 ${m} × ${pn(a1)} − ${n} × ${pn(b1)}`,
           line: [`${nm} =`, { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `(${m} × ${pn(a1)} − ${n} × ${pn(b1)}, ${m} × ${pn(a2)} − ${n} × ${pn(b2)})` },
@@ -7236,7 +7443,8 @@
         if (rng() < 0.5) x = -x; if (rng() < 0.5) y = -y;
         const N = x * x + y * y, Lt = RT(N), L = Math.sqrt(N);
         const s1 = buildStep({
-          key: 'len', goal: '|a⃗| = √(x 分量² + y 分量²)',
+          key: 'len', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: '|a⃗| = √(x 分量² + y 分量²)',
           line: ['|a⃗| =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `√(${pn(x)}² + ${pn(y)}²)` }, { key: 'ux', text: `|${num(x)}| + |${num(y)}|`, trap: 'len_add' },
@@ -7265,7 +7473,8 @@
       const a1 = nz(rng, -6, 6), a2 = nz(rng, -6, 6), t = nz(rng, -3, 3), b2 = a2 * t, k = a1 * t;
       if (Math.abs(a1) === Math.abs(a2) || t === 1) return null;
       const s1 = buildStep({
-        key: 'par', goal: '平行：分量成比例，x 對 x、y 對 y',
+        key: 'par', fallback: '前一格放兩個向量的比例式，後一格放 k 的值。', orderFb: '卡片都選對了，只是位置要換：前一格放兩個向量的比例式，後一格放 k 的值。',
+        goal: '平行：分量成比例，x 對 x、y 對 y',
         line: [{ slot: 'u' }, '，k =', { slot: 'v' }],
         cards: [
           { key: 'uu', text: `[frac:k|${num(a1)}] = [frac:${num(b2)}|${num(a2)}]` }, { key: 'ux', text: `[frac:k|${num(a2)}] = [frac:${num(b2)}|${num(a1)}]`, trap: 'ratio_swap' },
@@ -7311,7 +7520,8 @@
         const d = a[0] * b[0] + a[1] * b[1], dx = a[0] * b[1] + a[1] * b[0];
         if (d === dx) return null;
         const s1 = buildStep({
-          key: 'dot', goal: 'x 分量乘 x 分量、y 分量乘 y 分量，再相加',
+          key: 'dot', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: 'x 分量乘 x 分量、y 分量乘 y 分量，再相加',
           line: ['a⃗ · b⃗ =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [{ key: 'uu', text: dotT(a, b) }, { key: 'ux', text: crossT(a, b), trap: 'cross' }, { key: 'vv', text: num(d) }, { key: 'vx', text: num(dx), trap: 'cross' }],
           accept: [{ u: 'uu', v: 'vv' }],
@@ -7329,7 +7539,8 @@
         const d = a[0] * b[0] + a[1] * b[1], dx = a[0] * b[1] + a[1] * b[0], A2 = a[0] ** 2 + a[1] ** 2, B2 = b[0] ** 2 + b[1] ** 2;
         if (d === dx) return null;
         const s1 = buildStep({
-          key: 'dot', goal: '先算內積',
+          key: 'dot', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: '先算內積',
           line: ['a⃗ · b⃗ =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [{ key: 'uu', text: dotT(a, b) }, { key: 'ux', text: crossT(a, b), trap: 'cross' }, { key: 'vv', text: num(d) }],
           accept: [{ u: 'uu', v: 'vv' }],
@@ -7340,7 +7551,8 @@
         const La = RT(A2), Lb = RT(B2), SS = (w) => `√(${pn(w[0])}² + ${pn(w[1])}²)`;
         const ta = ![La, Lb].includes(String(A2)), tb = ![La, Lb].includes(String(B2)) && A2 !== B2;
         const sL = buildStep({
-          key: 'len', goal: '算兩個向量的長度，根號要化簡',
+          key: 'len', fallback: '上面放 a⃗ 的長度，下面放 b⃗ 的長度。', orderFb: '卡片都選對了，只是位置要換：上面放 a⃗ 的長度，下面放 b⃗ 的長度。',
+        goal: '算兩個向量的長度，根號要化簡',
           line: [`|a⃗| = ${SS(a)} =`, { slot: 'a' }, { br: true }, `|b⃗| = ${SS(b)} =`, { slot: 'b' }],
           cards: [{ key: 'aa', text: La }, { key: 'bb', text: Lb }, ta && { key: 'ax', text: String(A2), trap: 'no_root' }, tb && { key: 'bx', text: String(B2), trap: 'no_root' }],
           accept: [{ a: 'aa', b: 'bb' }],
@@ -7352,7 +7564,8 @@
         }, rng);
         if (!sL) return null;
         const s2 = buildStep({
-          key: 'cos', goal: 'cos θ = 內積 ÷ 兩個長度相乘',
+          key: 'cos', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: 'cos θ = 內積 ÷ 兩個長度相乘',
           line: ['cos θ =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [{ key: 'uu', text: `[frac:${num(d)}|${La} × ${Lb}]` }, { key: 'ux', text: `[frac:${num(d)}|${A2} × ${B2}]`, trap: 'no_root' }, { key: 'vv', text: cv }, { key: 'vx', text: cx, trap: 'sign' }],
           accept: [{ u: 'uu', v: 'vv' }],
@@ -7374,7 +7587,8 @@
       if (Math.abs(a2) > 9 || Math.abs(t) === 1 || k === a2 * b2 / a1) return null;
       const kt = a1 === 1 ? 'k' : a1 === -1 ? '−k' : `${num(a1)}k`;
       const s1 = buildStep({
-        key: 'perp', goal: '垂直：內積 = 0',
+        key: 'perp', fallback: '前一格放內積的算式，後一格放 k 的值。', orderFb: '卡片都選對了，只是位置要換：前一格放內積的算式，後一格放 k 的值。',
+        goal: '垂直：內積 = 0',
         line: [{ slot: 'u' }, '= 0，k =', { slot: 'v' }],
         cards: [
           { key: 'uu', text: `${kt} ${SG(a2)} × ${pn(b2)}` }, { key: 'ux', text: `${num(a1)} × ${pn(b2)} ${a2 === 1 ? '+ k' : a2 === -1 ? '− k' : SG(a2) + 'k'}`, trap: 'cross' },
@@ -7415,10 +7629,11 @@
       const std = `${SQ('x', h)} + ${SQ('y', k)}`, bad = `${SQ('x', -h)} + ${SQ('y', -k)}`;
       if (type === 'std') {
         const s1 = buildStep({
-          key: 'sq', goal: '標準式：(x − 圓心的 x)² + (y − 圓心的 y)² = 半徑²',
+          key: 'sq', fallback: '左邊放含 x、y 的平方式，右邊放半徑的平方。', orderFb: '卡片都選對了，只是位置要換：左邊放含 x、y 的平方式，右邊放半徑的平方。',
+        goal: '標準式：(x − 圓心的 x)² + (y − 圓心的 y)² = 半徑²',
           line: [{ slot: 'u' }, '=', { slot: 'v' }],
           cards: [{ key: 'uu', text: std }, { key: 'ux', text: bad, trap: 'sign' }, { key: 'vv', text: String(r * r) }, { key: 'vr', text: String(r), trap: 'no_sq' }],
-          accept: [{ u: 'uu', v: 'vv' }],
+          accept: [{ u: 'uu', v: 'vv' }, { u: 'vv', v: 'uu' }],
           diagnose: [
             { when: { u: 'ux' }, kind: 'sign', fb: `圓心 ${P(h, k)}，括號裡是減掉它：${SQ('x', h)}。` },
             { when: { v: 'vr' }, kind: 'no_sq', fb: `右邊是半徑的平方：${r}² = ${r * r}。` },
@@ -7430,7 +7645,8 @@
       if (!F) return null; // 沒有常數項就沒有「移項」可練
       // 一般式：x 配方 → y 配方 → 整理右邊 → 圓心與半徑
       const half = (key, v, t) => buildStep({
-        key, goal: `${v} 的部分配方：補上「${v} 的係數一半」的平方`,
+        key, fallback: '前一格放要補的數，後一格放括號裡的數（帶正負號）。', orderFb: '卡片都選對了，只是位置要換：前一格放要補的數，後一格放括號裡的數（帶正負號）。',
+        goal: `${v} 的部分配方：補上「${v} 的係數一半」的平方`,
         line: [`${lin([[1, v + '²'], [-2 * t, v]])} +`, { slot: 'n' }, `= (${v}`, { slot: 's' }, ')²'],
         cards: [
           { key: 'nn', text: String(t * t) }, { key: 'nx', text: String(4 * t * t), trap: 'not_half' },
@@ -7445,7 +7661,8 @@
       }, rng);
       const s1 = half('cx', 'x', h), sY = half('cy', 'y', k);
       const sR = buildStep({
-        key: 'rhs', goal: `常數 ${num(F)} 移到右邊；左邊補了 ${h * h} 和 ${k * k}，右邊也要加`,
+        key: 'rhs', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `常數 ${num(F)} 移到右邊；左邊補了 ${h * h} 和 ${k * k}，右邊也要加`,
         line: [`${std} =`, { slot: 'u' }, '=', { slot: 'v' }],
         cards: [
           { key: 'uu', text: `${num(-F)} + ${h * h} + ${k * k}` }, { key: 'un', text: `${num(-F)} + ${h * h}`, trap: 'no_add' },
@@ -7461,7 +7678,8 @@
         hints: ['左邊加多少，右邊就要加多少。', `${num(-F)} + ${h * h} + ${k * k}。`, `= ${r * r}。`],
       }, rng);
       const s2 = buildStep({
-        key: 'cr', goal: '從標準式讀出圓心和半徑',
+        key: 'cr', fallback: '前一格放圓心坐標，後一格放半徑。', orderFb: '卡片都選對了，只是位置要換：前一格放圓心坐標，後一格放半徑。',
+        goal: '從標準式讀出圓心和半徑',
         line: ['圓心', { slot: 'c' }, '，半徑', { slot: 'r' }],
         cards: [{ key: 'cc', text: P(h, k) }, { key: 'cx', text: P(-h, -k), trap: 'sign' }, { key: 'rr', text: String(r) }, { key: 'rx', text: String(r * r), trap: 'no_root' }],
         accept: [{ c: 'cc', r: 'rr' }],
@@ -7503,7 +7721,8 @@
         if (r * r >= PO || t * t !== PO - r * r || !t) return null;
         const px = h + dx, py = k + dy, wrong = (px + h) ** 2 + (py + k) ** 2;
         const s1 = buildStep({
-          key: 'po', goal: `圓心 O${P(h, k)}，P${P(px, py)}，兩點距離的平方`,
+          key: 'po', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `圓心 O${P(h, k)}，P${P(px, py)}，兩點距離的平方`,
           line: ['PO² =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `(${num(px)} − ${pn(h)})² + (${num(py)} − ${pn(k)})²` },
@@ -7516,7 +7735,8 @@
         }, rng);
         if (!s1 || s1.cards.length < 3) return null;
         const s2 = buildStep({
-          key: 'tan', goal: '切線和半徑垂直：PO² = 切線段² + 半徑²',
+          key: 'tan', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: '切線和半徑垂直：PO² = 切線段² + 半徑²',
           line: ['切線段長 =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [{ key: 'uu', text: `√(${PO} − ${r}²)` }, { key: 'ux', text: `√(${PO} + ${r}²)`, trap: 'add_r' }, { key: 'vv', text: String(t) }],
           accept: [{ u: 'uu', v: 'vv' }],
@@ -7534,7 +7754,8 @@
       const noC = Math.abs(A * h + B * k), top = d * L;
       if (noC === top) return null;
       const s0 = buildStep({
-        key: 'num', goal: `圓心 ${P(h, k)} 代進直線的式子，取絕對值（距離公式的分子）`,
+        key: 'num', fallback: '絕對值裡放代入後的算式，後一格放算出來的數。', orderFb: '卡片都選對了，只是位置要換：絕對值裡放代入後的算式，後一格放算出來的數。',
+        goal: `圓心 ${P(h, k)} 代進直線的式子，取絕對值（距離公式的分子）`,
         line: ['|', { slot: 'u' }, '| =', { slot: 'v' }],
         cards: [
           { key: 'uu', text: `${num(A)} × ${pn(h)} ${SG(B)} × ${pn(k)} ${SG(C)}` },
@@ -7549,7 +7770,8 @@
         hints: ['分子是 |ax₀ + by₀ + c|。', `x 代 ${num(h)}、y 代 ${num(k)}，常數項 ${num(C)} 也要。`, `|${num(A * h + B * k + C)}| = ${top}。`],
       }, rng);
       const s1 = buildStep({
-        key: 'd', goal: '除以 √(a² + b²)，a、b 是 x、y 的係數',
+        key: 'd', fallback: '分母放根號的式子，後一格放算出來的距離。', orderFb: '卡片都選對了，只是位置要換：分母放根號的式子，後一格放算出來的距離。',
+        goal: '除以 √(a² + b²)，a、b 是 x、y 的係數',
         line: ['圓心到直線的距離 =', { frac: [[String(top)], [{ slot: 'q' }]] }, '=', { slot: 'v' }],
         cards: [
           { key: 'qq', text: `√(${pn(A)}² + ${B}²)` }, { key: 'qx', text: `${pn(A)}² + ${B}²`, trap: 'no_root' },
@@ -7567,7 +7789,8 @@
       if (type === 'rel') {
         const i = d < r ? 0 : d === r ? 1 : 2, CM = ['<', '=', '>'], RL = ['相交於兩點', '相切', '不相交'];
         const s2 = buildStep({
-          key: 'judge', goal: `距離 d = ${d}、半徑 r = ${r}：先比大小，再判斷關係`,
+          key: 'judge', fallback: '前一格放 >、< 或 =，後一格放判斷的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放 >、< 或 =，後一格放判斷的結果。',
+        goal: `距離 d = ${d}、半徑 r = ${r}：先比大小，再判斷關係`,
           line: [String(d), { slot: 's' }, `${r}，所以`, { slot: 'j' }],
           cards: [
             ...CM.map((t, j) => ({ key: 's' + j, text: t, trap: j === i ? undefined : 'cmp' })),
@@ -7583,7 +7806,8 @@
         return { stem: [], story: `判斷${story0} 的關係。`, params: { type }, answer: { identity: true }, answerText: RL[i], steps: [s0, s1, s2] };
       }
       const s2 = buildStep({
-        key: 'chord', goal: '圓心到弦的垂線平分弦：半弦長 = √(r² − d²)',
+        key: 'chord', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: '圓心到弦的垂線平分弦：半弦長 = √(r² − d²)',
         line: ['弦長 =', { slot: 'u' }, '=', { slot: 'v' }],
         cards: [
           { key: 'uu', text: `2√(${r}² − ${d}²)` }, { key: 'ux', text: `√(${r}² − ${d}²)`, trap: 'half' },

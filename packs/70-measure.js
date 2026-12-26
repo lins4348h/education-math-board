@@ -35,7 +35,8 @@
       if (type === 'elev') {
         const d = rnd(rng, 2, 12) * 5 * (t === 30 ? 3 : 1), H = mul(T(d), TAN(t)), Hs = mul(T(d), SIN(t)), Hi = mul(T(d), inv(TAN(t)));
         const s1 = buildStep({
-          key: 'calc', goal: `由 [frac:高|水平距離] = tan ${t}° 求高：要乘還是要除？`,
+          key: 'calc', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `由 [frac:高|水平距離] = tan ${t}° 求高：要乘還是要除？`,
           line: ['高 =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `${d} × tan ${t}°` }, { key: 'us', text: `${d} × sin ${t}°`, trap: 'wrong_fn' },
@@ -55,7 +56,8 @@
       }
       const h = rnd(rng, 2, 12) * 5 * (t === 60 ? 3 : 1), D = mul(T(h), inv(TAN(t))), Dm = mul(T(h), TAN(t)), Ds = mul(T(h), inv(SIN(t)));
       const s1 = buildStep({
-        key: 'calc', goal: `由 [frac:高|水平距離] = tan ${t}° 求水平距離：要乘還是要除？`,
+        key: 'calc', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `由 [frac:高|水平距離] = tan ${t}° 求水平距離：要乘還是要除？`,
         line: ['水平距離 =', { slot: 'u' }, '=', { slot: 'v' }],
         cards: [
           { key: 'uu', text: `[frac:${h}|tan ${t}°]` }, t !== 45 && { key: 'um', text: `${h} × tan ${t}°`, trap: 'inverse' },

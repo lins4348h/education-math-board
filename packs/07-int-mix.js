@@ -28,7 +28,8 @@
       const stem = `${pn(a)} × ${pn(b)} − ${pn(c)} ÷ ${pn(d)}`;
 
       const s1 = buildStep({
-        key: 'muldiv', goal: '先算乘除：同號得正、異號得負，再算數字',
+        key: 'muldiv', fallback: '前一格放第一組乘除的結果，後一格放第二組乘除的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放第一組乘除的結果，後一格放第二組乘除的結果。',
+        goal: '先算乘除：同號得正、異號得負，再算數字',
         line: [`${stem} =`, { slot: 'p' }, '−', { slot: 'q' }],
         cards: [
           { key: 'pp', text: num(p) },

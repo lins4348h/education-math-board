@@ -23,7 +23,8 @@
         const big = (a + c) / p, small = (a - c) / p;
         const E = lin([[p, 'x'], [-a, '']]), F = lin([[p, 'x'], [a, '']]);
         const s1 = buildStep({
-          key: 'split', goal: `絕對值是 ${c} 的數有兩個，所以分成兩種情形`,
+          key: 'split', fallback: '先看清楚是「等於」「小於」還是「大於」，再決定怎麼拆。', orderFb: '卡片都選對了，只是位置要換：先看清楚是「等於」「小於」還是「大於」，再決定怎麼拆。',
+        goal: `絕對值是 ${c} 的數有兩個，所以分成兩種情形`,
           line: [{ slot: 'L' }, `= ${c} 或`, { slot: 'R' }],
           cards: [
             { key: 'LL', text: E }, { key: 'RR', text: `${E} = ${num(-c)}` },
@@ -38,7 +39,8 @@
         }, rng);
         const wrong = (-c - a) / p;
         const s2 = buildStep({
-          key: 'solve', goal: '兩種情形各自解出 x',
+          key: 'solve', fallback: '每一邊都做一樣的運算，照原來的位置放。', orderFb: '卡片都選對了，只是位置要換：每一邊都做一樣的運算，照原來的位置放。',
+        goal: '兩種情形各自解出 x',
           line: ['x =', { slot: 'a' }, '或 x =', { slot: 'b' }],
           cards: [
             { key: 'aa', text: num(big) }, { key: 'bb', text: num(small) },
@@ -65,7 +67,8 @@
       const inside = `${num(-c)} ${LT} ${E} ${LT} ${c}`, outside = `${E} ${LT} ${num(-c)} 或 ${E} ${GT} ${c}`;
       const lt = type === 'lt';
       const s1 = buildStep({
-        key: 'split', goal: `${E} 到原點的距離${lt ? (incl ? '不超過' : '小於') : (incl ? '至少' : '大於')} ${c}：在數線上想想看是哪一段`,
+        key: 'split', fallback: '先看清楚是「等於」「小於」還是「大於」，再決定怎麼拆。', orderFb: '卡片都選對了，只是位置要換：先看清楚是「等於」「小於」還是「大於」，再決定怎麼拆。',
+        goal: `${E} 到原點的距離${lt ? (incl ? '不超過' : '小於') : (incl ? '至少' : '大於')} ${c}：在數線上想想看是哪一段`,
         line: [{ slot: 's' }],
         cards: [
           { key: 'ok', text: lt ? inside : outside },
@@ -80,7 +83,8 @@
         hints: ['絕對值是到原點的距離。', lt ? `距離${incl ? '不超過' : '小於'} ${c}：在 ${num(-c)} 和 ${c} 之間。` : `距離${incl ? '至少' : '大於'} ${c}：在 ${num(-c)} 左邊或 ${c} 右邊。`, `是 ${lt ? inside : outside}。`],
       }, rng);
       const s2 = buildStep({
-        key: 'solve', goal: `每一段都${a > 0 ? '加上' : '減去'} ${Math.abs(a)}`,
+        key: 'solve', fallback: '每一邊都做一樣的運算，照原來的位置放。', orderFb: '卡片都選對了，只是位置要換：每一邊都做一樣的運算，照原來的位置放。',
+        goal: `每一段都${a > 0 ? '加上' : '減去'} ${Math.abs(a)}`,
         line: lt ? [{ slot: 'L' }, `${LT} x ${LT}`, { slot: 'R' }] : ['x', LT, { slot: 'L' }, `或 x ${GT}`, { slot: 'R' }],
         cards: [{ key: 'lo', text: num(lo) }, { key: 'hi', text: num(hi) }, { key: 'w', text: num(wrong), trap: 'move_sign' }],
         accept: [{ L: 'lo', R: 'hi' }],

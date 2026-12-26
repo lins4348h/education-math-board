@@ -22,7 +22,8 @@
       const name = type === 'two' ? 'm' : 'm₁';
       const m1 = dy / dx, m = Q(dy, dx);
       const s1 = buildStep({
-        key: 'slope', goal: `${name} = (y₂ − y₁) ÷ (x₂ − x₁)：上下都用 B 減 A`,
+        key: 'slope', fallback: '分子放 y 坐標相減，分母放 x 坐標相減，最後一格放算出來的斜率。', orderFb: '卡片都選對了，只是位置要換：分子放 y 坐標相減，分母放 x 坐標相減，最後一格放算出來的斜率。',
+        goal: `${name} = (y₂ − y₁) ÷ (x₂ − x₁)：上下都用 B 減 A`,
         line: [`${name} =`, { frac: [[{ slot: 'u' }], [{ slot: 'v' }]] }, '=', { slot: 'm' }],
         cards: [
           { key: 'uu', text: `${num(y2)} − ${pn(y1)}` }, { key: 'vv', text: `${num(x2)} − ${pn(x1)}` },

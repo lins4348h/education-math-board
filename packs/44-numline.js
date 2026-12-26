@@ -21,7 +21,8 @@
       if (type === 'dist') {
         const d = b - a;
         const s1 = buildStep({
-          key: 'set', goal: 'AB = |B 的坐標 − A 的坐標|',
+          key: 'set', fallback: '前一格放兩個坐標相減的算式，後一格放相減的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放兩個坐標相減的算式，後一格放相減的結果。',
+        goal: 'AB = |B 的坐標 − A 的坐標|',
           line: ['AB = |', { slot: 'e' }, '| = |', { slot: 'v' }, '|'],
           cards: [
             { key: 'ee', text: `${num(b)} − ${pn(a)}` }, { key: 'ea', text: `${num(b)} + ${pn(a)}`, trap: 'add_not_sub' },
@@ -47,7 +48,8 @@
 
       const s = a + b;
       const s1 = buildStep({
-        key: 'mid', goal: '中點坐標 = (兩個坐標相加) ÷ 2',
+        key: 'mid', fallback: '分子放兩個坐標的算式，後一格放算出來的答案。', orderFb: '卡片都選對了，只是位置要換：分子放兩個坐標的算式，後一格放算出來的答案。',
+        goal: '中點坐標 = (兩個坐標相加) ÷ 2',
         line: ['M 的坐標 =', { frac: [[{ slot: 's' }], ['2']] }, '=', { slot: 'm' }],
         cards: [
           { key: 'ss', text: `${num(a)} + ${pn(b)}` }, { key: 'sd', text: `${num(b)} − ${pn(a)}`, trap: 'mid_sub' },

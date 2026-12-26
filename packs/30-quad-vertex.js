@@ -51,7 +51,8 @@
         hints: [`x 的係數 ${num(-2 * h)} 取一半是 ${num(-h)}。`, `${num(-h)} 的平方是 ${h * h}。`, `加 ${h * h}，再減 ${h * h}。`],
       }, rng));
       steps.push(buildStep({
-        key: 'square', goal: `前三項寫成完全平方，剩下的常數合併${a === 1 ? '' : `（− ${h * h} 拿到括號外要乘 ${num(a)}）`}`,
+        key: 'square', fallback: '括號裡放配方後的數，括號外面放剩下的常數。', orderFb: '卡片都選對了，只是位置要換：括號裡放配方後的數，括號外面放剩下的常數。',
+        goal: `前三項寫成完全平方，剩下的常數合併${a === 1 ? '' : `（− ${h * h} 拿到括號外要乘 ${num(a)}）`}`,
         line: [`y = ${A}(x`, { slot: 'p' }, ')²', { slot: 'q' }],
         cards: [
           { key: 'pp', text: sgn(-h) }, { key: 'pw', text: sgn(h), trap: 'square_sign' },
@@ -68,7 +69,8 @@
         hints: [`x 的係數 ${num(-2 * h)} 取一半是 ${num(-h)}。`, `(x ${sgn(-h)})² = x² ${tx(-2 * h)} + ${h * h}，多加的 ${h * h} 要減回來${a === 1 ? '' : `（乘 ${num(a)}）`}。`, `常數項：${num(c)} − ${aX}${h * h} = ${num(k)}。`],
       }, rng));
       steps.push(buildStep({
-        key: 'vertex', goal: 'y = a(x − h)² + k 的頂點是 (h, k)',
+        key: 'vertex', fallback: '前一格放 x 坐標，後一格放 y 坐標。', orderFb: '卡片都選對了，只是位置要換：前一格放 x 坐標，後一格放 y 坐標。',
+        goal: 'y = a(x − h)² + k 的頂點是 (h, k)',
         line: ['頂點 (', { slot: 'h' }, ',', { slot: 'k' }, ')'],
         cards: [
           { key: 'hh', text: num(h) }, { key: 'kk', text: num(k) },
@@ -83,7 +85,8 @@
       }, rng));
       const up = a > 0;
       steps.push(buildStep({
-        key: 'extreme', goal: `a = ${num(a)}，${up ? '大於' : '小於'} 0：判斷開口方向和最大（小）值`,
+        key: 'extreme', fallback: '前一格放開口方向，後一格放最大值或最小值。', orderFb: '卡片都選對了，只是位置要換：前一格放開口方向，後一格放最大值或最小值。',
+        goal: `a = ${num(a)}，${up ? '大於' : '小於'} 0：判斷開口方向和最大（小）值`,
         line: ['開口向', { slot: 'o' }, `，當 x = ${num(h)} 時，y 有`, { slot: 'm' }],
         cards: [
           { key: 'up', text: '上', trap: up ? undefined : 'open_dir' }, { key: 'dn', text: '下', trap: up ? 'open_dir' : undefined },

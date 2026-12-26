@@ -41,7 +41,8 @@
         const terms = [[nz(rng, -3, 3), 3], [rnd(rng, -4, 4), 2], [rnd(rng, -5, 5), 1], [nz(rng, -9, 9), 0]];
         const R = valOf(terms, r), bad = valOf(terms, r, true), flip = valOf(terms, -r);
         const s2 = buildStep({
-          key: 'sub', goal: `把 x = ${num(r)} 代進 f(x)，負數要加括號`,
+          key: 'sub', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `把 x = ${num(r)} 代進 f(x)，負數要加括號`,
           line: [`${F} =`, { slot: 'e' }, '=', { slot: 'v' }],
           cards: [
             { key: 'ee', text: subText(terms, r) }, flip !== R && { key: 'es', text: subText(terms, -r), trap: 'sign' },
@@ -74,7 +75,8 @@
       const fx = lin([[1, 'x³'], [a, 'x²'], [1, 'kx'], [c, '']]);
       if ((-r) ** 3 + a * r * r - k * r + c === R) return null; // 代錯成 −r 剛好也等於餘式時，誘答會變成對的
       const s2 = buildStep({
-        key: 'sub', goal: type === 'fac' ? `${divisor(r)} 是因式 → ${F} = 0` : `餘式是 ${num(R)} → ${F} = ${num(R)}`,
+        key: 'sub', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: type === 'fac' ? `${divisor(r)} 是因式 → ${F} = 0` : `餘式是 ${num(R)} → ${F} = ${num(R)}`,
         line: [`${F} =`, { slot: 'e' }, `= ${num(R)}`],
         cards: [k !== 0 && { key: 'ek', text: `${subText(known, r)} ${kt(-r)} ${op(c)}`, trap: 'sign' }, { key: 'ee', text: subK }, { key: 'es', text: `${subText(known, -r)} ${kt(-r)} ${op(c)}`, trap: 'sign' }],
         accept: [{ e: 'ee' }],
@@ -83,7 +85,8 @@
       }, rng);
       const kLine = `${r === 1 ? '' : r === -1 ? '−' : num(r)}k`;
       const s3 = buildStep({
-        key: 'solve', goal: '整理成 □k = □，再除以 k 的係數',
+        key: 'solve', fallback: '前一格放移項後的數，後一格放相除的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放移項後的數，後一格放相除的結果。',
+        goal: '整理成 □k = □，再除以 k 的係數',
         line: [`${kLine} =`, { slot: 'm' }, '，k =', { slot: 'k' }],
         cards: [
           { key: 'mm', text: num(-C) }, { key: 'mw', text: num(C), trap: 'move_sign' },

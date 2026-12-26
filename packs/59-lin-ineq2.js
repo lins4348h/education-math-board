@@ -19,7 +19,8 @@
         const v = f(x, y);
         if (x === y || !v || f(y, x) === v) return null;
         return buildStep({
-          key, goal: `把 ${name}${pt(x, y)} 代進 ${lin([[a, 'x'], [b, 'y'], [c, '']])}：x 代 ${num(x)}、y 代 ${num(y)}`,
+          key, fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `把 ${name}${pt(x, y)} 代進 ${lin([[a, 'x'], [b, 'y'], [c, '']])}：x 代 ${num(x)}、y 代 ${num(y)}`,
           line: [`f(${name}) =`, { slot: 'e' }, '=', { slot: 'v' }],
           cards: [
             { key: 'ee', text: sub(a, b, c, x, y) }, { key: 'es', text: sub(a, b, c, y, x), trap: 'swap_xy' },
@@ -40,7 +41,8 @@
         const s1 = subStep('sub', 'P', x, y);
         if (!s1) return null;
         const s2 = buildStep({
-          key: 'judge', goal: `先看 ${num(v)} 是正還是負，再對照題目的 f(x, y) ${opr} 0`,
+          key: 'judge', fallback: '前一格放 >、< 或 =，後一格放判斷的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放 >、< 或 =，後一格放判斷的結果。',
+        goal: `先看 ${num(v)} 是正還是負，再對照題目的 f(x, y) ${opr} 0`,
           line: [num(v), { slot: 's' }, '0，所以 P', { slot: 'j' }],
           cards: [
             { key: 'gt', text: '>', trap: v > 0 ? undefined : 'cmp' }, { key: 'lt', text: '<', trap: v > 0 ? 'cmp' : undefined },
@@ -61,7 +63,8 @@
       if (!s1 || !s2 || (xA === xB && yA === yB)) return null;
       const same = vA * vB > 0;
       const s3 = buildStep({
-        key: 'judge', goal: '看 f(A)、f(B) 相乘的正負：同號在同側、異號在異側',
+        key: 'judge', fallback: '前一格放 >、< 或 =，後一格放判斷的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放 >、< 或 =，後一格放判斷的結果。',
+        goal: '看 f(A)、f(B) 相乘的正負：同號在同側、異號在異側',
         line: ['f(A) × f(B)', { slot: 's' }, '0，所以 A、B 在', { slot: 'j' }],
         cards: [
           { key: 'gt', text: '>', trap: same ? undefined : 'cmp' }, { key: 'lt', text: '<', trap: same ? 'cmp' : undefined },

@@ -49,7 +49,8 @@
         hints: [`總共是 ${a} + ${b}x。`, `題目說「${op === '≤' ? '不能超過' : op === '>' ? '超過' : '至少'}」。`, `用 ${op}。`],
       }, rng);
       const s2 = buildStep({
-        key: 'solve', goal: `${a} 移到右邊（要變號），再兩邊同除以 ${b}（正數，不等號不變）`,
+        key: 'solve', fallback: '前一格放移項後的數，後一格放相除的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放移項後的數，後一格放相除的結果。',
+        goal: `${a} 移到右邊（要變號），再兩邊同除以 ${b}（正數，不等號不變）`,
         line: [`${b}x ${op}`, { slot: 'm' }, `，x ${op}`, { slot: 'q' }],
         cards: [
           { key: 'mm', text: String(m) }, { key: 'mw', text: String(c + a), trap: 'move_sign' },

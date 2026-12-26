@@ -24,7 +24,8 @@
         if (m % 2 === 0) {
           const i = m / 2 - 1, A = arr[i], B = arr[i + 1], Q = (A + B) / 2, nb = arr[i - 1];
           return { Q, step: buildStep({
-            key: label, goal: `${word}的中位數：${m} 筆是偶數，取中間兩筆（第 ${i + 1}、${i + 2} 筆）的平均`,
+            key: label, fallback: '括號裡放排在正中間的兩個數，最後一格放它們的平均。', orderFb: '卡片都選對了，只是位置要換：括號裡放排在正中間的兩個數，最後一格放它們的平均。',
+        goal: `${word}的中位數：${m} 筆是偶數，取中間兩筆（第 ${i + 1}、${i + 2} 筆）的平均`,
             line: [`${label === 'q2' ? 'Q₂' : label === 'q1' ? 'Q₁' : 'Q₃'} = (`, { slot: 'a' }, '+', { slot: 'b' }, ') ÷ 2 =', { slot: 'v' }],
             cards: [
               { key: 'aa', text: fmt(A) }, { key: 'bb', text: fmt(B) }, { key: 'vv', text: fmt(Q) },

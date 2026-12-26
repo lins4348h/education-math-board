@@ -21,7 +21,8 @@
         if (b ** Math.abs(k) > 243) return null;
         const N = k > 0 ? String(b ** k) : `([frac:1|${b ** -k}])`; // 分數的真數加括號：log₃([frac:1|27])，不然 log₃1 會被看成分子
         const s1 = buildStep({
-          key: 'def', goal: `${N.replace(/^\(|\)$/g, '')} 是 ${b} 的幾次方？`,
+          key: 'def', fallback: '前一格放底數的次方，後一格放答案（就是那個次方）。', orderFb: '卡片都選對了，只是位置要換：前一格放底數的次方，後一格放答案（就是那個次方）。',
+        goal: `${N.replace(/^\(|\)$/g, '')} 是 ${b} 的幾次方？`,
           line: [`${LOG(b)}${N} = ${LOG(b)}`, { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `${b}^${num(k)}` },
@@ -55,7 +56,8 @@
         const add = type === 'add', sg = add ? '+' : '−', o = add ? '×' : '÷';
         const lhs = `${LOG(b)}${M} ${sg} ${LOG(b)}${N}`;
         const s1 = buildStep({
-          key: 'law', goal: add ? '對數相加 → 真數相乘' : '對數相減 → 真數相除',
+          key: 'law', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: add ? '對數相加 → 真數相乘' : '對數相減 → 真數相除',
           line: [`${lhs} =`, { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `${LOG(b).trim()}(${M} ${o} ${N})` }, { key: 'ua', text: `${LOG(b).trim()}(${M} ${sg} ${N})`, trap: 'log_add' },
@@ -76,7 +78,8 @@
       const N = b ** j;
       if (N > 1000 || j ** p === j * p) return null;
       const s1 = buildStep({
-        key: 'pow', goal: '真數的次方可以搬到 log 前面相乘',
+        key: 'pow', fallback: '第一格放次方搬到前面的式子，第二格放 log 的值，最後一格放答案。', orderFb: '卡片都選對了，只是位置要換：第一格放次方搬到前面的式子，第二格放 log 的值，最後一格放答案。',
+        goal: '真數的次方可以搬到 log 前面相乘',
         line: [`${LOG(b)}${N}^${p} =`, { slot: 'u' }, `= ${p} ×`, { slot: 'k' }, '=', { slot: 'v' }],
         cards: [
           { key: 'uu', text: `${p}${LOG(b).trim()}${b === 10 ? ' ' : ''}${N}` }, { key: 'uo', text: `(${LOG(b).trim()}${b === 10 ? ' ' : ''}${N})^${p}`, trap: 'pow_out' },

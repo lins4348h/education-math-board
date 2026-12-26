@@ -3,6 +3,13 @@
 // 誘答卡來自「關係寫反」「把『多 k』寫成『k 倍』」「連續整數差錯」「只乘到第一項」「移項沒有變號」「因式的正負號錯」「負的解沒有捨去」「解的正負號錯」。
 (function () {
   const { buildStep, makeWith, rnd, pick, num, sg, op, term, lin } = SB.tools;
+  // 加減的順序不同也算對；往後放的卡片要自己帶正負號，才不會黏成相乘
+  const anyOrder = (spec) => {
+    const slots = Object.keys(spec.accept[0]), text = (k) => spec.cards.find((c) => c && c.key === k).text, out = [];
+    const go = (left, got) => (left.length ? left.forEach((k) => { if (!got.length || /^[+−]/.test(text(k))) go(left.filter((v) => v !== k), [...got, k]); }) : out.push(Object.fromEntries(slots.map((s, i) => [s, got[i]]))));
+    go(Object.values(spec.accept[0]), []);
+    return { ...spec, accept: [...spec.accept, ...out.filter((a) => slots.some((s) => a[s] !== spec.accept[0][s]))] };
+  };
 
   const pack = {
     id: 'quad-word', grade: '八上', title: '一元二次應用題', unit: '一元二次方程式（應用問題）',
@@ -47,8 +54,9 @@
         hints: [type === 'rect' ? '先把「長」用 x 表示。' : '先把「較大的數」用 x 表示。', type === 'rect' ? `長比寬多 ${k}。` : `相差 ${k}。`, `是 x + ${k}。`],
       }, rng);
 
-      const s2 = buildStep({
-        key: 'expand', goal: '去括號，再把右邊的數移到左邊，整理成 ＝ 0',
+      const s2 = buildStep(anyOrder({
+        key: 'expand', fallback: '照 x² 項、x 項、常數的順序，各放一張。', orderFb: '卡片都選對了，只是位置要換：照 x² 項、x 項、常數的順序，各放一張。',
+        goal: '去括號，再把右邊的數移到左邊，整理成 ＝ 0',
         line: [{ slot: 'p' }, { slot: 'q' }, { slot: 'r' }, '= 0'],
         cards: [
           { key: 'pp', text: 'x²' },
@@ -63,7 +71,7 @@
           { when: { r: 'rw' }, kind: 'move_sign', fb: `右邊的 ${A} 移到左邊要變號，變成 ${sg(-A)}。` },
         ],
         hints: [`x(x + ${k}) = x² + ${term(k, 'x')}。`, `再把 ${A} 移到左邊，要變號。`, `最後一格是 ${sg(-A)}。`],
-      }, rng);
+      }), rng);
 
       const s3 = buildStep({
         key: 'factor', goal: `因式分解：找兩個數，相乘是 ${num(-A)}、相加是 ${k}`,

@@ -25,7 +25,8 @@
         const eq = `${lin([[a, 'x²'], [b, 'x'], [c, '']])} = 0`;
         const e = `${pn(b)}² − 4 × ${a} × ${pn(c)}`;
         const s1 = buildStep({
-          key: 'D', goal: `D = b² − 4ac，a = ${a}、b = ${num(b)}、c = ${num(c)}`,
+          key: 'D', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `D = b² − 4ac，a = ${a}、b = ${num(b)}、c = ${num(c)}`,
           line: ['D =', { slot: 'e' }, '=', { slot: 'v' }],
           cards: [
             { key: 'ee', text: e }, { key: 'es', text: `${pn(b)}² + 4 × ${a} × ${pn(c)}`, trap: 'sign_4ac' },
@@ -41,7 +42,8 @@
         if (!s1 || s1.cards.length < 3) return null;
         const KS = ['pos', 'zero', 'neg'], CM = { pos: '>', zero: '=', neg: '<' };
         const s2 = buildStep({
-          key: 'judge', goal: `D = ${num(D)}：先和 0 比大小，再判斷根的情形`,
+          key: 'judge', fallback: '前一格放 >、< 或 =，後一格放判斷的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放 >、< 或 =，後一格放判斷的結果。',
+        goal: `D = ${num(D)}：先和 0 比大小，再判斷根的情形`,
           line: ['D', { slot: 's' }, '0，所以', { slot: 'j' }],
           cards: [
             ...KS.map((k) => ({ key: 's' + k, text: CM[k], trap: k === want ? undefined : 'cmp' })),
@@ -63,7 +65,8 @@
       const r1 = (-b + Math.sqrt(D)) / (2 * a), r2 = (-b - Math.sqrt(D)) / (2 * a);
       const eq = `${lin([[a, 'x²'], [b, 'x'], [c, '']])} = 0`;
       const s1 = buildStep({
-        key: 'vieta', goal: `α + β = −b ÷ a，αβ = c ÷ a（a = ${a}、b = ${num(b)}、c = ${num(c)}）`,
+        key: 'vieta', fallback: '前一格放兩根的和，後一格放兩根的積。', orderFb: '卡片都選對了，只是位置要換：前一格放兩根的和，後一格放兩根的積。',
+        goal: `α + β = −b ÷ a，αβ = c ÷ a（a = ${a}、b = ${num(b)}、c = ${num(c)}）`,
         line: ['α + β =', { slot: 's' }, '，αβ =', { slot: 'p' }],
         cards: [
           { key: 'ss', text: Q(-b, a) }, { key: 'pp', text: Q(c, a) },
@@ -84,7 +87,8 @@
       }
       const S = -b, P = c, V = S * S - 2 * P;
       const s2 = buildStep({
-        key: 'sq', goal: 'α² + β² = (α + β)² − 2αβ',
+        key: 'sq', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: 'α² + β² = (α + β)² − 2αβ',
         line: ['α² + β² = (α + β)² − 2αβ =', { slot: 'e' }, '=', { slot: 'v' }],
         cards: [
           { key: 'ee', text: `${pn(S)}² − 2 × ${pn(P)}` }, { key: 'ew', text: `${pn(S)}² + 2 × ${pn(P)}`, trap: 'plus_2ab' },

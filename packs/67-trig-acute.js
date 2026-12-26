@@ -56,7 +56,8 @@
         const ex = form === 'sum' ? `${CT(c1)}${f1} ${A}° ${sg} ${CT(c2)}${f2} ${B}°` : form === 'prod' ? `${CT(c1)}${f1} ${A}° × ${f2} ${B}°` : `(${f1} ${A}°)² + (${f2} ${B}°)²`;
         const R2 = calc(true);
         const s1 = buildStep({
-          key: 'sub', goal: 'sin 30° = [frac:1|2]、sin 45° = [frac:√2|2]、sin 60° = [frac:√3|2]；cos 反過來；tan = sin ÷ cos',
+          key: 'sub', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: 'sin 30° = [frac:1|2]、sin 45° = [frac:√2|2]、sin 60° = [frac:√3|2]；cos 反過來；tan = sin ÷ cos',
           line: [`${ex} =`, { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: sub(false) }, { key: 'us', text: sub(true), trap: 'swap' },
@@ -81,7 +82,8 @@
       let s1;
       if (f === 'tan') {
         s1 = buildStep({
-          key: 'side', goal: `tan θ = [frac:${o}|${a}]：對邊 ${o}、鄰邊 ${a}，求斜邊`,
+          key: 'side', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `tan θ = [frac:${o}|${a}]：對邊 ${o}、鄰邊 ${a}，求斜邊`,
           line: ['斜邊 =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [{ key: 'uu', text: `√(${o}² + ${a}²)` }, { key: 'ux', text: `${o} + ${a}`, trap: 'pyth_add' }, { key: 'vv', text: String(h) }],
           accept: [{ u: 'uu', v: 'vv' }],
@@ -91,7 +93,8 @@
       } else {
         const k = f === 'sin' ? o : a, other = f === 'sin' ? a : o;
         s1 = buildStep({
-          key: 'side', goal: `${f} θ = [frac:${k}|${h}]：${f === 'sin' ? '對邊' : '鄰邊'} ${k}、斜邊 ${h}，求另一股`,
+          key: 'side', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `${f} θ = [frac:${k}|${h}]：${f === 'sin' ? '對邊' : '鄰邊'} ${k}、斜邊 ${h}，求另一股`,
           line: ['另一股 =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [{ key: 'uu', text: `√(${h}² − ${k}²)` }, { key: 'ux', text: `√(${h}² + ${k}²)`, trap: 'pyth_add' }, { key: 'vv', text: String(other) }],
           accept: [{ u: 'uu', v: 'vv' }],

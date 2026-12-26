@@ -26,7 +26,8 @@
         if (N2 > 150) return null;
         const o = minus ? '−' : '+', c = minus ? k1 - k2 : k1 + k2;
         const s1 = buildStep({
-          key: 'simp', goal: `把根號裡的數拆成「平方數 × ${p}」，平方數開根號後拿到外面`,
+          key: 'simp', fallback: '兩格照順序放：各自從根號裡拿出來的數。', orderFb: '卡片都選對了，只是位置要換：兩格照順序放：各自從根號裡拿出來的數。',
+        goal: `把根號裡的數拆成「平方數 × ${p}」，平方數開根號後拿到外面`,
           line: [`√${N1} ${o} √${N2} =`, { slot: 'a' }, `√${p} ${o}`, { slot: 'b' }, `√${p}`],
           cards: [
             { key: 'aa', text: String(k1) }, { key: 'bb', text: String(k2) },
@@ -76,7 +77,8 @@
           hints: ['√a × √b = √(a × b)。', `${a} × ${b} = ?`, `放 √${N}。`],
         }, rng);
         const s2 = buildStep({
-          key: 'simp', goal: `化成最簡根式：${N} 裡面最大的平方數是多少？`,
+          key: 'simp', fallback: '兩格照順序放：各自從根號裡拿出來的數。', orderFb: '卡片都選對了，只是位置要換：兩格照順序放：各自從根號裡拿出來的數。',
+        goal: `化成最簡根式：${N} 裡面最大的平方數是多少？`,
           line: [`√${N} =`, { slot: 'r' }],
           cards: [k !== 4 && k !== p && { key: 'ri', text: `${p}√${k}`, trap: 'swap_io' }, 
             { key: 'rr', text: R(k, p) },
@@ -96,7 +98,8 @@
       // rat：a / √p，a = m·p
       const m = rnd(rng, 2, 5), a = m * p;
       const s1 = buildStep({
-        key: 'times', goal: `分母有理化：分子、分母同乘 √${p}`,
+        key: 'times', fallback: '分子放分子相乘的結果，分母放分母相乘的結果。', orderFb: '卡片都選對了，只是位置要換：分子放分子相乘的結果，分母放分母相乘的結果。',
+        goal: `分母有理化：分子、分母同乘 √${p}`,
         line: [`[frac:${a}|√${p}] =`, { frac: [[`${a} × √${p}`], [`√${p} × √${p}`]] }, '=', { frac: [[{ slot: 'n' }], [{ slot: 'd' }]] }],
         cards: [
           { key: 'nn', text: `${a}√${p}` }, { key: 'dd', text: String(p) },

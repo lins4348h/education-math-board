@@ -20,7 +20,8 @@
         const x1 = rnd(rng, -6, 6), y1 = rnd(rng, -6, 6), x2 = rnd(rng, -6, 6), y2 = rnd(rng, -6, 6);
         if (x1 === x2 || y1 === y2) return null;
         const s1 = buildStep({
-          key: 'ab', goal: 'AB⃗ = B 的坐標 − A 的坐標（終點減起點）',
+          key: 'ab', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: 'AB⃗ = B 的坐標 − A 的坐標（終點減起點）',
           line: ['AB⃗ =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `(${num(x2)} − ${pn(x1)}, ${num(y2)} − ${pn(y1)})` }, { key: 'ux', text: `(${num(x1)} − ${pn(x2)}, ${num(y1)} − ${pn(y2)})`, trap: 'start_end' },
@@ -40,7 +41,8 @@
         const r = [m * a1 - n * b1, m * a2 - n * b2], w = [m * a1 + n * b1, m * a2 + n * b2];
         const nm = `${m}a⃗ − ${n}b⃗`;
         const s1 = buildStep({
-          key: 'lin', goal: `每個分量分開算：x 分量 ${m} × ${pn(a1)} − ${n} × ${pn(b1)}`,
+          key: 'lin', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `每個分量分開算：x 分量 ${m} × ${pn(a1)} − ${n} × ${pn(b1)}`,
           line: [`${nm} =`, { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `(${m} × ${pn(a1)} − ${n} × ${pn(b1)}, ${m} × ${pn(a2)} − ${n} × ${pn(b2)})` },
@@ -62,7 +64,8 @@
         if (rng() < 0.5) x = -x; if (rng() < 0.5) y = -y;
         const N = x * x + y * y, Lt = RT(N), L = Math.sqrt(N);
         const s1 = buildStep({
-          key: 'len', goal: '|a⃗| = √(x 分量² + y 分量²)',
+          key: 'len', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: '|a⃗| = √(x 分量² + y 分量²)',
           line: ['|a⃗| =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `√(${pn(x)}² + ${pn(y)}²)` }, { key: 'ux', text: `|${num(x)}| + |${num(y)}|`, trap: 'len_add' },
@@ -91,7 +94,8 @@
       const a1 = nz(rng, -6, 6), a2 = nz(rng, -6, 6), t = nz(rng, -3, 3), b2 = a2 * t, k = a1 * t;
       if (Math.abs(a1) === Math.abs(a2) || t === 1) return null;
       const s1 = buildStep({
-        key: 'par', goal: '平行：分量成比例，x 對 x、y 對 y',
+        key: 'par', fallback: '前一格放兩個向量的比例式，後一格放 k 的值。', orderFb: '卡片都選對了，只是位置要換：前一格放兩個向量的比例式，後一格放 k 的值。',
+        goal: '平行：分量成比例，x 對 x、y 對 y',
         line: [{ slot: 'u' }, '，k =', { slot: 'v' }],
         cards: [
           { key: 'uu', text: `[frac:k|${num(a1)}] = [frac:${num(b2)}|${num(a2)}]` }, { key: 'ux', text: `[frac:k|${num(a2)}] = [frac:${num(b2)}|${num(a1)}]`, trap: 'ratio_swap' },

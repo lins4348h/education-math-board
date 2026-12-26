@@ -23,7 +23,8 @@
         if (type === 'big') {
           const e = rnd(rng, len, 9), N = String(m) + '0'.repeat(e - (len - 1));
           const s = buildStep({
-            key: 'write', goal: '係數放在 1 到 10 之間；數一數，小數點往左移了幾位',
+            key: 'write', fallback: '前一格放係數（1 以上、不到 10），後一格放 10 的次方。', orderFb: '卡片都選對了，只是位置要換：前一格放係數（1 以上、不到 10），後一格放 10 的次方。',
+        goal: '係數放在 1 到 10 之間；數一數，小數點往左移了幾位',
             line: [`${N} =`, { slot: 'c' }, '×', { slot: 'p' }],
             cards: [
               { key: 'cc', text: c }, { key: 'pp', text: P10(e) },
@@ -40,7 +41,8 @@
         }
         const e = rnd(rng, 2, 6), N = '0.' + '0'.repeat(e - 1) + String(m);
         const s = buildStep({
-          key: 'write', goal: `${N} 小於 1：小數點往右移到第一個不是 0 的數字後面，移了幾位，指數就是負幾`,
+          key: 'write', fallback: '前一格放係數（1 以上、不到 10），後一格放 10 的次方。', orderFb: '卡片都選對了，只是位置要換：前一格放係數（1 以上、不到 10），後一格放 10 的次方。',
+        goal: `${N} 小於 1：小數點往右移到第一個不是 0 的數字後面，移了幾位，指數就是負幾`,
           line: [`${N} =`, { slot: 'c' }, '×', { slot: 'p' }],
           cards: [
             { key: 'cc', text: c }, { key: 'pp', text: P10(-e) },
@@ -62,7 +64,8 @@
       if (m * n === m + n) return null;
       const stem = `(${a} × ${P10(m)}) × (${b} × ${P10(n)})`;
       const steps = [buildStep({
-        key: 'mul', goal: '係數和係數相乘、10 的次方和 10 的次方相乘（指數相加）',
+        key: 'mul', fallback: '前一格放係數相乘的結果，後一格放 10 的次方。', orderFb: '卡片都選對了，只是位置要換：前一格放係數相乘的結果，後一格放 10 的次方。',
+        goal: '係數和係數相乘、10 的次方和 10 的次方相乘（指數相加）',
         line: [`${stem} =`, { slot: 'c' }, '×', { slot: 'p' }],
         cards: [
           { key: 'cc', text: String(ab) }, { key: 'pp', text: P10(m + n) },
@@ -79,7 +82,8 @@
       if (ab >= 10) {
         const c = dec(ab, 1);
         steps.push(buildStep({
-          key: 'adjust', goal: `${ab} 不在 1 到 10 之間：拆成「小數 × 10」，多出來的 10 併進 10 的次方`,
+          key: 'adjust', fallback: '前一格放係數（1 以上、不到 10），後一格放 10 的次方。', orderFb: '卡片都選對了，只是位置要換：前一格放係數（1 以上、不到 10），後一格放 10 的次方。',
+        goal: `${ab} 不在 1 到 10 之間：拆成「小數 × 10」，多出來的 10 併進 10 的次方`,
           line: [`${ab} × ${P10(m + n)} =`, { slot: 'c' }, '×', { slot: 'p' }],
           cards: [
             { key: 'cc', text: c }, { key: 'pp', text: P10(m + n + 1) },

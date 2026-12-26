@@ -72,7 +72,8 @@
       }, rng);
 
       const s3 = buildStep({
-        key: 'lcd', goal: `通分：分母都變成 ${L}，分子也要乘上同一個數`,
+        key: 'lcd', fallback: '兩格都放分子：前面是第一個分數擴分後的，後面是第二個分數擴分後的。', orderFb: '卡片都選對了，只是位置要換：兩格都放分子：前面是第一個分數擴分後的，後面是第二個分數擴分後的。',
+        goal: `通分：分母都變成 ${L}，分子也要乘上同一個數`,
         line: [`${P} + ${C} =`, { frac: [[{ slot: 'u' }], [String(L)]] }, '+', { frac: [[{ slot: 'v' }], [String(L)]] }],
         cards: [
           { key: 'uu', text: num(n1) },

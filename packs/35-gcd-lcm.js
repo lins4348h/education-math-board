@@ -26,7 +26,8 @@
       const G = val(gE), L = val(lE);
       if (form(gMax) === form(gE) || form(lMin) === form(lE)) return null;
       const s1 = buildStep({
-        key: 'gcd', goal: '最大公因數：兩個數都有的質因數，次方取小的',
+        key: 'gcd', fallback: '前一格放質因數相乘的式子，後一格放算出來的數。', orderFb: '卡片都選對了，只是位置要換：前一格放質因數相乘的式子，後一格放算出來的數。',
+        goal: '最大公因數：兩個數都有的質因數，次方取小的',
         line: [`(${A}, ${B}) =`, { slot: 'f' }, '=', { slot: 'v' }],
         cards: [
           { key: 'ff', text: form(gE) }, { key: 'vv', text: String(G) },
@@ -40,7 +41,8 @@
         hints: ['找兩個數都有的質因數。', '每個共同的質因數，次方取比較小的。', `(${A}, ${B}) = ${form(gE)} = ${G}。`],
       }, rng);
       const s2 = buildStep({
-        key: 'lcm', goal: '最小公倍數：所有出現過的質因數，次方取大的',
+        key: 'lcm', fallback: '前一格放質因數相乘的式子，後一格放算出來的數。', orderFb: '卡片都選對了，只是位置要換：前一格放質因數相乘的式子，後一格放算出來的數。',
+        goal: '最小公倍數：所有出現過的質因數，次方取大的',
         line: [`[${A}, ${B}] =`, { slot: 'f' }, '=', { slot: 'v' }],
         cards: [
           { key: 'ff', text: form(lE) }, { key: 'vv', text: String(L) },

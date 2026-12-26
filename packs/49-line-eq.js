@@ -24,7 +24,8 @@
         const dx = pick(rng, [1, 2, -1, -2]), x2 = x1 + dx, y2 = y1 + m * dx;
         if (Math.abs(m) === 1) return null; // 斜率 ±1 時分子分母對調還是一樣，誘答會變成對的
         steps.push(buildStep({
-          key: 'slope', goal: '先用兩點求斜率',
+          key: 'slope', fallback: '分子放 y 坐標相減，分母放 x 坐標相減，最後一格放算出來的斜率。', orderFb: '卡片都選對了，只是位置要換：分子放 y 坐標相減，分母放 x 坐標相減，最後一格放算出來的斜率。',
+        goal: '先用兩點求斜率',
           line: ['m =', { frac: [[{ slot: 'u' }], [{ slot: 'v' }]] }, '=', { slot: 'm' }],
           cards: [
             { key: 'uu', text: `${num(y2)} − ${pn(y1)}` }, { key: 'vv', text: `${num(x2)} − ${pn(x1)}` },
@@ -44,13 +45,14 @@
         story = `求通過點 ${pt(x1, y1)}、斜率為 ${num(m)} 的直線方程式，並寫成 y = mx + b 的形式。`;
       }
       steps.push(buildStep({
-        key: 'ps', goal: `點斜式：y − y₁ = m(x − x₁)，用點 ${pt(x1, y1)}`,
+        key: 'ps', fallback: '左邊放「y 減去點的 y 坐標」，右邊放「斜率乘（x 減去點的 x 坐標）」。', orderFb: '卡片都選對了，只是位置要換：左邊放「y 減去點的 y 坐標」，右邊放「斜率乘（x 減去點的 x 坐標）」。',
+        goal: `點斜式：y − y₁ = m(x − x₁)，用點 ${pt(x1, y1)}`,
         line: [{ slot: 'L' }, '=', { slot: 'R' }],
         cards: [
           { key: 'LL', text: ys(y1) }, { key: 'RR', text: xs(m, x1) },
           { key: 'Ls', text: ys(-y1), trap: 'pt_sign' }, { key: 'Rs', text: xs(m, -x1), trap: 'pt_sign' },
         ],
-        accept: [{ L: 'LL', R: 'RR' }],
+        accept: [{ L: 'LL', R: 'RR' }, { L: 'RR', R: 'LL' }],
         diagnose: [
           { when: { L: 'Ls' }, kind: 'pt_sign', fb: `是 y − (${num(y1)})：減去 y 坐標，${y1 < 0 ? '減負數變成加' : '寫成減'}。` },
           { when: { R: 'Rs' }, kind: 'pt_sign', fb: `是 x − (${num(x1)})：減去 x 坐標，${x1 < 0 ? '減負數變成加' : '寫成減'}。` },

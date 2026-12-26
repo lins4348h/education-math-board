@@ -16,7 +16,8 @@
       if (type === 'deg') {
         const t = pick(rng, [30, 45, 60, 90, 120, 135, 150, 180, 210, 225, 240, 270, 300, 315, 330, 360, 15, 18, 36, 72]);
         const s1 = buildStep({
-          key: 'conv', goal: '180° = π 弧度：度換成弧度，要乘上多少？',
+          key: 'conv', fallback: '前一格放要乘的換算分數，後一格放換算的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放要乘的換算分數，後一格放換算的結果。',
+        goal: '180° = π 弧度：度換成弧度，要乘上多少？',
           line: [`${t} ×`, { slot: 'f' }, '=', { slot: 'v' }],
           cards: [
             { key: 'ff', text: '[frac:π|180]' }, { key: 'fx', text: '[frac:180|π]', trap: 'flip' },
@@ -34,7 +35,8 @@
       if (type === 'rad') {
         const t = pick(rng, [30, 45, 60, 90, 120, 135, 150, 180, 210, 240, 270, 300, 330, 36, 72]), R = RAD(t, 180);
         const s1 = buildStep({
-          key: 'conv', goal: 'π 弧度 = 180°：弧度換成度，要乘上多少？',
+          key: 'conv', fallback: '前一格放要乘的換算分數，後一格放換算的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放要乘的換算分數，後一格放換算的結果。',
+        goal: 'π 弧度 = 180°：弧度換成度，要乘上多少？',
           line: [`${R} ×`, { slot: 'f' }, '=', { slot: 'v' }],
           cards: [{ key: 'ff', text: '[frac:180|π]' }, { key: 'fx', text: '[frac:π|180]', trap: 'flip' }, { key: 'vv', text: `${t}°` }],
           accept: [{ f: 'ff', v: 'vv' }],
@@ -46,7 +48,8 @@
       if (type === 'arc') {
         const r = rnd(rng, 2, 12), t = pick(rng, [30, 45, 60, 90, 120, 135, 150]), rad = RAD(t, 180), sT = RAD(r * t, 180);
         const s0 = buildStep({
-          key: 'conv', goal: `弧長公式的角要用弧度，先把 ${t}° 換成弧度`,
+          key: 'conv', fallback: '前一格放要乘的換算分數，後一格放換算的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放要乘的換算分數，後一格放換算的結果。',
+        goal: `弧長公式的角要用弧度，先把 ${t}° 換成弧度`,
           line: [`${t} × [frac:π|180] =`, { slot: 'v' }],
           cards: [{ key: 'vv', text: rad }, { key: 'vn', text: Qf(t, 180), trap: 'no_pi' }, { key: 'vh', text: RAD(t, 360), trap: 'pi_360' }],
           accept: [{ v: 'vv' }],
@@ -57,7 +60,8 @@
           hints: ['180° = π。', `${t} 和 180 約分。`, `${t}° = ${rad}。`],
         }, rng);
         const s1 = buildStep({
-          key: 'arc', goal: '弧長 = 半徑 × 圓心角（弧度）',
+          key: 'arc', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: '弧長 = 半徑 × 圓心角（弧度）',
           line: ['弧長 =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `${r} × ${rad}` }, { key: 'ud', text: `${r} × ${t}`, trap: 'deg_in' },
@@ -72,7 +76,8 @@
         }, rng);
         const A = RAD(r * r * t, 360), A2 = RAD(r * r * t, 180);
         const s2 = buildStep({
-          key: 'area', goal: '扇形面積 = [frac:1|2] × 半徑 × 弧長',
+          key: 'area', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: '扇形面積 = [frac:1|2] × 半徑 × 弧長',
           line: ['面積 =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `[frac:1|2] × ${r} × ${sT}` }, { key: 'un', text: `${r} × ${sT}`, trap: 'no_half' },
@@ -93,7 +98,8 @@
       if (Math.abs(th) > 1500) return null;
       const kx = k >= 2 ? k - 1 : k + 1, vx = neg ? th + 360 * kx : th - 360 * kx;
       const s1 = buildStep({
-        key: 'cot', goal: neg ? '負角加上整圈，加到落在 0°～360° 之間' : '減掉整圈，減到落在 0°～360° 之間',
+        key: 'cot', fallback: '前一格放圈數，後一格放算出來的角度。', orderFb: '卡片都選對了，只是位置要換：前一格放圈數，後一格放算出來的角度。',
+        goal: neg ? '負角加上整圈，加到落在 0°～360° 之間' : '減掉整圈，減到落在 0°～360° 之間',
         line: [`${num(th)}° ${neg ? '+' : '−'} 360° ×`, { slot: 'k' }, '=', { slot: 'v' }],
         cards: [
           { key: 'kk', text: String(k) }, { key: 'kx', text: String(kx), trap: 'not_min' },

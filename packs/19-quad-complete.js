@@ -30,7 +30,8 @@
       }, rng);
 
       const s2 = buildStep({
-        key: 'add', goal: `兩邊同加上（${Math.abs(b)} 的一半）²`,
+        key: 'add', fallback: '左邊放要補的數，右邊放加完之後的結果。', orderFb: '卡片都選對了，只是位置要換：左邊放要補的數，右邊放加完之後的結果。',
+        goal: `兩邊同加上（${Math.abs(b)} 的一半）²`,
         line: [`${lhs} +`, { slot: 'u' }, '=', { slot: 'v' }],
         cards: [
           { key: 'uu', text: String(H) },

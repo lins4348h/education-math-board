@@ -38,7 +38,8 @@
         }, rng);
         const pf = (a1 * r) ** k, mm = a1 * r * k;
         const s2 = buildStep({
-          key: 'value', goal: `第 ${n} 項 = 首項 × 公比^(${n} − 1)：先算次方再乘`,
+          key: 'value', fallback: '前一格放公比的次方，後一格放算出來的值。', orderFb: '卡片都選對了，只是位置要換：前一格放公比的次方，後一格放算出來的值。',
+        goal: `第 ${n} 項 = 首項 × 公比^(${n} − 1)：先算次方再乘`,
           line: [`第 ${n} 項 = ${num(a1)} ×`, { slot: 'p' }, '=', { slot: 'v' }],
           cards: [
             { key: 'pp', text: `${pn(r)}^${k}` }, { key: 'pn', text: `${pn(r)}^${n}`, trap: 'n_not_minus1' },

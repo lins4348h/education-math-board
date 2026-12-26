@@ -41,7 +41,8 @@
         const q = pick(rng, [2, 3, 4]), r = pick(rng, [30, 45, 60]), t = [0, 0, 180 - r, 180 + r, 360 - r][q], s = SG[q][f];
         const E = { 2: [`180° − ${t}°`, `${t}° − 180°`], 3: [`${t}° − 180°`, `180° − ${t}°`], 4: [`360° − ${t}°`, `${t}° − 180°`] }[q];
         const s1 = buildStep({
-          key: 'ref', goal: `${t}° 在第${'一二三四'[q - 1]}象限；參考角是它和 x 軸的夾角`,
+          key: 'ref', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `${t}° 在第${'一二三四'[q - 1]}象限；參考角是它和 x 軸的夾角`,
           line: [{ slot: 'e' }, '=', { slot: 'r' }],
           cards: [{ key: 'ee', text: E[0] }, { key: 'ex', text: E[1], trap: 'ref_wrong' }, { key: 'rr', text: `${r}°` }],
           accept: [{ e: 'ee', r: 'rr' }],
@@ -72,7 +73,8 @@
       if (f === 'tan' && (base === 90 || base === 270)) return null;
       const kx = k >= 2 ? k - 1 : k + 1;
       const s1 = buildStep({
-        key: 'cot', goal: '減掉整圈，化成 0°～360° 的同界角',
+        key: 'cot', fallback: '前一格放圈數，後一格放算出來的角度。', orderFb: '卡片都選對了，只是位置要換：前一格放圈數，後一格放算出來的角度。',
+        goal: '減掉整圈，化成 0°～360° 的同界角',
         line: [`${t}° − 360° ×`, { slot: 'k' }, '=', { slot: 'b' }],
         cards: [{ key: 'kk', text: String(k) }, { key: 'kx', text: String(kx), trap: 'not_min' }, { key: 'bb', text: `${base}°` }],
         accept: [{ k: 'kk', b: 'bb' }],

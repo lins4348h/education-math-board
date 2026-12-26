@@ -21,7 +21,8 @@
         if (r * r >= PO || t * t !== PO - r * r || !t) return null;
         const px = h + dx, py = k + dy, wrong = (px + h) ** 2 + (py + k) ** 2;
         const s1 = buildStep({
-          key: 'po', goal: `圓心 O${P(h, k)}，P${P(px, py)}，兩點距離的平方`,
+          key: 'po', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `圓心 O${P(h, k)}，P${P(px, py)}，兩點距離的平方`,
           line: ['PO² =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `(${num(px)} − ${pn(h)})² + (${num(py)} − ${pn(k)})²` },
@@ -34,7 +35,8 @@
         }, rng);
         if (!s1 || s1.cards.length < 3) return null;
         const s2 = buildStep({
-          key: 'tan', goal: '切線和半徑垂直：PO² = 切線段² + 半徑²',
+          key: 'tan', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: '切線和半徑垂直：PO² = 切線段² + 半徑²',
           line: ['切線段長 =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [{ key: 'uu', text: `√(${PO} − ${r}²)` }, { key: 'ux', text: `√(${PO} + ${r}²)`, trap: 'add_r' }, { key: 'vv', text: String(t) }],
           accept: [{ u: 'uu', v: 'vv' }],
@@ -52,7 +54,8 @@
       const noC = Math.abs(A * h + B * k), top = d * L;
       if (noC === top) return null;
       const s0 = buildStep({
-        key: 'num', goal: `圓心 ${P(h, k)} 代進直線的式子，取絕對值（距離公式的分子）`,
+        key: 'num', fallback: '絕對值裡放代入後的算式，後一格放算出來的數。', orderFb: '卡片都選對了，只是位置要換：絕對值裡放代入後的算式，後一格放算出來的數。',
+        goal: `圓心 ${P(h, k)} 代進直線的式子，取絕對值（距離公式的分子）`,
         line: ['|', { slot: 'u' }, '| =', { slot: 'v' }],
         cards: [
           { key: 'uu', text: `${num(A)} × ${pn(h)} ${SG(B)} × ${pn(k)} ${SG(C)}` },
@@ -67,7 +70,8 @@
         hints: ['分子是 |ax₀ + by₀ + c|。', `x 代 ${num(h)}、y 代 ${num(k)}，常數項 ${num(C)} 也要。`, `|${num(A * h + B * k + C)}| = ${top}。`],
       }, rng);
       const s1 = buildStep({
-        key: 'd', goal: '除以 √(a² + b²)，a、b 是 x、y 的係數',
+        key: 'd', fallback: '分母放根號的式子，後一格放算出來的距離。', orderFb: '卡片都選對了，只是位置要換：分母放根號的式子，後一格放算出來的距離。',
+        goal: '除以 √(a² + b²)，a、b 是 x、y 的係數',
         line: ['圓心到直線的距離 =', { frac: [[String(top)], [{ slot: 'q' }]] }, '=', { slot: 'v' }],
         cards: [
           { key: 'qq', text: `√(${pn(A)}² + ${B}²)` }, { key: 'qx', text: `${pn(A)}² + ${B}²`, trap: 'no_root' },
@@ -85,7 +89,8 @@
       if (type === 'rel') {
         const i = d < r ? 0 : d === r ? 1 : 2, CM = ['<', '=', '>'], RL = ['相交於兩點', '相切', '不相交'];
         const s2 = buildStep({
-          key: 'judge', goal: `距離 d = ${d}、半徑 r = ${r}：先比大小，再判斷關係`,
+          key: 'judge', fallback: '前一格放 >、< 或 =，後一格放判斷的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放 >、< 或 =，後一格放判斷的結果。',
+        goal: `距離 d = ${d}、半徑 r = ${r}：先比大小，再判斷關係`,
           line: [String(d), { slot: 's' }, `${r}，所以`, { slot: 'j' }],
           cards: [
             ...CM.map((t, j) => ({ key: 's' + j, text: t, trap: j === i ? undefined : 'cmp' })),
@@ -101,7 +106,8 @@
         return { stem: [], story: `判斷${story0} 的關係。`, params: { type }, answer: { identity: true }, answerText: RL[i], steps: [s0, s1, s2] };
       }
       const s2 = buildStep({
-        key: 'chord', goal: '圓心到弦的垂線平分弦：半弦長 = √(r² − d²)',
+        key: 'chord', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: '圓心到弦的垂線平分弦：半弦長 = √(r² − d²)',
         line: ['弦長 =', { slot: 'u' }, '=', { slot: 'v' }],
         cards: [
           { key: 'uu', text: `2√(${r}² − ${d}²)` }, { key: 'ux', text: `√(${r}² − ${d}²)`, trap: 'half' },

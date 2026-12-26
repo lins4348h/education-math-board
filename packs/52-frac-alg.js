@@ -22,7 +22,8 @@
         const N = lin([[1, 'x²'], [p + q, 'x'], [p * q, '']]), D = lin([[1, 'x²'], [p + r, 'x'], [p * r, '']]);
         const orig = `[frac:${N}|${D}]`;
         const s1 = buildStep({
-          key: 'factor', goal: '分子、分母分別因式分解',
+          key: 'factor', fallback: '上面放分子分解的結果，下面放分母分解的結果。', orderFb: '卡片都選對了，只是位置要換：上面放分子分解的結果，下面放分母分解的結果。',
+        goal: '分子、分母分別因式分解',
           line: [`${orig} =`, { frac: [[{ slot: 'u' }], [{ slot: 'v' }]] }],
           cards: [
             { key: 'uu', text: P(p) + P(q) }, { key: 'vv', text: P(p) + P(r) },
@@ -36,7 +37,8 @@
           hints: [`分子：相乘 ${num(p * q)}、相加 ${num(p + q)} 的兩個數。`, `分子 = ${P(p)}${P(q)}。`, `分母 = ${P(p)}${P(r)}。`],
         }, rng);
         const s2 = buildStep({
-          key: 'cancel', goal: `分子分母都有因式 ${P(p)}，約掉`,
+          key: 'cancel', fallback: '上面放分子約分後剩下的，下面放分母約分後剩下的。', orderFb: '卡片都選對了，只是位置要換：上面放分子約分後剩下的，下面放分母約分後剩下的。',
+        goal: `分子分母都有因式 ${P(p)}，約掉`,
           line: [`${orig} =`, { frac: [[{ slot: 'u' }], [{ slot: 'v' }]] }],
           cards: [
             { key: 'uu', text: X(q) }, { key: 'vv', text: X(r) },
@@ -57,7 +59,8 @@
       const minus = type === 'sub', sg = minus ? '−' : '+', s = minus ? -1 : 1;
       const orig = `[frac:${A}|${X(p)}] ${sg} [frac:${B}|${X(q)}]`, den = `${P(p)}${P(q)}`;
       const s1 = buildStep({
-        key: 'lcd', goal: `通分：公分母是 ${den}，分子乘上「對方的分母」`,
+        key: 'lcd', fallback: '每個分子都要乘「對方的分母」，照原來的順序放。', orderFb: '卡片都選對了，只是位置要換：每個分子都要乘「對方的分母」，照原來的順序放。',
+        goal: `通分：公分母是 ${den}，分子乘上「對方的分母」`,
         line: [`${orig} =`, { frac: [[{ slot: 'u' }, sg, { slot: 'v' }], [den]] }],
         cards: [
           { key: 'uu', text: mul(A, q) }, { key: 'vv', text: mul(B, p) },

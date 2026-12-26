@@ -15,7 +15,8 @@
       if (a * a === N || a < 2) return null;
       const steps = [];
       steps.push(buildStep({
-        key: 'int', goal: `平方數是 1、4、9、16……：找出最靠近 ${N} 的兩個，一個比它小、一個比它大`,
+        key: 'int', fallback: '前一格放比較小的平方數，後一格放比較大的平方數。', orderFb: '卡片都選對了，只是位置要換：前一格放比較小的平方數，後一格放比較大的平方數。',
+        goal: `平方數是 1、4、9、16……：找出最靠近 ${N} 的兩個，一個比它小、一個比它大`,
         line: [{ slot: 'p' }, `< ${N} <`, { slot: 'q' }],
         cards: [
           { key: 'pp', text: String(a * a) }, { key: 'qq', text: String((a + 1) ** 2) },
@@ -29,7 +30,8 @@
         hints: ['把 1、2、3……一個一個平方，寫成一列。', `${a}² = ${a * a}，${a + 1}² = ${(a + 1) ** 2}。`, `${a * a} < ${N} < ${(a + 1) ** 2}。`],
       }, rng));
       steps.push(buildStep({
-        key: 'root', goal: '三個數都開根號，看夾在哪兩個整數之間',
+        key: 'root', fallback: '兩格都放開根號以後的整數，小的在前、大的在後。', orderFb: '卡片都選對了，只是位置要換：兩格都放開根號以後的整數，小的在前、大的在後。',
+        goal: '三個數都開根號，看夾在哪兩個整數之間',
         line: [{ slot: 'p' }, `< √${N} <`, { slot: 'q' }],
         cards: [
           { key: 'pp', text: String(a) }, { key: 'qq', text: String(a + 1) },
@@ -49,7 +51,8 @@
         while (T * T > 100 * N) T--;
         if (T % 10 === 0) return null;
         steps.push(buildStep({
-          key: 'tenth', goal: `十分逼近：試 ${a}.1、${a}.2……的平方，看 ${N} 夾在哪兩個之間`,
+          key: 'tenth', fallback: '前一格放平方後比較小的，後一格放平方後比較大的。', orderFb: '卡片都選對了，只是位置要換：前一格放平方後比較小的，後一格放平方後比較大的。',
+        goal: `十分逼近：試 ${a}.1、${a}.2……的平方，看 ${N} 夾在哪兩個之間`,
           line: [{ slot: 'p' }, `² < ${N} <`, { slot: 'q' }, '²'],
           cards: [
             { key: 'pp', text: t1(T) }, { key: 'qq', text: t1(T + 1) },

@@ -18,10 +18,11 @@
       const std = `${SQ('x', h)} + ${SQ('y', k)}`, bad = `${SQ('x', -h)} + ${SQ('y', -k)}`;
       if (type === 'std') {
         const s1 = buildStep({
-          key: 'sq', goal: '標準式：(x − 圓心的 x)² + (y − 圓心的 y)² = 半徑²',
+          key: 'sq', fallback: '左邊放含 x、y 的平方式，右邊放半徑的平方。', orderFb: '卡片都選對了，只是位置要換：左邊放含 x、y 的平方式，右邊放半徑的平方。',
+        goal: '標準式：(x − 圓心的 x)² + (y − 圓心的 y)² = 半徑²',
           line: [{ slot: 'u' }, '=', { slot: 'v' }],
           cards: [{ key: 'uu', text: std }, { key: 'ux', text: bad, trap: 'sign' }, { key: 'vv', text: String(r * r) }, { key: 'vr', text: String(r), trap: 'no_sq' }],
-          accept: [{ u: 'uu', v: 'vv' }],
+          accept: [{ u: 'uu', v: 'vv' }, { u: 'vv', v: 'uu' }],
           diagnose: [
             { when: { u: 'ux' }, kind: 'sign', fb: `圓心 ${P(h, k)}，括號裡是減掉它：${SQ('x', h)}。` },
             { when: { v: 'vr' }, kind: 'no_sq', fb: `右邊是半徑的平方：${r}² = ${r * r}。` },
@@ -33,7 +34,8 @@
       if (!F) return null; // 沒有常數項就沒有「移項」可練
       // 一般式：x 配方 → y 配方 → 整理右邊 → 圓心與半徑
       const half = (key, v, t) => buildStep({
-        key, goal: `${v} 的部分配方：補上「${v} 的係數一半」的平方`,
+        key, fallback: '前一格放要補的數，後一格放括號裡的數（帶正負號）。', orderFb: '卡片都選對了，只是位置要換：前一格放要補的數，後一格放括號裡的數（帶正負號）。',
+        goal: `${v} 的部分配方：補上「${v} 的係數一半」的平方`,
         line: [`${lin([[1, v + '²'], [-2 * t, v]])} +`, { slot: 'n' }, `= (${v}`, { slot: 's' }, ')²'],
         cards: [
           { key: 'nn', text: String(t * t) }, { key: 'nx', text: String(4 * t * t), trap: 'not_half' },
@@ -48,7 +50,8 @@
       }, rng);
       const s1 = half('cx', 'x', h), sY = half('cy', 'y', k);
       const sR = buildStep({
-        key: 'rhs', goal: `常數 ${num(F)} 移到右邊；左邊補了 ${h * h} 和 ${k * k}，右邊也要加`,
+        key: 'rhs', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `常數 ${num(F)} 移到右邊；左邊補了 ${h * h} 和 ${k * k}，右邊也要加`,
         line: [`${std} =`, { slot: 'u' }, '=', { slot: 'v' }],
         cards: [
           { key: 'uu', text: `${num(-F)} + ${h * h} + ${k * k}` }, { key: 'un', text: `${num(-F)} + ${h * h}`, trap: 'no_add' },
@@ -64,7 +67,8 @@
         hints: ['左邊加多少，右邊就要加多少。', `${num(-F)} + ${h * h} + ${k * k}。`, `= ${r * r}。`],
       }, rng);
       const s2 = buildStep({
-        key: 'cr', goal: '從標準式讀出圓心和半徑',
+        key: 'cr', fallback: '前一格放圓心坐標，後一格放半徑。', orderFb: '卡片都選對了，只是位置要換：前一格放圓心坐標，後一格放半徑。',
+        goal: '從標準式讀出圓心和半徑',
         line: ['圓心', { slot: 'c' }, '，半徑', { slot: 'r' }],
         cards: [{ key: 'cc', text: P(h, k) }, { key: 'cx', text: P(-h, -k), trap: 'sign' }, { key: 'rr', text: String(r) }, { key: 'rx', text: String(r * r), trap: 'no_root' }],
         accept: [{ c: 'cc', r: 'rr' }],

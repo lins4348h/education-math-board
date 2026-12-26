@@ -16,7 +16,8 @@
       if (type === 'dice') {
         const s = rnd(rng, 3, 11), c = 6 - Math.abs(s - 7), un = Math.ceil(c / 2);
         const s1 = buildStep({
-          key: 'ss', goal: '第一顆有 6 種、第二顆有 6 種，一共有幾種結果？',
+          key: 'ss', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: '第一顆有 6 種、第二顆有 6 種，一共有幾種結果？',
           line: ['n(S) =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [{ key: 'uu', text: '6 × 6' }, { key: 'ua', text: '6 + 6', trap: 'add_ss' }, { key: 'vv', text: '36' }, { key: 'va', text: '12', trap: 'add_ss' }],
           accept: [{ u: 'uu', v: 'vv' }],
@@ -29,7 +30,8 @@
         const pairs = []; for (let i = 1; i <= 6; i++) if (s - i >= 1 && s - i <= 6) pairs.push(`(${i}, ${s - i})`);
         if (un === c) return null;
         const sC = buildStep({
-          key: 'cnt', goal: `把點數和是 ${s} 的情形全部列出來，再數有幾種`,
+          key: 'cnt', fallback: '上面列出所有情形，下面放一共有幾種。', orderFb: '卡片都選對了，只是位置要換：上面列出所有情形，下面放一共有幾種。',
+        goal: `把點數和是 ${s} 的情形全部列出來，再數有幾種`,
           line: ['有', { slot: 'l' }, { br: true }, 'n(A) =', { slot: 'n' }],
           cards: [
             { key: 'll', text: pairs.join('、') }, { key: 'lx', text: pairs.slice(0, un).join('、'), trap: 'order' },
@@ -44,7 +46,8 @@
         }, rng);
         const reduced = gcd(c, 36) > 1, vo = Q(un, 36), vs = `[frac:${c}|12]`;
         const s2 = buildStep({
-          key: 'prob', goal: `P(A) = n(A) ÷ n(S)${reduced ? '，再約分' : ''}`,
+          key: 'prob', fallback: '前一格放「符合的 ÷ 全部的」，後一格放約分後的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放「符合的 ÷ 全部的」，後一格放約分後的結果。',
+        goal: `P(A) = n(A) ÷ n(S)${reduced ? '，再約分' : ''}`,
           line: reduced ? ['P(A) =', { slot: 'u' }, '=', { slot: 'v' }] : ['P(A) =', { slot: 'v' }],
           cards: [
             reduced && { key: 'uu', text: `[frac:${c}|36]` }, reduced && { key: 'uo', text: `[frac:${un}|36]`, trap: 'order' },
@@ -67,7 +70,8 @@
       if (type === 'balls') {
         const r = rnd(rng, 3, 6), w = rnd(rng, 2, 5), n = r + w;
         const s1 = buildStep({
-          key: 'ss', goal: `${n} 顆球任取 2 顆，不排順序`,
+          key: 'ss', fallback: '前一格放列好的算式，後一格放算出來的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放列好的算式，後一格放算出來的結果。',
+        goal: `${n} 顆球任取 2 顆，不排順序`,
           line: [`n(S) = C(${n}, 2) =`, { slot: 'v' }],
           cards: [{ key: 'vr', text: String(n * n), trap: 'put_back' }, { key: 'vv', text: String(C2(n)) }, { key: 'vp', text: String(n * (n - 1)), trap: 'order' }],
           accept: [{ v: 'vv' }],
@@ -75,7 +79,8 @@
           hints: ['C(n, 2) = [frac:n(n − 1)|2]。', `[frac:${n} × ${n - 1}|2]。`, `= ${C2(n)}。`],
         }, rng);
         const s2 = buildStep({
-          key: 'prob', goal: `兩顆都是紅球：從 ${r} 顆紅球取 2 顆`,
+          key: 'prob', fallback: '前一格放「符合的 ÷ 全部的」，後一格放約分後的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放「符合的 ÷ 全部的」，後一格放約分後的結果。',
+        goal: `兩顆都是紅球：從 ${r} 顆紅球取 2 顆`,
           line: ['P(A) =', { slot: 'u' }, '=', { slot: 'v' }],
           cards: [
             { key: 'uu', text: `[frac:C(${r}, 2)|C(${n}, 2)]` }, { key: 'ux', text: `[frac:${r}|${n}]`, trap: 'one_ball' },

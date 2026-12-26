@@ -46,7 +46,8 @@
           hints: ['D 把 AB 分成兩段，E 把 AC 分成兩段。', '上段對上段、下段對下段。', 'AD : DB = AE : EC。'],
         }, rng);
         const s2 = buildStep({
-          key: 'cross', goal: '設 EC = x，外項乘積 = 內項乘積',
+          key: 'cross', fallback: '前一格放內項相乘的結果，後一格放 x 的值。', orderFb: '卡片都選對了，只是位置要換：前一格放內項相乘的結果，後一格放 x 的值。',
+        goal: '設 EC = x，外項乘積 = 內項乘積',
           line: [`${AD} : ${DB} = ${AE} : x，${AD}x =`, { slot: 'm' }, '，x =', { slot: 'x' }],
           cards: [
             { key: 'mm', text: String(m) }, { key: 'mw', text: String(mw), trap: 'cross_wrong' }, { key: 'xx', text: String(EC) },
@@ -75,7 +76,8 @@
         hints: ['△ADE 是小三角形，△ABC 是大三角形。', '小三角形的邊 : 大三角形的對應邊。', 'AD 對應 AB。'],
       }, rng);
       const s2 = buildStep({
-        key: 'cross', goal: `設 BC = x，AB = ${AD} + ${DB}，外項乘積 = 內項乘積`,
+        key: 'cross', fallback: '前一格放內項相乘的結果，後一格放 x 的值。', orderFb: '卡片都選對了，只是位置要換：前一格放內項相乘的結果，後一格放 x 的值。',
+        goal: `設 BC = x，AB = ${AD} + ${DB}，外項乘積 = 內項乘積`,
         line: [`${DE} : x = ${AD} : (${AD} + ${DB})，${AD}x =`, { slot: 'm' }, '，x =', { slot: 'x' }],
         cards: [
           { key: 'mm', text: String(m) }, { key: 'mw', text: String(mw), trap: 'de_part' }, { key: 'xx', text: String(BC) },

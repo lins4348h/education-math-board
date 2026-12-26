@@ -123,7 +123,8 @@
       }, rng);
       const X = w.x;
       const s4 = buildStep({
-        key: 'solve', goal: '解出 x，並用完整的句子回答',
+        key: 'solve', fallback: '前一格放 x 的值，後一格放答案（看清楚題目問的是哪一個）。', orderFb: '卡片都選對了，只是位置要換：前一格放 x 的值，後一格放答案（看清楚題目問的是哪一個）。',
+        goal: '解出 x，並用完整的句子回答',
         line: ['x =', { slot: 'v' }, '　答：', { slot: 'a' }],
         cards: [
           { key: 'v', text: num(X) },

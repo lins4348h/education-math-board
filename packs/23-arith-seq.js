@@ -64,7 +64,8 @@
           hints: [`第 ${n} 項加了幾次公差？`, '第 2 項加 1 次、第 3 項加 2 次……', `是 ${n - 1}d。`],
         }, rng);
         const s2 = buildStep({
-          key: 'solve', goal: '首項移到右邊（要變號），再兩邊同除',
+          key: 'solve', fallback: '前一格放移項後的數，後一格放相除的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放移項後的數，後一格放相除的結果。',
+        goal: '首項移到右邊（要變號），再兩邊同除',
           line: [`${n - 1}d =`, { slot: 'm' }, '，d =', { slot: 'd' }],
           cards: [
             { key: 'mm', text: num(m) }, { key: 'mw', text: num(an + a1), trap: 'move_sign' }, { key: 'dd', text: num(d) },
@@ -91,7 +92,8 @@
         hints: ['先求公差。', `${num(a1 + d)} − ${pn(a1)}。`, `公差是 ${num(d)}。`],
       }, rng);
       const s2 = buildStep({
-        key: 'solve', goal: '首項移到右邊（要變號），再兩邊同除以公差',
+        key: 'solve', fallback: '前一格放移項後的數，後一格放相除的結果。', orderFb: '卡片都選對了，只是位置要換：前一格放移項後的數，後一格放相除的結果。',
+        goal: '首項移到右邊（要變號），再兩邊同除以公差',
         line: [`(n − 1) × ${pn(d)} =`, { slot: 'm' }, '，n − 1 =', { slot: 'k' }],
         cards: [
           { key: 'mm', text: num(m) }, { key: 'mw', text: num(v + a1), trap: 'move_sign' }, { key: 'kk', text: String(n - 1) },

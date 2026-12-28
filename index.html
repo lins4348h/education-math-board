@@ -232,6 +232,22 @@ button.link { border: none; background: none; padding: 4px 6px; color: var(--blu
 .bline.cur { border: 2px solid var(--blue); background: var(--blue-soft); }
 .bline .brk { flex-basis: 100%; height: 0; }
 .bline .filled-txt { font-weight: 700; }
+/* 直式版面：長除法、上下對齊、短除法、十字交乘、格子法。整題一個直式，做一步長一步（題路的 .vgrid 是同一套，要一起改） */
+.vgrid { display: inline-grid; align-items: stretch; justify-content: center; max-width: 100%; row-gap: 3px; line-height: 1.35; margin: 2px auto; }
+.vgc { display: flex; align-items: center; justify-content: center; min-height: 38px; min-width: 54px; padding: 2px; white-space: nowrap; }
+.vgc.vg-t { border-top: 2px solid var(--ink); } .vgc.vg-l { border-left: 2px solid var(--ink); } .vgc.vg-b { border-bottom: 2px solid var(--ink); }
+.vgc.vg-q, .vgc.vg-o { color: var(--blue); font-weight: 700; }
+.vgc.vg-d, .vgc.vg-e { font-weight: 700; }
+.vgc.vg-d { padding-right: 8px; }
+.vgc.vg-m { color: var(--muted); }
+.vgc.vg-s { background: var(--hl); }
+.vgc.vg-n { font-size: 15px; color: var(--muted); justify-content: flex-end; padding-right: 8px; min-width: 0; }
+.vgc.vg-h { font-size: 15px; color: var(--muted); min-height: 24px; }
+.vgc.vg-w { justify-content: center; white-space: normal; min-height: 30px; }
+.vgx { grid-row: span 2; position: relative; color: var(--boss); min-width: 46px; } .vgx svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.vgrule { height: 0; border-top: 2px solid var(--ink); margin: 2px 0; }
+.vgc .slot { min-width: 52px; width: 100%; padding: 2px 4px; }
+.vgc.vg-z .slot { font-size: 16px; line-height: 1.3; min-width: 82px; max-width: 104px; white-space: normal; }
 .slot { min-width: 72px; min-height: 50px; border-radius: 10px; border: 2px dashed var(--blue); background: var(--panel); display: inline-flex; align-items: center; justify-content: center; padding: 4px 10px; font-size: 20px; cursor: pointer; transition: background .15s; }
 .slot.filled { border-style: solid; border-color: var(--line); font-weight: 700; }
 .slot.over { background: var(--hl); }
@@ -399,19 +415,35 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
   // spec.cards 可含 false（條件不成立的誘答），會被濾掉；引用不存在卡片的診斷規則也一併濾掉。
   // 回傳 null 表示卡片文字重複（呼叫端重新出題）。
   function buildStep(spec, rng) {
-    const cards = spec.cards.filter(Boolean);
+    let cards = spec.cards.filter(Boolean);
+    // dup: true（直式只寫係數時用，2026-12-28）：兩個正解剛好是同一個數就給兩張一樣的卡，放哪一張都對；
+    // 誘答剛好等於別張卡時不另外出卡，診斷規則改認那一張
+    const alias = new Map();
+    if (spec.dup) {
+      const out = cards.filter((c) => !c.trap);
+      for (const c of cards.filter((x) => x.trap)) {
+        const same = out.find((x) => x.text === c.text);
+        if (same) alias.set(c.key, same.key); else out.push(c);
+      }
+      if (out.length <= slotIds(spec).length) { // 誘答全部跟正解同一個數：多給一張一樣的卡，才不會剛好每張都要用
+        const extra = cards.find((c) => alias.has(c.key));
+        if (!extra) return null;
+        alias.delete(extra.key); out.push({ ...extra, trap: undefined });
+      }
+      cards = out;
+    }
     const texts = cards.map((c) => c.text);
-    if (new Set(texts).size !== texts.length) return null;
-    const keys = new Set(cards.map((c) => c.key));
+    if (!spec.dup && new Set(texts).size !== texts.length) return null;
+    const keys = new Set([...cards.map((c) => c.key), ...alias.keys()]);
     const has = (k) => [].concat(k).every((x) => keys.has(x));
     const order = shuffle(rng, cards);
     const idOf = new Map(order.map((c, i) => [c.key, `c${i + 1}`]));
-    const map = (k) => (Array.isArray(k) ? k.map(map) : idOf.get(k));
+    const map = (k) => (Array.isArray(k) ? k.map(map) : idOf.get(alias.get(k) || k));
     const mapObj = (o) => Object.fromEntries(Object.entries(o).map(([s, k]) => [s, map(k)]));
     const diagnose = (spec.diagnose || []).filter(Boolean).filter((r) => Object.values(r.when).every(has));
     if (!spec.accept.every((a) => Object.values(a).every(has))) return null;
     return {
-      key: spec.key, goal: spec.goal, scaffold: spec.scaffold || '', line: spec.line, hints: spec.hints, fallback: spec.fallback, orderFb: spec.orderFb,
+      key: spec.key, goal: spec.goal, scaffold: spec.scaffold || '', line: spec.line, hints: spec.hints, fallback: spec.fallback, orderFb: spec.orderFb, ...(spec.dup ? { dup: true } : {}),
       cards: order.map(({ key, ...c }) => ({ id: idOf.get(key), ...c })),
       accept: spec.accept.map(mapObj),
       diagnose: diagnose.map((r) => ({ ...r, when: mapObj(r.when) })),
@@ -419,31 +451,63 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
   }
 
   const ORDER_FB = '卡片都選對了，只是擺的位置不對，再看一次每一格該放哪一張。';
+  // 比對卡片：一般看卡片 id；dup 的步驟看卡片上的字（兩張一樣的卡可以互換）
+  const faceOf = (step) => (step.dup ? (id) => (step.cards.find((c) => c.id === id) || {}).text : (id) => id);
   function checkStep(step, pl) {
     const ids = slotIds(step);
     const missing = ids.filter((s) => !pl[s]);
     if (missing.length) return { ok: false, kind: 'incomplete', fb: '還有空格沒有放卡片。', wrong: missing };
+    const tx = faceOf(step);
     let best = null;
     for (const a of step.accept) {
-      const w = ids.filter((s) => a[s] !== pl[s]);
+      const w = ids.filter((s) => tx(a[s]) !== tx(pl[s]));
       if (!best || w.length < best.length) best = w;
     }
     if (!best.length) return { ok: true, kind: 'ok', fb: '', wrong: [] };
     for (const r of step.diagnose) {
-      if (Object.entries(r.when).every(([s, w]) => [].concat(w).includes(pl[s]))) {
+      if (Object.entries(r.when).every(([s, w]) => [].concat(w).map(tx).includes(tx(pl[s])))) {
         return { ok: false, kind: r.kind, fb: r.fb, wrong: r.slots || Object.keys(r.when) };
       }
     }
     // 卡片都選對了、只是位置不同（例如兩項前後對調）：講清楚，不要只說「再檢查」
-    const same = (a) => ids.map((s) => a[s]).sort().join() === ids.map((s) => pl[s]).sort().join();
+    const same = (a) => ids.map((s) => tx(a[s])).sort().join() === ids.map((s) => tx(pl[s])).sort().join();
     if (step.accept.some(same)) return { ok: false, kind: 'other', fb: step.orderFb || ORDER_FB, wrong: best };
     return { ok: false, kind: 'other', fb: step.fallback || '對照上一行，再檢查紅框的格子。', wrong: best };
   }
 
   function revealHint(step, pl) {
-    const a = step.accept[0];
-    for (const s of slotIds(step)) if (pl[s] !== a[s]) return { slot: s, card: a[s] };
+    const a = step.accept[0], tx = faceOf(step), ids = slotIds(step), good = (s) => tx(pl[s]) === tx(a[s]);
+    for (const s of ids) {
+      if (good(s)) continue;
+      // 一樣的卡有兩張時，挑一張還沒放對位置的
+      const free = step.cards.find((c) => tx(c.id) === tx(a[s]) && !ids.some((t) => good(t) && pl[t] === c.id));
+      return { slot: s, card: free ? free.id : a[s] };
+    }
     return null;
+  }
+
+  // ---------- 直式版面（2026-12-28）----------
+  // 題目可帶 grid：長除法、上下對齊、短除法、十字交乘、格子法這些「要對位置」的算式，整題只有一個直式，做一步長一步。
+  //   grid = { type, cols, rows: [{ at, r, c: [格子…] }, { at, rule: [起, 迄] }] }
+  //   格子：''｜'文字'｜{ t, c, at, w }｜{ slot, k, c, as, done }。k 是第幾步（從 0 起），at 是做到第幾步才出現，
+  //         w 是學習單上改印的字（原本的字會洩漏答案時用），as 是填好之後改顯示的字，c 是樣式代號，done 是做完這一格才加的樣式
+  //   step.line 照樣要寫（驗算、完整做法用）；畫面上改畫直式。格式見 docs/pack-format.md
+  const cellsOf = (g) => g.rows.flatMap((r) => (r.c || []).filter((c) => c && typeof c === 'object'));
+  const gridSteps = (p) => (p.grid ? [...new Set(cellsOf(p.grid).filter((c) => c.slot).map((c) => c.k))].sort((a, b) => a - b) : []);
+  // 現在該畫哪些格子。cur：做到第幾步（全部做完給 Infinity）；sheet：印學習單（全部畫出來、空格留白、不洩漏答案）
+  function gridView(p, cur, sheet) {
+    const out = [];
+    for (const row of p.grid.rows) {
+      if (!sheet && (row.at || 0) > cur) continue;
+      if (row.rule) { out.push({ rule: row.rule }); continue; }
+      for (const cell of row.c) {
+        const c = typeof cell === 'string' ? { t: cell } : cell;
+        const o = { c: (c.c || '') + (c.done && (sheet || c.k < cur) ? ` ${c.done}` : ''), span: c.span };
+        if (c.slot) out.push({ ...o, slot: c.slot, k: c.k, as: c.as, live: !sheet && c.k === cur, show: sheet || c.k <= cur });
+        else out.push({ ...o, x: c.x, t: sheet ? (c.w !== undefined ? c.w : c.t || '') : (c.at || 0) > cur ? '' : c.t || '' });
+      }
+    }
+    return out;
   }
 
   const SCORING = { base: 10, hint: [0, 2, 4, 6], err: 1, errCap: 3, min: 3, clean: 5 };
@@ -500,7 +564,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
 
   // 內容包可用的工具
   const tools = { buildStep, makeWith, divideStep, rnd, pick, nz, shuffle, gcd, num, sg, pn, op, term, lin, eqXY, fracText };
-  const api = { mulberry32, slotIds, checkStep, revealHint, stepScore, SCORING, PACKS, register, tools, walk };
+  const api = { mulberry32, slotIds, checkStep, revealHint, stepScore, SCORING, PACKS, register, tools, gridSteps, gridView, walk };
   root.SB = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
@@ -2257,7 +2321,8 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
 
 // ---- packs/17-factor-cross.js ----
 // 內容包：十字交乘法 ax² + bx + c = (ax + m)(x + n)，a = 1、2、3、5
-// 拆常數項（找兩個數）→ 寫成兩個因式相乘。
+// 拆常數項、排成十字（找兩個數）→ 橫著讀，寫成兩個因式相乘。2026-12-28 改成十字的畫法，跟上課簡報一樣。
+// ⚠️ 數字的出法不要動：題路的紀錄用種子重建題目，動了舊題會換數字。
 // 誘答卡來自「兩個數的正負號錯」「相乘對了但加起來不對」「交叉的位置放反」。
 (function () {
   const { buildStep, makeWith, rnd, pick, num, sg, pn, lin, term } = SB.tools;
@@ -2288,30 +2353,32 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
 
       const goal = a === 1
         ? `找兩個數：相乘是 ${num(c)}，相加是 ${num(b)}`
-        : `把 ${num(c)} 拆成兩個數相乘：${a} 乘其中一個、再加上另一個，要等於 ${num(b)}`;
+        : `把 ${num(c)} 拆成兩個數，放在十字的右邊：交叉相乘再相加，要等於 ${term(b, 'x')}`;
       const s1 = buildStep({
         key: 'split', goal,
         line: [`${num(c)} =`, { slot: 'p' }, '×', { slot: 'q' }],
         cards: [
-          { key: 'mm', text: pn(m) },
-          { key: 'nn', text: pn(n) },
-          { key: 'mw', text: pn(-m), trap: 'pair_sign' },
-          { key: 'nw', text: pn(-n), trap: 'pair_sign' },
-          other && { key: 'u', text: pn(other[0]), trap: 'pair_sum' },
-          other && { key: 'v', text: pn(other[1]), trap: 'pair_sum' },
+          { key: 'mm', text: num(m) },
+          { key: 'nn', text: num(n) },
+          { key: 'mw', text: num(-m), trap: 'pair_sign' },
+          { key: 'nw', text: num(-n), trap: 'pair_sign' },
+          other && { key: 'u', text: num(other[0]), trap: 'pair_sum' },
+          other && { key: 'v', text: num(other[1]), trap: 'pair_sum' },
         ],
-        accept: [{ p: 'mm', q: 'nn' }, { p: 'nn', q: 'mm' }],
+        accept: a === 1 ? [{ p: 'mm', q: 'nn' }, { p: 'nn', q: 'mm' }] : [{ p: 'mm', q: 'nn' }],
+        fallback: '右邊兩個數相乘要等於常數項，交叉相乘再相加要等於中間項。',
         diagnose: [
+          a > 1 && { when: { p: 'nn', q: 'mm' }, kind: 'cross_swap', form: true, fb: `兩個數找對了，上下要對調：現在交叉相乘是 ${a} × ${pn(m)} + ${pn(n)} = ${num(a * m + n)}，不是 ${num(b)}。` },
           { when: { p: ['mw', 'nw'] }, kind: 'pair_sign', fb: `${num(c)} 是${c < 0 ? '負的，兩個數一正一負' : '正的，兩個數同號'}；中間項是 ${num(b)}，再決定哪個是正的。` },
           { when: { q: ['mw', 'nw'] }, kind: 'pair_sign', fb: `${num(c)} 是${c < 0 ? '負的，兩個數一正一負' : '正的，兩個數同號'}；中間項是 ${num(b)}，再決定哪個是正的。` },
           other && { when: { p: ['u', 'v'] }, kind: 'pair_sum', fb: a === 1 ? `${num(other[0])} × ${pn(other[1])} 也是 ${num(c)}，但加起來是 ${num(other[0] + other[1])}，不是 ${num(b)}。` : `這組相乘是 ${num(c)}，但交叉相乘加起來不是 ${num(b)}。` },
           other && { when: { q: ['u', 'v'] }, kind: 'pair_sum', fb: a === 1 ? `${num(other[0])} × ${pn(other[1])} 也是 ${num(c)}，但加起來是 ${num(other[0] + other[1])}，不是 ${num(b)}。` : `這組相乘是 ${num(c)}，但交叉相乘加起來不是 ${num(b)}。` },
         ],
-        hints: [`${num(c)} 是${c < 0 ? '負的：兩個數一正一負' : '正的：兩個數同號'}。`, a === 1 ? `兩個數相加要是 ${num(b)}。` : `${a} × (其中一個) + (另一個) = ${num(b)}。`, `其中一個是 ${num(m)}。`],
+        hints: [`${num(c)} 是${c < 0 ? '負的：兩個數一正一負' : '正的：兩個數同號'}。`, a === 1 ? `兩個數相加要是 ${num(b)}。` : `交叉相乘：${a} × (下面的數) + (上面的數) = ${num(b)}。`, a === 1 ? `其中一個是 ${num(m)}。` : `上面的數是 ${num(m)}。`],
       }, rng);
 
       const s2 = buildStep({
-        key: 'write', goal: a === 1 ? '寫成 (x + 第一個數)(x + 第二個數)' : `寫成 (${a}x + ＿)(x + ＿)：x 後面那個數要乘 ${a}`,
+        key: 'write', goal: '十字的每一列橫著讀，就是一個括號',
         line: [`${stem} =`, `(${a === 1 ? 'x' : `${a}x`}`, { slot: 'r' }, ')(x', { slot: 's' }, ')'],
         cards: [
           { key: 'mm', text: sg(m) },
@@ -2325,10 +2392,20 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
           { when: { s: ['mw', 'nw'] }, kind: 'pair_sign', fb: '正負號要和上一步拆出來的數一樣。' },
           a > 1 && { when: { r: 'nn', s: 'mm' }, kind: 'cross_swap', fb: `放反了：(${a}x ${op2(n)})(x ${op2(m)}) 展開的中間項是 ${a * m + n ? term(a * m + n, 'x') : '0（沒有 x 項）'}，不是 ${term(b, 'x')}。` },
         ],
-        hints: [a === 1 ? '把上一步的兩個數放進括號。' : `${a}x 那個括號裡的數，交叉後會乘 x；x 那個括號裡的數，交叉後會乘 ${a}。`, a === 1 ? `(x ${op2(m)})(x ${op2(n)})。` : `${a} × ${pn(n)} + ${pn(m)} = ${num(b)}。`, `第一格是 ${sg(m)}。`],
+        hints: ['上面那一列是一個括號，下面那一列是另一個括號。', a === 1 ? `(x ${op2(m)})(x ${op2(n)})。` : `${a} × ${pn(n)} + ${pn(m)} = ${num(b)}。`, `第一格是 ${sg(m)}。`],
       }, rng);
       const ans = `(${a === 1 ? 'x' : `${a}x`} ${op2(m)})(x ${op2(n)})`;
-      return { stem: [stem], task: '因式分解', params: { a, m, n }, answer: { identity: true }, answerText: ans, steps: [s1, s2] };
+      const ax = a === 1 ? 'x' : `${a}x`, bx = term(b, 'x');
+      const grid = {
+        type: 'cross', cols: 3,
+        rows: [
+          { r: 'cross', c: [{ t: ax, c: 'e' }, { x: 1 }, { slot: 'p', k: 0 }] },
+          { r: 'cross', c: [{ t: 'x', c: 'e' }, { slot: 'q', k: 0 }] },
+          { c: [{ t: `交叉相乘再相加，要等於 ${bx}`, c: 'n w', span: 3 }] },
+          { r: 'mid', at: 1, c: [{ t: `${ax} × ${pn(n)} + x × ${pn(m)} = ${bx}`, c: 'q w', span: 3, w: '' }] },
+        ],
+      };
+      return { grid, stem: [stem], task: '因式分解', params: { a, m, n }, answer: { identity: true }, answerText: ans, steps: [s1, s2] };
     }),
   };
   function op2(k) { return k < 0 ? `− ${-k}` : `+ ${k}`; }
@@ -4056,75 +4133,80 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
 })();
 
 // ---- packs/34-prime-factor.js ----
-// 內容包：質因數分解（用指數記法表示）
-// 先用最小的質數一直除 → 剩下的數再分解 → 寫成標準分解式。
-// 誘答卡來自「還能再除卻停了」「把合數當成質因數」「次方漏掉」。
+// 內容包：質因數分解（短除法，再用指數記法表示）
+// 從最小的質數開始，一輪一輪往下除 → 除到剩質數就停 → 左邊的除數和最下面的數全部乘起來，寫成標準分解式。
+// 2026-12-28 改成短除法的直式，跟上課簡報（國中七上 2-1）一樣。
+// 誘答卡來自「還能再除卻停了」「拿合數來除」「除不盡還在除」「次方漏掉」。
 (function () {
-  const { buildStep, makeWith, rnd, pick } = SB.tools;
+  const { buildStep, makeWith, rnd } = SB.tools;
   const pw = (p, e) => (e === 1 ? `${p}` : `${p}^${e}`);
   const PR = [2, 3, 5, 7];
+  const STOP = '是質數了，停', by = (d) => `再用 ${d} 除`;
+  const isPrime = (n) => { for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return n > 1; };
+
+  function divideStep(rng, x, d, q, nx) {
+    // 拿來當誘答的合數：q 的因數裡最小的合數
+    let comp = 0;
+    if (nx) for (let k = 4; k <= q && !comp; k++) if (q % k === 0 && !isPrime(k)) comp = k;
+    const no = PR.find((k) => q % k !== 0); // 已經是質數時：除不盡的除數
+    return buildStep({
+      key: 'divide', goal: `${x} 除以 ${d}：商寫在下面，左邊選下一步`,
+      fallback: '商寫在下面，左邊放「下一步」的卡片。', orderFb: '卡片都選對了，只是位置要換：商寫在下面，左邊放「下一步」的卡片。',
+      line: [`${x} ÷ ${d} =`, { slot: 'q' }, '　下一步：', { slot: 'n' }],
+      cards: [
+        { key: 'qq', text: String(q) }, { key: 'nn', text: nx ? by(nx) : STOP },
+        nx && { key: 'st', text: STOP, trap: 'not_fully' },
+        nx && { key: 'cp', text: by(comp), trap: 'not_prime' },
+        !nx && { key: 'nf', text: by(no), trap: 'not_factor' },
+      ],
+      accept: [{ q: 'qq', n: 'nn' }],
+      diagnose: [
+        nx && { when: { n: 'st' }, kind: 'not_fully', fb: `${q} 不是質數，還能被 ${nx} 整除，還沒除完。` },
+        nx && { when: { n: 'cp' }, kind: 'not_prime', fb: `${comp} 不是質數。短除法的左邊只能放質數，從最小的開始試。` },
+        !nx && { when: { n: 'nf' }, kind: 'not_factor', fb: `${q} 不能被 ${no} 整除。${q} 只有 1 和自己兩個因數，是質數，可以停了。` },
+      ],
+      hints: [`先算 ${x} ÷ ${d}，再看商是不是質數。`, nx ? `商還不是質數：從 2、3、5、7 依序試，哪一個能整除？` : '商只有 1 和自己兩個因數時，就可以停。', `${x} ÷ ${d} = ${q}，左邊放「${nx ? by(nx) : STOP}」。`],
+    }, rng);
+  }
 
   const pack = {
     id: 'prime-factor', grade: '七上', title: '質因數分解', unit: '分數的運算（質因數分解）',
-    pitch: '從最小的質數開始，能除就一直除；分解到每一個因數都是質數，再用指數寫在一起。',
-    kinds: { not_fully: '還能再除，卻停了', not_prime: '把合數當成質因數', lost_exp: '次方漏掉了' },
-    stepLabels: { first: '先除最小的質數', rest: '剩下的數再分解', write: '寫成標準分解式' },
+    pitch: '短除法：從最小的質數開始，能除就一直除，除到剩質數為止；左邊和最下面的數全部乘起來，再用指數寫。',
+    kinds: { not_fully: '還能再除，卻停了', not_prime: '把合數當成質因數', not_factor: '除不盡還在除', lost_exp: '次方漏掉了' },
+    stepLabels: { divide: '短除', write: '寫成標準分解式' },
     make: makeWith('prime-factor', (rng) => {
-      const skip = rnd(rng, 0, 3);
-      const bases = PR.filter((_, i) => i !== skip).slice(0, 3);
-      if (bases.length < 3) return null;
-      const [p1, p2, p3] = bases, e1 = rnd(rng, 2, 4), e2 = rnd(rng, 1, 3), e3 = rnd(rng, 1, 2);
-      const A = p1 ** e1, b = p2 ** e2 * p3 ** e3, N = A * b;
-      if (N > 1500) return null;
-      const full = `${pw(p1, e1)} × ${pw(p2, e2)} × ${pw(p3, e3)}`;
-      const s1 = buildStep({
-        key: 'first', fallback: '前一格放最小的質數（除了幾次就是幾次方），後一格放剩下的數。', orderFb: '卡片都選對了，只是位置要換：前一格放最小的質數（除了幾次就是幾次方），後一格放剩下的數。',
-        goal: `${N} 一直除以 ${p1}，除到不能再除為止`,
-        line: [`${N} =`, { slot: 'a' }, '×', { slot: 'b' }],
-        cards: [
-          { key: 'aa', text: pw(p1, e1) }, { key: 'bb', text: String(b) },
-          { key: 'aw', text: pw(p1, e1 - 1), trap: 'not_fully' }, { key: 'bw', text: String(b * p1), trap: 'not_fully' },
-        ],
-        accept: [{ a: 'aa', b: 'bb' }, { a: 'bb', b: 'aa' }],
-        diagnose: [
-          { when: { a: 'aw' }, kind: 'not_fully', fb: `${b * p1} 還能再除以 ${p1}，要除到不能除為止。` },
-          { when: { b: 'bw' }, kind: 'not_fully', fb: `${b * p1} 還能再除以 ${p1}，要除到不能除為止。` },
-        ],
-        hints: [`${N} ÷ ${p1} = ${N / p1}，還能再除以 ${p1} 嗎？`, `一共可以除 ${e1} 次 ${p1}。`, `${N} = ${pw(p1, e1)} × ${b}。`],
-      }, rng);
-      const comp = p2 * p3;
-      const s2 = buildStep({
-        key: 'rest', goal: `把 ${b} 分解成質因數（${p2}、${p3}……）`,
-        line: [`${b} =`, { slot: 'c' }, '×', { slot: 'd' }],
-        cards: [
-          { key: 'cc', text: pw(p2, e2) }, { key: 'dd', text: pw(p3, e3) },
-          { key: 'cm', text: String(comp), trap: 'not_prime' },
-          e2 >= 2 && { key: 'cs', text: String(p2 ** e2), trap: 'not_prime' },
-        ],
-        accept: [{ c: 'cc', d: 'dd' }, { c: 'dd', d: 'cc' }],
-        diagnose: [
-          { when: { c: 'cm' }, kind: 'not_prime', fb: `${comp} = ${p2} × ${p3}，不是質數，還要再分解。` },
-          { when: { d: 'cm' }, kind: 'not_prime', fb: `${comp} = ${p2} × ${p3}，不是質數，還要再分解。` },
-          { when: { c: 'cs' }, kind: 'not_prime', fb: `${p2 ** e2} 不是質數：${p2 ** e2} = ${pw(p2, e2)}。` },
-          { when: { d: 'cs' }, kind: 'not_prime', fb: `${p2 ** e2} 不是質數：${p2 ** e2} = ${pw(p2, e2)}。` },
-        ],
-        hints: [`${b} 能被 ${p2} 整除幾次？`, `${b} = ${p2 ** e2} × ${p3 ** e3}。`, `${p2 ** e2} = ${pw(p2, e2)}。`],
-      }, rng);
-      const s3 = buildStep({
-        key: 'write', goal: '由小到大，用指數寫在一起',
+      const es = PR.map((p, i) => rnd(rng, 0, [3, 2, 1, 1][i]));
+      const N = PR.reduce((v, p, i) => v * p ** es[i], 1), fs = PR.flatMap((p, i) => Array(es[i]).fill(p));
+      const used = PR.map((p, i) => [p, es[i]]).filter(([, e]) => e);
+      if (fs.length < 3 || fs.length > 5 || used.length < 2 || !es.some((e) => e > 1) || N > 400) return null;
+      const full = used.map(([p, e]) => pw(p, e)).join(' × ');
+      const rows = [];
+      let x = N;
+      for (const d of fs.slice(0, -1)) { rows.push([x, d, x / d]); x /= d; }
+      const steps = rows.map(([u, d, q], i) => divideStep(rng, u, d, q, rows[i + 1] && rows[i + 1][1]));
+      const [cp, ce] = used.find(([, e]) => e > 1);
+      steps.push(buildStep({
+        key: 'write', goal: '左邊的除數和最下面的數全部乘起來，相同的用指數寫',
         line: [`${N} =`, { slot: 'f' }],
         cards: [
-          { key: 'ff', text: full }, { key: 'fl', text: `${p1} × ${p2} × ${p3}`, trap: 'lost_exp' },
-          { key: 'fc', text: `${pw(p1, e1)} × ${e2 >= 2 ? `${p2 ** e2} × ${pw(p3, e3)}` : comp === b ? comp : `${comp} × ${pw(p3, e3 - 1)}`}`, trap: 'not_prime' },
+          { key: 'ff', text: full }, { key: 'fl', text: used.map(([p]) => p).join(' × '), trap: 'lost_exp' },
+          { key: 'fc', text: used.map(([p, e]) => (p === cp ? String(p ** e) : pw(p, e))).join(' × '), trap: 'not_prime' },
         ],
         accept: [{ f: 'ff' }],
         diagnose: [
-          { when: { f: 'fl' }, kind: 'lost_exp', fb: `${p1} 有 ${e1} 個，要寫 ${pw(p1, e1)}，次方不能漏。` },
-          { when: { f: 'fc' }, kind: 'not_prime', fb: '裡面還有合數，每個因數都要是質數。' },
+          { when: { f: 'fl' }, kind: 'lost_exp', fb: `${cp} 有 ${ce} 個，要寫 ${pw(cp, ce)}，次方不能漏。` },
+          { when: { f: 'fc' }, kind: 'not_prime', fb: `${cp ** ce} 不是質數，要寫成 ${pw(cp, ce)}。` },
         ],
-        hints: ['把前兩步的結果接起來。', '每一個底數都要是質數。', `${N} = ${full}。`],
-      }, rng);
-      return { stem: [String(N)], task: '質因數分解（用指數記法）', params: { N }, answer: { identity: true }, answerText: `${N} = ${full}`, steps: [s1, s2, s3] };
+        hints: ['數一數，左邊和最下面每個質數各有幾個。', `${cp} 有 ${ce} 個，寫成 ${pw(cp, ce)}。`, `${N} = ${full}。`],
+      }, rng));
+      const grid = {
+        type: 'ladder', cols: 2,
+        rows: [
+          { r: 'lad', c: [{ t: String(fs[0]), c: 'q' }, { t: String(N), c: 'l b' }] },
+          ...rows.map((r, i) => ({ r: 'lad', at: i, c: [{ slot: 'n', k: i, c: 'q z', as: rows[i + 1] ? String(rows[i + 1][1]) : '' }, { slot: 'q', k: i, done: rows[i + 1] ? 'l b' : 'q' }] })),
+        ],
+      };
+      return { grid, stem: [String(N)], task: '用短除法做質因數分解', params: { N }, answer: { identity: true }, answerText: `${N} = ${full}`, steps };
     }),
   };
 
@@ -4360,75 +4442,163 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
 })();
 
 // ---- packs/38-poly-div.js ----
-// 內容包：多項式的除法（二次式 ÷ 一次式，長除法）
-// 長除法第一次相減 → 求商的第二項並乘回去 → 第二次相減得餘式 → 寫成「被除式 = 除式 × 商式 + 餘式」。
-// 誘答卡來自「相減時沒有變號」「餘式的正負號錯」。
+// 內容包：多項式的除法（二次式 ÷ 一次式，長除法，直式）
+// 2026-12-28 改成直式：整題只有一個長除法，照「相除 → 乘回去 → 相減」做兩輪，最後寫出商式與餘式。跟上課簡報同一種寫法。
+//   國中（poly-div）：每一項都寫 x，跟國中八上簡報一樣
+//   數B（poly-div-b）：只寫係數（分離係數），上面標 x²、x、常數，跟數B第一冊簡報一樣
+// ⚠️ p、q、r 的出法不要動：題路的紀錄用種子重建題目，動了舊題會換數字。
 (function () {
-  const { buildStep, makeWith, nz, rnd, num, pn, op, term, lin } = SB.tools;
+  const { buildStep, makeWith, nz, rnd, num, sg, pn, op, term, lin } = SB.tools;
 
-  const pack = {
-    id: 'poly-div', grade: '八上', title: '多項式的除法', unit: '乘法公式與多項式（多項式的除法）',
-    pitch: '長除法：商的每一項乘回除式，再用減的；減的時候每一項都要變號。最後用「被除式 = 除式 × 商式 + 餘式」檢查。',
-    kinds: { rev_sub: '相減的順序反了', sub_sign: '相減時沒有每一項都變號', rem_sign: '餘式的正負號錯', quot_sign: '商的正負號錯', back_sign: '乘回除式時正負號錯' },
-    stepLabels: { q1: '第一次相減', quot: '商的第二項', q2: '第二次相減', result: '寫出商式與餘式' },
-    make: makeWith('poly-div', (rng) => {
-      const p = nz(rng, -6, 6), q = nz(rng, -7, 7), r = rnd(rng, -6, 6);
-      const b = p + q, c = p * q + r;
-      if (!b || !c) return null;
-      const dividend = lin([[1, 'x²'], [b, 'x'], [c, '']]), divisor = `x ${op(p)}`;
-      const s1 = buildStep({
-        key: 'q1', goal: `商的第一項是 x，乘回去是 ${lin([[1, 'x²'], [p, 'x']])}，再用減的`,
-        line: [`(${lin([[1, 'x²'], [b, 'x']])}) − (${lin([[1, 'x²'], [p, 'x']])}) =`, { slot: 'v' }],
-        cards: [{ key: 'vr', text: term(-q, 'x'), trap: 'rev_sub' }, { key: 'vv', text: term(q, 'x') }, { key: 'vw', text: term(b + p, 'x'), trap: 'sub_sign' }],
-        accept: [{ v: 'vv' }],
-        diagnose: [{ when: { v: 'vr' }, kind: 'rev_sub', fb: `是前面減後面：${num(b)} − ${pn(p)} = ${num(q)}，順序不能反。` }, { when: { v: 'vw' }, kind: 'sub_sign', fb: `減掉 ${term(p, 'x')}，等於加上 ${term(-p, 'x')}：${num(b)} − ${pn(p)} = ${num(q)}。` }],
-        hints: ['x² 會減掉，只剩 x 項。', `${term(b, 'x')} − (${term(p, 'x')})。`, `${num(b)} − ${pn(p)} = ${num(q)}，是 ${term(q, 'x')}。`],
-      }, rng);
-      const back = lin([[q, 'x'], [q * p, '']]);
-      const s2 = buildStep({
-        key: 'quot', fallback: '上面放商的第二項，下面放它乘回除式的結果。', orderFb: '卡片都選對了，只是位置要換：上面放商的第二項，下面放它乘回除式的結果。',
-        goal: `商的第二項：用剩下的 ${term(q, 'x')} 除以 x，再乘回除式 ${divisor}`,
-        line: [`${term(q, 'x')} ÷ x =`, { slot: 'k' }, { br: 1 }, `乘回 (${divisor})，得`, { slot: 'b' }],
-        cards: [
-          { key: 'kk', text: num(q) }, { key: 'kw', text: num(-q), trap: 'quot_sign' },
-          { key: 'bb', text: back }, { key: 'bw', text: lin([[q, 'x'], [-q * p, '']]), trap: 'back_sign' },
-        ],
-        accept: [{ k: 'kk', b: 'bb' }],
-        diagnose: [
-          { when: { k: 'kw' }, kind: 'quot_sign', fb: `${term(q, 'x')} ÷ x 要連同正負號算，等於 ${num(q)}。` },
-          { when: { b: 'bw' }, kind: 'back_sign', fb: `${num(q)} 要乘進每一項：${pn(q)} × ${pn(p)} = ${num(q * p)}。` },
-        ],
-        hints: [`${term(q, 'x')} 是幾個 x？`, `商的第二項是 ${num(q)}。`, `${pn(q)} × (${divisor}) = ${back}。`],
-      }, rng);
-      const s4 = buildStep({
-        key: 'q2', goal: '用減的：每一項都要減，剩下的就是餘式',
-        line: [`(${lin([[q, 'x'], [c, '']])}) − (${back}) =`, { slot: 'v' }],
-        cards: [r !== 0 && { key: 'vr', text: num(-r), trap: 'rev_sub' }, { key: 'vv', text: num(r) }, { key: 'vw', text: num(c + q * p), trap: 'sub_sign' }],
-        accept: [{ v: 'vv' }],
-        diagnose: [{ when: { v: 'vr' }, kind: 'rev_sub', fb: `是前面減後面：${num(c)} − ${pn(q * p)} = ${num(r)}，順序不能反。` }, { when: { v: 'vw' }, kind: 'sub_sign', fb: `常數項也要變號：${num(c)} − ${pn(q * p)} = ${num(r)}。` }],
-        hints: ['x 項會減掉，只剩常數。', `${num(c)} − ${pn(q * p)}。`, `餘式是 ${num(r)}。`],
-      }, rng);
-      const s3 = buildStep({
-        key: 'result', fallback: '括號裡放商式，最後一格放餘式。', orderFb: '卡片都選對了，只是位置要換：括號裡放商式，最後一格放餘式。',
-        goal: '被除式 = 除式 × 商式 + 餘式',
-        line: [`${dividend} = (${divisor})(`, { slot: 'Q' }, ') +', { slot: 'R' }],
-        cards: [
-          { key: 'QQ', text: `x ${op(q)}` }, { key: 'RR', text: pn(r) },
-          { key: 'Qw', text: `x ${op(b + p)}`, trap: 'sub_sign' },
-          r !== 0 && { key: 'Rw', text: pn(-r), trap: 'rem_sign' },
-        ],
-        accept: [{ Q: 'QQ', R: 'RR' }],
-        diagnose: [
-          { when: { Q: 'Qw' }, kind: 'sub_sign', fb: `商式是長除法上面的 x 和 ${num(q)}：x ${op(q)}。` },
-          { when: { R: 'Rw' }, kind: 'rem_sign', fb: `餘式是最後相減的結果 ${num(r)}，正負號照抄。` },
-        ],
-        hints: ['商式是長除法上面那一行。', `商式 x ${op(q)}，餘式 ${num(r)}。`, `乘回去檢查：(${divisor})(x ${op(q)}) ${op(r)} = ${dividend}。`],
-      }, rng);
-      return { stem: [`(${dividend}) ÷ (${divisor})`], task: '用長除法求商式和餘式', params: { p, q, r }, answer: { identity: true }, answerText: `商式 x ${op(q)}，餘式 ${num(r)}`, steps: [s1, s2, s4, s3] };
-    }),
-  };
+  function pack(id, coef) {
+    const kinds = {
+      ...(coef ? { lead_wrong: '沒有用最前面的數相除' } : { lead_pow: '相除時次方算錯' }),
+      back_sign: '乘回除式時正負號錯',
+      ...(coef ? { back_add: '乘回去算成用加的' } : { back_miss: '乘回去時漏乘' }),
+      rev_sub: '相減的順序反了', sub_sign: '相減時沒有每一項都變號', quot_sign: '商的正負號錯', rem_sign: '餘式的正負號錯',
+    };
+    return {
+      id, grade: coef ? '數B 第1冊' : '八上', title: coef ? '長除法' : '多項式的除法',
+      unit: coef ? '3-1 多項式的基本概念與四則運算' : '乘法公式與多項式（多項式的除法）',
+      pitch: `長除法：相除 → 乘回去 → 相減，一輪一輪做。${coef ? '只寫係數，位置對齊就代表 x 的次方；' : ''}減的時候每一項都要變號。`,
+      kinds,
+      stepLabels: { lead: '商的第一項', back1: '第一次乘回去', q1: '第一次相減', quot: '商的第二項', back2: '第二次乘回去', q2: '第二次相減', result: '寫出商式與餘式' },
+      make: makeWith(id, (rng) => {
+        const p = nz(rng, -6, 6), q = nz(rng, -7, 7), r = rnd(rng, -6, 6);
+        const b = p + q, c = p * q + r;
+        if (!b || !c) return null;
+        const dividend = lin([[1, 'x²'], [b, 'x'], [c, '']]), divisor = `x ${op(p)}`;
+        const X = (n, s) => (coef ? num(n) : term(n, 'x', s)), K = (n) => (coef ? num(n) : sg(n)); // x 項、常數項在直式裡的寫法
 
-  SB.register(pack);
+        const s1 = buildStep({
+          key: 'lead', dup: coef,
+          goal: coef ? '商的第一項：被除式最前面的數 ÷ 除式最前面的數' : '商的第一項：被除式的最高次項 ÷ 除式的最高次項',
+          line: coef ? ['1 ÷ 1 =', { slot: 'k' }] : ['x² ÷ x =', { slot: 'k' }],
+          cards: coef
+            ? [{ key: 'kk', text: '1' }, b !== 1 && { key: 'kb', text: num(b), trap: 'lead_wrong' }, p !== 1 && p !== b && { key: 'kp', text: num(p), trap: 'lead_wrong' }]
+            : [{ key: 'kk', text: 'x' }, { key: 'k2', text: 'x²', trap: 'lead_pow' }, { key: 'k1', text: '1', trap: 'lead_pow' }],
+          accept: [{ k: 'kk' }],
+          diagnose: coef
+            ? [{ when: { k: 'kb' }, kind: 'lead_wrong', fb: `${num(b)} 是第二個數。只看最前面的數：1 ÷ 1 = 1。` }, { when: { k: 'kp' }, kind: 'lead_wrong', fb: `${num(p)} 是除式的第二個數。只看最前面的數：1 ÷ 1 = 1。` }]
+            : [{ when: { k: 'k2' }, kind: 'lead_pow', fb: '相除時次方要相減：x² ÷ x = x。' }, { when: { k: 'k1' }, kind: 'lead_pow', fb: 'x² 是 x × x，除掉一個 x 還剩一個：x² ÷ x = x。' }],
+          hints: ['每一輪都只看最前面的那一項。', coef ? '被除式最前面是 1，除式最前面也是 1。' : 'x² 是 x × x，除以 x 剩下什麼？', coef ? '1 ÷ 1 = 1，寫在上面。' : 'x² ÷ x = x，寫在上面。'],
+        }, rng);
+
+        const back = (key, m, first) => buildStep({
+          key, dup: coef, fallback: coef ? '前一格放乘回除式第一個數的結果，後一格放乘回第二個數的結果。' : '前一格放乘回 x 的結果，後一格放乘回常數的結果。',
+          orderFb: '卡片都選對了，只是位置要換：同一次方的要上下對齊。',
+          goal: `把商的${first ? '第一' : '第二'}項乘回除式 ${divisor}，對齊寫在下面`,
+          line: coef
+            ? [`${num(m)} × 1 =`, { slot: 'u' }, `，${num(m)} × ${pn(p)} =`, { slot: 'v' }]
+            : [`${first ? 'x' : pn(m)} × (${divisor}) =`, { slot: 'u' }, { slot: 'v' }],
+          cards: coef
+            ? [{ key: 'uu', text: num(m) }, { key: 'vv', text: num(m * p) }, { key: 'vs', text: num(-m * p), trap: 'back_sign' }, ![m * p, -m * p].includes(m + p) && { key: 'va', text: num(m + p), trap: 'back_add' }]
+            : [
+              { key: 'uu', text: first ? 'x²' : term(m, 'x') }, { key: 'vv', text: first ? term(p, 'x', true) : sg(m * p) },
+              { key: 'vs', text: first ? term(-p, 'x', true) : sg(-m * p), trap: 'back_sign' },
+              (first || Math.abs(m) !== 1) && { key: 'vm', text: sg(p), trap: 'back_miss' },
+            ],
+          accept: [{ u: 'uu', v: 'vv' }],
+          diagnose: [
+            { when: { v: 'vs' }, kind: 'back_sign', fb: `連同正負號一起乘：${first && !coef ? `x × ${pn(p)} = ${term(p, 'x')}` : `${num(m)} × ${pn(p)} = ${num(m * p)}`}。` },
+            coef && { when: { v: 'va' }, kind: 'back_add', fb: `是「乘」回去，不是相加：${num(m)} × ${pn(p)} = ${num(m * p)}。` },
+            !coef && { when: { v: 'vm' }, kind: 'back_miss', fb: `除式的 ${num(p)} 也要乘：${first ? `x × ${pn(p)} = ${term(p, 'x')}` : `${num(m)} × ${pn(p)} = ${num(m * p)}`}。` },
+          ],
+          hints: [
+            '商的這一項，要乘除式裡的每一項。',
+            coef ? `第一格是 ${num(m)} × 1，第二格是 ${num(m)} × ${pn(p)}。` : `第一格是 ${first ? 'x' : num(m)} × x，第二格是 ${first ? 'x' : num(m)} × ${pn(p)}。`,
+            coef ? `第一格是 ${num(m)}，第二格是 ${num(m * p)}。` : `第一格是 ${first ? 'x²' : term(m, 'x')}，第二格是 ${first ? term(p, 'x') : num(m * p)}。`,
+          ],
+        }, rng);
+        const s2 = back('back1', 1, true);
+
+        const s3 = buildStep({
+          key: 'q1', dup: coef,
+          goal: coef ? '上面減下面：x² 那一欄會消掉，算 x 那一欄' : '上面減下面：x² 會消掉，算 x 項',
+          line: coef ? [`${num(b)} − ${pn(p)} =`, { slot: 'v' }] : [`(${lin([[1, 'x²'], [b, 'x']])}) − (${lin([[1, 'x²'], [p, 'x']])}) =`, { slot: 'v' }],
+          cards: [{ key: 'vr', text: X(-q), trap: 'rev_sub' }, { key: 'vv', text: X(q) }, { key: 'vw', text: X(b + p), trap: 'sub_sign' }],
+          accept: [{ v: 'vv' }],
+          diagnose: [
+            { when: { v: 'vr' }, kind: 'rev_sub', fb: `是上面減下面：${num(b)} − ${pn(p)} = ${num(q)}，順序不能反。` },
+            { when: { v: 'vw' }, kind: 'sub_sign', fb: `減掉 ${X(p)}，等於加上 ${X(-p)}：${num(b)} − ${pn(p)} = ${num(q)}。` },
+          ],
+          hints: ['最前面那一欄一定會消掉，只要算下一欄。', `${X(b)} 減掉 ${X(p)}。`, `${num(b)} − ${pn(p)} = ${num(q)}，寫 ${X(q)}。`],
+        }, rng);
+
+        const alt = [c, b].find((v) => Math.abs(v) !== Math.abs(q));
+        const s4 = buildStep({
+          key: 'quot', dup: coef,
+          goal: coef ? '把下一個數帶下來。商的第二項：剩下最前面的數 ÷ 除式最前面的數' : '把常數帶下來。商的第二項：剩下的最高次項 ÷ 除式的最高次項',
+          line: coef ? [`${num(q)} ÷ 1 =`, { slot: 'k' }] : [`${term(q, 'x')} ÷ x =`, { slot: 'k' }],
+          cards: [
+            { key: 'kk', text: K(q) }, { key: 'kw', text: K(-q), trap: 'quot_sign' },
+            coef ? alt !== undefined && { key: 'kl', text: num(alt), trap: 'lead_wrong' } : { key: 'kx', text: term(q, 'x', true), trap: 'lead_pow' },
+          ],
+          accept: [{ k: 'kk' }],
+          diagnose: [
+            { when: { k: 'kw' }, kind: 'quot_sign', fb: `要連同正負號一起除：${coef ? `${num(q)} ÷ 1` : `${term(q, 'x')} ÷ x`} = ${num(q)}。` },
+            coef ? { when: { k: 'kl' }, kind: 'lead_wrong', fb: `用剩下那一列最前面的數來除：${num(q)} ÷ 1 = ${num(q)}。` } : { when: { k: 'kx' }, kind: 'lead_pow', fb: `除以 x，x 就約掉了：${term(q, 'x')} ÷ x = ${num(q)}。` },
+          ],
+          hints: ['跟第一輪一樣，只看最前面的那一項。', coef ? `剩下那一列最前面是 ${num(q)}。` : `${term(q, 'x')} 是幾個 x？`, `商的第二項是 ${num(q)}。`],
+        }, rng);
+
+        const s5 = back('back2', q, false);
+
+        const s6 = buildStep({
+          key: 'q2', dup: coef,
+          goal: '再減一次：上面減下面，剩下的就是餘式',
+          line: coef ? [`${num(c)} − ${pn(q * p)} =`, { slot: 'v' }] : [`(${lin([[q, 'x'], [c, '']])}) − (${lin([[q, 'x'], [q * p, '']])}) =`, { slot: 'v' }],
+          cards: [r !== 0 && { key: 'vr', text: num(-r), trap: 'rev_sub' }, { key: 'vv', text: num(r) }, { key: 'vw', text: num(c + q * p), trap: 'sub_sign' }],
+          accept: [{ v: 'vv' }],
+          diagnose: [
+            { when: { v: 'vr' }, kind: 'rev_sub', fb: `是上面減下面：${num(c)} − ${pn(q * p)} = ${num(r)}，順序不能反。` },
+            { when: { v: 'vw' }, kind: 'sub_sign', fb: `減的時候要變號：${num(c)} − ${pn(q * p)} = ${num(r)}。` },
+          ],
+          hints: ['前面那一欄會消掉，只剩最後一欄。', `${num(c)} 減掉 ${num(q * p)}。`, `${num(c)} − ${pn(q * p)} = ${num(r)}，餘式是 ${num(r)}。`],
+        }, rng);
+
+        const s7 = buildStep({
+          key: 'result', fallback: '括號裡放商式，最後一格放餘式。', orderFb: '卡片都選對了，只是位置要換：括號裡放商式，最後一格放餘式。',
+          goal: '看直式寫出來：被除式 = 除式 × 商式 + 餘式',
+          line: [`${dividend} = (${divisor})(`, { slot: 'Q' }, ') +', { slot: 'R' }],
+          cards: [
+            { key: 'QQ', text: `x ${op(q)}` }, { key: 'RR', text: pn(r) },
+            { key: 'Qw', text: `x ${op(b + p)}`, trap: 'sub_sign' },
+            r !== 0 && { key: 'Rw', text: pn(-r), trap: 'rem_sign' },
+          ],
+          accept: [{ Q: 'QQ', R: 'RR' }],
+          diagnose: [
+            { when: { Q: 'Qw' }, kind: 'sub_sign', fb: `商式看直式最上面那一列：${coef ? `1 和 ${num(q)}，就是 ` : ''}x ${op(q)}。` },
+            { when: { R: 'Rw' }, kind: 'rem_sign', fb: `餘式是最後相減的結果 ${num(r)}，正負號照抄。` },
+          ],
+          hints: ['商式在直式的最上面，餘式在最下面。', `商式 x ${op(q)}，餘式 ${num(r)}。`, `乘回去檢查：(${divisor})(x ${op(q)}) ${op(r)} = ${dividend}。`],
+        }, rng);
+
+        const back0 = '乘回去', lab = (t, w) => (w ? { t, w, c: 'n' } : { t, c: 'n' });
+        const grid = {
+          type: 'div', cols: 4, coef,
+          rows: [
+            ...(coef ? [{ c: ['', { t: 'x²', c: 'h' }, { t: 'x', c: 'h' }, { t: '常數', c: 'h' }] }] : []),
+            { r: 'quo', c: ['', '', { slot: 'k', k: 0, c: 'q' }, { slot: 'k', k: 3, c: 'q' }] },
+            { r: 'num', c: [{ t: coef ? `1　${num(p)}` : divisor, c: 'd' }, { t: coef ? '1' : 'x²', c: 't l' }, { t: X(b, true), c: 't' }, { t: K(c), c: 't' }] },
+            { r: 'back', at: 1, c: [lab(back0), { slot: 'u', k: 1 }, { slot: 'v', k: 1 }, ''] },
+            { at: 2, rule: [2, 5] },
+            { r: 'rem', at: 2, c: [lab('相減'), '', { slot: 'v', k: 2 }, { t: K(c), at: 3, w: '' }] },
+            { r: 'back', at: 4, c: [lab(back0), '', { slot: 'u', k: 4 }, { slot: 'v', k: 4 }] },
+            { at: 5, rule: [3, 5] },
+            { r: 'rem', at: 5, c: [lab('相減'), '', '', { slot: 'v', k: 5, c: 'o' }] },
+          ],
+        };
+        return {
+          stem: [`(${dividend}) ÷ (${divisor})`], task: '用長除法求商式和餘式', params: { p, q, r }, answer: { identity: true },
+          answerText: `商式 x ${op(q)}，餘式 ${num(r)}`, steps: [s1, s2, s3, s4, s5, s6, s7], grid,
+        };
+      }),
+    };
+  }
+
+  SB.register(pack('poly-div', false));
+  SB.register(pack('poly-div-b', true));
 })();
 
 // ---- packs/39-sqrt-approx.js ----
@@ -8136,6 +8306,209 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
   SB.register(pack);
 })();
 
+// ---- packs/75-poly-add-b.js ----
+// 內容包：多項式的加減（數B 第1冊 3-1，直式）
+// 跟上課簡報同一種寫法：只寫係數、同次方上下對齊 → 減法先把下面那一列整列變號 → 一欄一欄加 → 接回 x 的次方。
+// 國中八上的 poly-add 是「去括號 → 合併同類項」（橫式，跟國中簡報一樣），兩包分開。
+// ⚠️ 數字的出法跟 poly-add 完全相同（連重抽的條件也一樣），題路用種子重建的舊題才不會換數字，不要動。
+(function () {
+  const { buildStep, makeWith, rnd, pick, num, pn, lin } = SB.tools;
+
+  const pack = {
+    id: 'poly-add-b', grade: '數B 第1冊', title: '多項式的加減', unit: '3-1 多項式的基本概念與四則運算',
+    pitch: '只寫係數，同次方的上下對齊。減法先把下面那一列「每一個」都變號，再一欄一欄加。',
+    kinds: {
+      not_distributed: '括號前的減號沒有乘進去', minus_first_only: '減號只乘到第一項', over_flip: '括號前是加號卻變號',
+      combine_sign: '合併時正負號錯', unlike_terms: '不同次的項硬合併', back_deg: '次方接錯',
+    },
+    stepLabels: { expand: '對齊寫好', combine: '一欄一欄加', back: '接回 x 的次方' },
+    make: makeWith('poly-add-b', (rng) => {
+      const v = () => pick(rng, [-1, 1]) * rnd(rng, 1, 9);
+      const a1 = pick(rng, [-1, 1]) * rnd(rng, 1, 6), b1 = v(), c1 = v();
+      const a2 = pick(rng, [-1, 1]) * rnd(rng, 1, 6), b2 = v(), c2 = v();
+      const minus = rng() < 0.7, o = minus ? -1 : 1;
+      const A = a1 + o * a2, B = b1 + o * b2, C = c1 + o * c2;
+      if (!A || !B || !C) return null;
+      if (A + B && A + B === a1 - o * a2) { for (let i = 0; i < 5; i++) rng(); return null; } // 只為了跟 poly-add 重抽的時機、用掉的亂數一樣
+      const P1 = lin([[a1, 'x²'], [b1, 'x'], [c1, '']]), P2 = lin([[a2, 'x²'], [b2, 'x'], [c2, '']]);
+      const stem = `(${P1}) ${minus ? '−' : '+'} (${P2})`;
+      const S = (n) => (minus ? `−1 × ${pn(n)}` : `+${pn(n)}`);
+
+      const t = minus ? 'minus_first_only' : 'over_flip';
+      const flip = (n) => `減號要乘到每一個係數：−${pn(n)} = ${num(-n)}。`, keep = (n) => `是加法，係數照抄 ${num(n)}，不用變號。`;
+      const s1 = buildStep({
+        key: 'expand', dup: true, fallback: '照 x²、x、常數的欄位，一格一格放。', orderFb: '卡片都選對了，只是位置要換：x²、x、常數要對齊上面那一列。',
+        goal: minus ? '減一個多項式：第二個多項式的係數，每一個都要變號' : '加法：把第二個多項式的係數對齊抄下來',
+        line: [`${S(a2)} =`, { slot: 'p' }, `，${S(b2)} =`, { slot: 'q' }, `，${S(c2)} =`, { slot: 'r' }],
+        cards: [
+          { key: 'pp', text: num(o * a2) }, { key: 'qq', text: num(o * b2) }, { key: 'rr', text: num(o * c2) },
+          { key: 'pw', text: num(-o * a2), trap: minus ? 'not_distributed' : 'over_flip' },
+          { key: 'qw', text: num(-o * b2), trap: t }, { key: 'rw', text: num(-o * c2), trap: t },
+        ],
+        accept: [{ p: 'pp', q: 'qq', r: 'rr' }],
+        diagnose: [
+          { when: { p: 'pw' }, kind: minus ? 'not_distributed' : 'over_flip', fb: (minus ? flip : keep)(a2) },
+          { when: { q: 'qw' }, kind: t, fb: (minus ? flip : keep)(b2) },
+          { when: { r: 'rw' }, kind: t, fb: (minus ? flip : keep)(c2) },
+        ],
+        hints: [minus ? '減號會讓後面整列都變號。' : '加法不用變號，照抄。', minus ? '正的變負的，負的變正的，三個都要變。' : '照 x²、x、常數的順序抄。', `三格由左到右：${num(o * a2)}、${num(o * b2)}、${num(o * c2)}。`],
+      }, rng);
+
+      const s2 = buildStep({
+        key: 'combine', dup: true, fallback: '同一欄的兩個數相加，寫在那一欄的下面。', orderFb: '卡片都選對了，只是位置要換：每一欄的答案寫在自己那一欄下面。',
+        goal: '一欄一欄加，寫在下面',
+        line: [`${num(a1)} + ${pn(o * a2)} =`, { slot: 'p' }, `，${num(b1)} + ${pn(o * b2)} =`, { slot: 'q' }, `，${num(c1)} + ${pn(o * c2)} =`, { slot: 'r' }],
+        cards: [
+          { key: 'pp', text: num(A) }, { key: 'qq', text: num(B) }, { key: 'rr', text: num(C) },
+          { key: 'pw', text: num(a1 - o * a2), trap: 'combine_sign' }, { key: 'qw', text: num(b1 - o * b2), trap: 'combine_sign' },
+          A + B && { key: 'pm', text: num(A + B), trap: 'unlike_terms' },
+        ],
+        accept: [{ p: 'pp', q: 'qq', r: 'rr' }],
+        diagnose: [
+          { when: { p: 'pm' }, kind: 'unlike_terms', fb: `x² 和 x 次數不同，不能加在一起。x² 這一欄只算 ${num(a1)} + ${pn(o * a2)} = ${num(A)}。` },
+          { when: { p: 'pw' }, kind: 'combine_sign', fb: `連同正負號一起加：${num(a1)} + ${pn(o * a2)} = ${num(A)}。` },
+          { when: { q: 'qw' }, kind: 'combine_sign', fb: `連同正負號一起加：${num(b1)} + ${pn(o * b2)} = ${num(B)}。` },
+        ],
+        hints: ['只看同一欄，上下兩個數相加。', `三欄分別是 ${num(a1)} + ${pn(o * a2)}、${num(b1)} + ${pn(o * b2)}、${num(c1)} + ${pn(o * c2)}。`, `三格由左到右：${num(A)}、${num(B)}、${num(C)}。`],
+      }, rng);
+
+      const ans = lin([[A, 'x²'], [B, 'x'], [C, '']]), up = lin([[A, 'x³'], [B, 'x²'], [C, 'x']]), rev = lin([[C, 'x²'], [B, 'x'], [A, '']]);
+      const s3 = buildStep({
+        key: 'back', goal: '把最下面一列的係數接回 x 的次方',
+        line: [`(${P1}) ${minus ? '−' : '+'}`, `(${P2}) =`, { slot: 'f' }], // 分兩段，手機才換得了行
+        cards: [{ key: 'ff', text: ans }, { key: 'fu', text: up, trap: 'back_deg' }, A !== C && { key: 'fr', text: rev, trap: 'back_deg' }],
+        accept: [{ f: 'ff' }],
+        diagnose: [
+          { when: { f: 'fu' }, kind: 'back_deg', fb: '看最上面標的次方：左邊那一欄是 x²，最右邊那一欄是常數，後面不接 x。' },
+          { when: { f: 'fr' }, kind: 'back_deg', fb: '左右反了。最左邊那一欄是 x²，最右邊那一欄是常數。' },
+        ],
+        hints: ['看每一欄最上面標的是 x²、x 還是常數。', `${num(A)} 接 x²，${num(B)} 接 x，${num(C)} 是常數。`, `答案是 ${ans}。`],
+      }, rng);
+
+      const h = (x) => ({ t: x, c: 'h' }), n = (x) => ({ t: x, c: 'n' }), g = (x) => ({ t: num(x), c: 'm' });
+      const grid = {
+        type: 'sum', cols: 4, coef: true,
+        rows: [
+          { c: ['', h('x²'), h('x'), h('常數')] },
+          { r: 'add', c: [n('第一個'), num(a1), num(b1), num(c1)] },
+          ...(minus ? [{ c: [n('第二個'), g(a2), g(b2), g(c2)] }] : []),
+          { r: 'add', c: [n(minus ? '變號' : '第二個'), { slot: 'p', k: 0 }, { slot: 'q', k: 0 }, { slot: 'r', k: 0 }] },
+          { at: 1, rule: [2, 5] },
+          { r: 'tot', at: 1, c: [n('相加'), { slot: 'p', k: 1, c: 'q' }, { slot: 'q', k: 1, c: 'q' }, { slot: 'r', k: 1, c: 'q' }] },
+        ],
+      };
+      return { stem: [stem], task: '化簡', params: { a1, b1, c1, a2, b2, c2, minus }, answer: { identity: true }, answerText: ans, steps: [s1, s2, s3], grid };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
+// ---- packs/76-poly-mul-b.js ----
+// 內容包：多項式的乘法（數B 第1冊 3-1，格子法）
+// 跟上課簡報同一種寫法：一個多項式寫上面、一個寫左邊 → 每一格是「左邊 × 上面」→ 把同次方的合併。
+// 國中八上的 poly-mul 是分配律（橫式，跟國中簡報一樣），兩包分開。
+// ⚠️ 數字的出法跟 poly-mul 完全相同（連重抽的條件也一樣），題路用種子重建的舊題才不會換數字，不要動。
+(function () {
+  const { buildStep, makeWith, rnd, pick, num, sg, pn, term, lin } = SB.tools;
+  // 加減的順序不同也算對；往後放的卡片要自己帶正負號，才不會黏成相乘
+  const anyOrder = (spec) => {
+    const slots = Object.keys(spec.accept[0]), text = (k) => spec.cards.find((c) => c && c.key === k).text, out = [];
+    const go = (left, got) => (left.length ? left.forEach((k) => { if (!got.length || /^[+−]/.test(text(k))) go(left.filter((v) => v !== k), [...got, k]); }) : out.push(Object.fromEntries(slots.map((s, i) => [s, got[i]]))));
+    go(Object.values(spec.accept[0]), []);
+    return { ...spec, accept: [...spec.accept, ...out.filter((a) => slots.some((s) => a[s] !== spec.accept[0][s]))] };
+  };
+  const T2 = (c, s) => term(c, 'x²', s), T1 = (c, s) => term(c, 'x', s);
+  const sp = (t) => t.replace(/^([+−])/, '$1 '); // 「+6x」寫成「+ 6x」
+
+  const pack = {
+    id: 'poly-mul-b', grade: '數B 第1冊', title: '多項式的乘法', unit: '3-1 多項式的基本概念與四則運算',
+    pitch: '畫成格子，每一格是「左邊 × 上面」，一格都不會漏。x × x = x²，最後把同次方的合併。',
+    kinds: {
+      x_times_x: 'x 乘 x 沒有變成 x²', dist_sign: '分配時正負號錯', dist_first_only: '只乘到第一項',
+      combine_sign: '合併時正負號錯', unlike_terms: '不同次的項硬合併',
+    },
+    stepLabels: { first: '第一列', second: '第二列', combine: '合併同類項' },
+    make: makeWith('poly-mul-b', (rng) => {
+      const a = rnd(rng, 1, 4), c = rnd(rng, 1, 4);
+      const b = pick(rng, [-1, 1]) * rnd(rng, 1, 9), d = pick(rng, [-1, 1]) * rnd(rng, 1, 9);
+      const ac = a * c, ad = a * d, bc = b * c, bd = b * d, M = ad + bc;
+      if (!M) return null;
+      if ((!(ad - bc) || ad - bc === M) && !(ac + M)) return null; // 合併那一步至少要有一張誘答卡
+      if (Math.abs(b) === 1) { // 只為了跟 poly-mul 重抽的時機、用掉的亂數一樣
+        for (let i = 0; i < 5 + (ad - bc && ad - bc !== M ? 1 : 0) + (ac + M ? 1 : 0); i++) rng();
+        return null;
+      }
+      const F1 = lin([[a, 'x'], [b, '']]), F2 = lin([[c, 'x'], [d, '']]);
+      const stem = `(${F1})(${F2})`, ax = T1(a), cx = T1(c);
+      const sgn = (u, w) => `${pn(u)} × ${pn(w)}：${(u < 0) === (w < 0) ? '同號得正' : '異號得負'}，等於 ${num(u * w)}。`;
+
+      const s1 = buildStep({
+        key: 'first', fallback: '每一格是左邊的 × 上面的：前一格是 x² 項，後一格是 x 項。', orderFb: '卡片都選對了，只是位置要換：每一格是「左邊 × 上面」。',
+        goal: `第一列：${cx} 乘上面的每一項`,
+        line: [`${cx} × (${F1}) =`, { slot: 'p' }, { slot: 'q' }],
+        cards: [
+          { key: 'pp', text: T2(ac) }, { key: 'qq', text: T1(bc, true) },
+          { key: 'px', text: T1(ac), trap: 'x_times_x' }, { key: 'qw', text: T1(-bc, true), trap: 'dist_sign' },
+        ],
+        accept: [{ p: 'pp', q: 'qq' }],
+        diagnose: [
+          { when: { p: 'px' }, kind: 'x_times_x', fb: ac === 1 ? 'x × x 是 x²，不是 x。' : `${cx} × ${ax} = ${T2(ac)}，x 也要相乘變成 x²。` },
+          { when: { q: 'qw' }, kind: 'dist_sign', fb: `${cx} × ${pn(b)} 要連同正負號算，等於 ${T1(bc)}。` },
+        ],
+        hints: ['每一格都是「左邊 × 上面」。', `兩格是 ${cx} × ${ax} 和 ${cx} × ${pn(b)}。`, `由左到右是 ${T2(ac)}、${T1(bc)}。`],
+      }, rng);
+
+      const s2 = buildStep({
+        key: 'second', fallback: '每一格是左邊的 × 上面的：前一格是 x 項，後一格是常數。', orderFb: '卡片都選對了，只是位置要換：每一格是「左邊 × 上面」。',
+        goal: `第二列：${num(d)} 乘上面的每一項`,
+        line: [`${pn(d)} × (${F1}) =`, { slot: 'r' }, { slot: 's' }],
+        cards: [
+          { key: 'rr', text: T1(ad, true) }, { key: 'ss', text: sg(bd) },
+          Math.abs(d) !== 1 && { key: 'sf', text: sg(b), trap: 'dist_first_only' }, { key: 'sw', text: sg(-bd), trap: 'dist_sign' },
+        ],
+        accept: [{ r: 'rr', s: 'ss' }],
+        diagnose: [
+          { when: { s: 'sf' }, kind: 'dist_first_only', fb: `${num(d)} 也要乘到 ${num(b)}：${pn(d)} × ${pn(b)} = ${num(bd)}。` },
+          { when: { s: 'sw' }, kind: 'dist_sign', fb: sgn(d, b) },
+        ],
+        hints: ['跟第一列一樣，每一格都是「左邊 × 上面」。', `兩格是 ${pn(d)} × ${ax} 和 ${pn(d)} × ${pn(b)}。`, `由左到右是 ${T1(ad)}、${num(bd)}。`],
+      }, rng);
+
+      const full = `${T2(ac)} ${sp(T1(bc, true))} ${sp(T1(ad, true))} ${sp(sg(bd))}`;
+      const s3 = buildStep(anyOrder({
+        key: 'combine', fallback: '照 x² 項、x 項、常數的順序，各放一張。', orderFb: '卡片都選對了，只是位置要換：照 x² 項、x 項、常數的順序，各放一張。',
+        goal: '四格全部加起來，把兩個 x 項合併',
+        line: [`${full} =`, { slot: 'p' }, { slot: 'q' }, { slot: 'r' }],
+        cards: [
+          { key: 'pp', text: T2(ac) }, { key: 'qq', text: T1(M, true) }, { key: 'rr', text: sg(bd) },
+          ad - bc && ad - bc !== M && { key: 'qw', text: T1(ad - bc, true), trap: 'combine_sign' },
+          ac + M && { key: 'pm', text: T2(ac + M), trap: 'unlike_terms' },
+        ],
+        accept: [{ p: 'pp', q: 'qq', r: 'rr' }],
+        diagnose: [
+          { when: { p: 'pm' }, kind: 'unlike_terms', fb: `${T2(ac)} 和 ${T1(M)} 次數不同，不能合併。` },
+          { when: { q: 'qw' }, kind: 'combine_sign', fb: `x 項連同正負號合併：${num(bc)} + ${pn(ad)} = ${num(M)}。` },
+        ],
+        hints: ['格子裡斜斜相對的那兩格是同類項，只有它們要合併。', `${T1(bc)} 和 ${T1(ad)}：${num(bc)} + ${pn(ad)}。`, `中間是 ${T1(M, true)}。`],
+      }), rng);
+
+      const e = (t) => ({ t, c: 'e' });
+      const grid = {
+        type: 'box', cols: 3,
+        rows: [
+          { r: 'top', c: ['', e(ax), e(num(b))] },
+          { r: 'box', c: [e(cx), { slot: 'p', k: 0, c: 't l' }, { slot: 'q', k: 0, c: 't', done: 's' }] },
+          { r: 'box', c: [e(num(d)), { slot: 'r', k: 1, c: 'l', done: 's' }, { slot: 's', k: 1 }] },
+        ],
+      };
+      return { stem: [stem], task: '展開', params: { a, b, c, d }, answer: { identity: true }, answerText: lin([[ac, 'x²'], [M, 'x'], [bd, '']]), steps: [s1, s2, s3], grid };
+    }),
+  };
+
+  SB.register(pack);
+})();
+
 // 單元地圖：入口頁最上方「七上～九下全部單元」的資料。
 // 這是資料檔，老師或 Agent 可以改；改完執行 node scripts/build.mjs 重新產生 index.html。
 //
@@ -8299,9 +8672,9 @@ window.SB_UNITS_B = [
       { name: '點到直線的距離、兩平行線的距離', fit: 'yes', id: 'pt-line' },
     ] },
     { title: '3-1 多項式的基本概念與四則運算', items: [
-      { name: '多項式的加減', fit: 'yes', id: 'poly-add' },
-      { name: '多項式的乘法', fit: 'yes', id: 'poly-mul' },
-      { name: '長除法', fit: 'yes', id: 'poly-div' },
+      { name: '多項式的加減', fit: 'yes', id: 'poly-add-b' },
+      { name: '多項式的乘法', fit: 'yes', id: 'poly-mul-b' },
+      { name: '長除法', fit: 'yes', id: 'poly-div-b' },
       { name: '綜合除法', fit: 'partial', note: '要排成表格' },
     ] },
     { title: '3-2 除法原理與餘式定理', items: [
@@ -8422,7 +8795,7 @@ window.SB_UNITS_B = [
 </script>
 <script>
 (function () {
-  const { PACKS, checkStep, revealHint, stepScore, SCORING, slotIds, mulberry32 } = window.SB;
+  const { PACKS, checkStep, revealHint, stepScore, SCORING, slotIds, mulberry32, gridSteps, gridView } = window.SB;
   const app = document.getElementById('app');
   const BOSS_HP = 120;
   // 魔王對戰的時間（分鐘）：0＝不限時。這次開啟的分頁內會記住，換人用（重開分頁）就回到 4 分鐘
@@ -8682,6 +9055,22 @@ window.SB_UNITS_B = [
     };
     return st.line.map(tok).join('');
   }
+  // 直式版面（p.grid）：cur 做到第幾步；做完的格子填答案，這一步的空格可以放卡片
+  const GRID_NAME = { div: '長除法', sum: '直式', ladder: '短除法', cross: '十字交乘', box: '格子' };
+  function gridHTML(p, cur, live) {
+    const g = p.grid;
+    const cell = (c, inner) => `<span class="vgc${c.c.split(' ').filter(Boolean).map((x) => ` vg-${x}`).join('')}"${c.span ? ` style="grid-column: span ${c.span}"` : ''}>${inner}</span>`;
+    return `<span class="vgrid" style="grid-template-columns: ${['div', 'sum'].includes(g.type) ? 'auto' : 'minmax(54px, auto)'} repeat(${g.cols - 1}, minmax(54px, auto))">${gridView(p, cur).map((c) => {
+      if (c.rule) return `<span class="vgrule" style="grid-column: ${c.rule[0]} / ${c.rule[1]}"></span>`;
+      if (c.x) return '<span class="vgx"><svg viewBox="0 0 40 90" preserveAspectRatio="none" aria-hidden="true"><path d="M3 20L37 70M37 20L3 70" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></span>';
+      if (!c.slot) return cell(c, c.t ? `<span class="m">${M(c.t)}</span>` : '');
+      if (!c.show) return cell(c, '');
+      if (c.live && live) return cell(c, lineHTML({ line: [{ slot: c.slot }], cards: p.steps[c.k].cards }, S.pl, true));
+      const d = S.done[c.k], card = d && d.step.cards.find((x) => x.id === d.pl[c.slot]);
+      const t = c.as !== undefined ? c.as : card ? card.text : '';
+      return cell(c, t ? `<span class="m filled-txt">${M(t)}</span>` : '');
+    }).join('')}</span>`;
+  }
   function stemHTML(p) {
     let h = '';
     if (p.fig) h += `<div class="fig">${p.fig}</div>`; // 內容包提供的示意圖（SVG）
@@ -8699,7 +9088,10 @@ window.SB_UNITS_B = [
   function renderPlay() {
     const p = S.problem, finished = S.stepIdx >= p.steps.length;
     const b = S.boss;
-    const doneLines = S.done.map((d, i) => `<div class="bline done"><span class="no">${i + 1}. ${esc(S.pack.stepLabels[d.step.key])}</span>${lineHTML(d.step, d.pl, false)}</div>`).join('');
+    // 用到直式的步驟全部畫在同一個直式裡，其他步驟照樣一行一行列
+    const gk = gridSteps(p), gNow = !finished && gk.includes(S.stepIdx);
+    const gridBlock = !gk.length ? '' : `<div class="bline ${gNow ? 'cur' : 'done'}"><span class="no">${gNow ? `${S.stepIdx + 1}. ${esc(S.pack.stepLabels[step().key])}` : GRID_NAME[p.grid.type]}</span>${gridHTML(p, S.stepIdx, gNow)}</div>`;
+    const doneLines = gridBlock + S.done.map((d, i) => (gk.includes(i) ? '' : `<div class="bline done"><span class="no">${i + 1}. ${esc(S.pack.stepLabels[d.step.key])}</span>${lineHTML(d.step, d.pl, false)}</div>`)).join('');
     let right;
     if (!finished) {
       const st = step();
@@ -8744,7 +9136,7 @@ window.SB_UNITS_B = [
         <section class="panel">
           <div class="ptitle">${esc(labelOf(S.pack).grade)}・${esc(TRACK === 'vb' ? labelOf(S.pack).chapter : S.pack.unit)}　<span class="nb">第 ${S.problemNo} 題</span></div>
           ${stemHTML(p)}
-          <div class="board">${doneLines}${!finished ? `<div class="bline cur"><span class="no">${S.stepIdx + 1}. ${esc(S.pack.stepLabels[step().key])}</span>${lineHTML(step(), S.pl, true)}</div>` : ''}</div>
+          <div class="board">${doneLines}${!finished && !gNow ? `<div class="bline cur"><span class="no">${S.stepIdx + 1}. ${esc(S.pack.stepLabels[step().key])}</span>${lineHTML(step(), S.pl, true)}</div>` : ''}</div>
         </section>
         <section class="panel">${right}</section>
       </div>

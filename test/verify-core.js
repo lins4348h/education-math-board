@@ -224,6 +224,92 @@
     return [{ x: p.answer.x, y: p.answer.y ?? 0 }];
   }
 
+  // 直式版面（p.grid，2026-12-28）：不看內容包怎麼算，把正解填進直式，照直式本身的規則重算一次
+  const PTS = [2, -3, 7];
+  function gridErrors(SB, p, accepts) {
+    const out = [], g = p.grid, bad = (m) => out.push(`直式：${m}`);
+    const ks = SB.gridSteps(p);
+    if (!ks.length) return ['直式：裡面沒有任何空格'];
+    ks.forEach((k, i) => { if (k !== ks[0] + i) bad('用到直式的步驟要連在一起'); });
+    for (const k of ks) {
+      const st = p.steps[k];
+      if (!st) { bad(`沒有第 ${k + 1} 步`); continue; }
+      const inGrid = g.rows.flatMap((r) => r.c || []).filter((c) => c && c.slot && c.k === k).map((c) => c.slot).sort().join();
+      if (inGrid !== SB.slotIds(st).sort().join()) bad(`第 ${k + 1} 步的空格（${SB.slotIds(st)}）跟直式裡的（${inGrid}）對不起來`);
+    }
+    if (out.length) return out;
+    // 還沒做到的數字不能先出現在學習單上
+    for (const r of g.rows) for (const c of r.c || []) if (c && c.t && ((r.at || 0) > 0 || c.at > 0) && c.w === undefined && /[\dx]/.test(c.t)) bad(`「${c.t}」會在學習單上洩漏答案，要給 w`);
+    const text = (c) => {
+      if (!c || typeof c === 'string') return c || '';
+      if (!c.slot) return c.t || '';
+      if (c.as !== undefined) return c.as;
+      return (p.steps[c.k].cards.find((x) => x.id === accepts[c.k][c.slot]) || {}).text || '';
+    };
+    const W = g.cols, rows = g.rows.filter((r) => r.r).map((r) => ({ r: r.r, c: r.c.map(text) }));
+    const role = (x) => rows.filter((r) => r.r === x).map((r) => r.c);
+    // 一列的值：只寫係數的照欄位補上次方（最右邊是常數），有寫 x 的直接接起來算
+    const val = (c, x) => {
+      const cs = c.slice(1).filter(() => true);
+      if (g.coef) return cs.reduce((t, v, i) => t + (v === '' ? 0 : evaluate(v, { x }) * x ** (cs.length - 1 - i)), 0);
+      const s = cs.filter((v) => v !== '').join(' ');
+      return s ? evaluate(s, { x }) : 0;
+    };
+    try {
+      if (g.type === 'div') {
+        const m = p.stem[0].match(/^\((.+)\) ÷ \((.+)\)$/);
+        if (!m) return ['直式：長除法的題目要寫成 (被除式) ÷ (除式)'];
+        const [num] = role('num'), [quo] = role('quo'), back = role('back'), rem = role('rem');
+        const shown = num[0].split('　').filter(Boolean);
+        for (const x of PTS) {
+          const N = evaluate(m[1], { x }), D = evaluate(m[2], { x });
+          const d = g.coef ? shown.reduce((t, v, i) => t + evaluate(v, { x }) * x ** (shown.length - 1 - i), 0) : evaluate(num[0], { x });
+          if (!near(d, D)) bad(`左邊的除式 ${num[0]} 跟題目不同`);
+          if (!near(val(num, x), N)) bad('被除式跟題目不同');
+          let left = N;
+          const qs = quo.map((v, i) => [v, i]).filter(([v, i]) => i && v !== '');
+          if (qs.length !== back.length || back.length !== rem.length) bad('商有幾項，就要乘回去、相減幾次');
+          qs.forEach(([v, i], j) => {
+            const only = quo.map((u, t) => (t === i ? u : ''));
+            if (!near(val(back[j], x), val(only, x) * D)) bad(`第 ${j + 1} 次乘回去不等於商的那一項 × 除式`);
+            left -= val(back[j], x);
+            if (!near(val(rem[j], x), left)) bad(`第 ${j + 1} 次相減的結果不對`);
+          });
+          if (!near(val(quo, x) * D + val(rem[rem.length - 1], x), N)) bad('除式 × 商式 + 餘式 不等於被除式');
+        }
+      } else if (g.type === 'sum') {
+        const add = role('add'), [tot] = role('tot');
+        for (let i = 1; i < W; i++) if (!near(add.reduce((t, r) => t + evaluate(r[i], {}), 0), evaluate(tot[i], {}))) bad(`第 ${i} 欄加起來不對`);
+        for (const x of PTS) if (!near(val(tot, x), evaluate(p.stem[0], { x }))) bad('最下面一列不等於題目的式子');
+      } else if (g.type === 'box') {
+        const [top] = role('top'), box = role('box');
+        for (const x of PTS) {
+          let all = 0;
+          for (const r of box) for (let i = 1; i < W; i++) {
+            const v = evaluate(r[i], { x });
+            all += v;
+            if (!near(v, evaluate(r[0], { x }) * evaluate(top[i], { x }))) bad(`${r[0]} 乘 ${top[i]} 那一格不對`);
+          }
+          if (!near(all, evaluate(p.stem[0], { x }))) bad('格子全部加起來不等於題目的式子');
+        }
+      } else if (g.type === 'ladder') {
+        const L = role('lad');
+        for (let i = 0; i + 1 < L.length; i++) for (let j = 1; j < W; j++) if (+L[i][j] / +L[i][0] !== +L[i + 1][j]) bad(`${L[i][j]} ÷ ${L[i][0]} 不等於 ${L[i + 1][j]}`);
+        const end = L[L.length - 1].slice(1).map(Number), d = L.slice(0, -1).map((r) => +r[0]);
+        const prime = (n) => { for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return n > 1; };
+        if (!d.every(prime)) bad(`左邊的除數要是質數：${d}`);
+        if (end.length === 1 && !prime(end[0])) bad(`最下面的 ${end[0]} 還不是質數`);
+        if (end.length > 1) for (let i = 2; i <= Math.min(...end); i++) if (end.every((v) => v % i === 0)) bad(`最下面的 ${end} 還有公因數 ${i}`);
+        if (!L[0].slice(1).every((v) => (p.stem[0] || '').split(/\D+/).includes(v))) bad('第一列的數跟題目不同');
+      } else if (g.type === 'cross') {
+        const X = role('cross');
+        for (const x of PTS) if (!near(X.reduce((t, r) => t * (evaluate(r[0], { x }) + evaluate(r[r.length - 1], { x })), 1), evaluate(p.stem[0], { x }))) bad('兩列橫著讀相乘，不等於題目的式子');
+        for (const [s] of role('mid')) if (holds(s, PTS.map((x) => ({ x, y: 0 })), false) !== true) bad(`交叉相乘的算式不成立：${s}`);
+      } else bad(`沒有這種版面：${g.type}`);
+    } catch (e) { bad(`算不出來（${e.message}）`); }
+    return [...new Set(out)];
+  }
+
   function verifyPack(SB, pack, { n = 300 } = {}) {
     const errors = [];
     const err = (m) => { if (errors.length < 20) errors.push(m); };
@@ -241,7 +327,7 @@
       const check = (text) => (ineq ? holdsIneq(text, ineq) : holds(text, envs, !!(p.answer && p.answer.roots)));
       let problemEval = 0;
       // 負號要用「−」（U+2212），不要用半形「-」
-      const texts = [...p.stem, p.story || '', p.answerText, ...p.steps.flatMap((s) => [s.goal, ...s.hints, ...s.cards.map((c) => c.text), ...s.diagnose.map((r) => r.fb), ...s.line.flatMap((t) => (typeof t === 'string' ? [t] : t && t.frac ? [...t.frac[0], ...t.frac[1]].filter((u) => typeof u === 'string') : []))])];
+      const texts = [...p.stem, p.story || '', p.answerText, ...(p.grid ? p.grid.rows.flatMap((r) => (r.c || []).map((c) => (typeof c === 'string' ? c : c.t || '')) ) : []), ...p.steps.flatMap((s) => [s.goal, ...s.hints, ...s.cards.map((c) => c.text), ...s.diagnose.map((r) => r.fb), ...s.line.flatMap((t) => (typeof t === 'string' ? [t] : t && t.frac ? [...t.frac[0], ...t.frac[1]].filter((u) => typeof u === 'string') : []))])];
       for (const t of texts) if (/-\d/.test(t)) { err(`${where}：負號用了半形「-」→ ${t}`); break; }
       for (const t of texts) if (/[+−×÷]\s*−\s*[\dxyabnrk(√π]/.test(t)) { err(`${where}：運算符號後面的負數要加括號（3 × (−2)，不是 3 × −2）→ ${t}`); break; }
       try {
@@ -253,7 +339,9 @@
         const slots = SB.slotIds(s);
         if (slots.length < 1 || slots.length > 3) err(`${at}：空格要 1～3 個，現在 ${slots.length} 個`);
         if (new Set(slots).size !== slots.length) err(`${at}：空格代號重複`);
-        if (new Set(s.cards.map((c) => c.text)).size !== s.cards.length) err(`${at}：卡片文字重複`);
+        // dup 的步驟（直式只寫係數）：正解可以有兩張一樣的卡（引擎會當成同一張），誘答還是不能跟別張一樣
+        const faces = s.cards.map((c) => c.text), twice = s.cards.filter((c) => faces.indexOf(c.text) !== faces.lastIndexOf(c.text));
+        if (s.dup ? twice.some((c) => c.trap) : twice.length) err(`${at}：卡片文字重複`);
         if (s.cards.length < slots.length + 1) err(`${at}：卡片至少要比空格多 1 張`);
         if (!Array.isArray(s.hints) || s.hints.length !== 3) err(`${at}：提示必須剛好三層`);
         if (!s.goal) err(`${at}：缺少 goal`);
@@ -288,6 +376,11 @@
           if (!has) err(`${at}：誘答卡 ${c.text}（${c.trap}）沒有對應的診斷規則`);
         }
       });
+      if (p.grid) {
+        const base = p.steps.map((s) => s.accept[0]);
+        for (const k of SB.gridSteps(p)) for (const a of (p.steps[k] || { accept: [] }).accept) for (const m of gridErrors(SB, p, base.map((b, i) => (i === k ? a : b)))) err(`${where}：${m}`);
+        if (!SB.gridSteps(p).length) err(`${where}：直式裡面沒有任何空格`);
+      }
       if (!problemEval) err(`${where}：沒有任何一行可以自動驗算，至少要有一行純算式`);
     }
     for (const k of Object.keys(pack.kinds)) if (!triggered.has(k)) err(`誤解 ${k} 在 ${n} 題中從未被觸發（kinds 多寫了，或誘答卡條件太嚴）`);

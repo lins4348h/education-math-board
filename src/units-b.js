@@ -29,9 +29,9 @@ window.SB_UNITS_B = [
       { name: '點到直線的距離、兩平行線的距離', fit: 'yes', id: 'pt-line' },
     ] },
     { title: '3-1 多項式的基本概念與四則運算', items: [
-      { name: '多項式的加減', fit: 'yes', id: 'poly-add' },
-      { name: '多項式的乘法', fit: 'yes', id: 'poly-mul' },
-      { name: '長除法', fit: 'yes', id: 'poly-div' },
+      { name: '多項式的加減', fit: 'yes', id: 'poly-add-b' },
+      { name: '多項式的乘法', fit: 'yes', id: 'poly-mul-b' },
+      { name: '長除法', fit: 'yes', id: 'poly-div-b' },
       { name: '綜合除法', fit: 'partial', note: '要排成表格' },
     ] },
     { title: '3-2 除法原理與餘式定理', items: [

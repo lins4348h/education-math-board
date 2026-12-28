@@ -61,19 +61,35 @@
   // spec.cards 可含 false（條件不成立的誘答），會被濾掉；引用不存在卡片的診斷規則也一併濾掉。
   // 回傳 null 表示卡片文字重複（呼叫端重新出題）。
   function buildStep(spec, rng) {
-    const cards = spec.cards.filter(Boolean);
+    let cards = spec.cards.filter(Boolean);
+    // dup: true（直式只寫係數時用，2026-12-28）：兩個正解剛好是同一個數就給兩張一樣的卡，放哪一張都對；
+    // 誘答剛好等於別張卡時不另外出卡，診斷規則改認那一張
+    const alias = new Map();
+    if (spec.dup) {
+      const out = cards.filter((c) => !c.trap);
+      for (const c of cards.filter((x) => x.trap)) {
+        const same = out.find((x) => x.text === c.text);
+        if (same) alias.set(c.key, same.key); else out.push(c);
+      }
+      if (out.length <= slotIds(spec).length) { // 誘答全部跟正解同一個數：多給一張一樣的卡，才不會剛好每張都要用
+        const extra = cards.find((c) => alias.has(c.key));
+        if (!extra) return null;
+        alias.delete(extra.key); out.push({ ...extra, trap: undefined });
+      }
+      cards = out;
+    }
     const texts = cards.map((c) => c.text);
-    if (new Set(texts).size !== texts.length) return null;
-    const keys = new Set(cards.map((c) => c.key));
+    if (!spec.dup && new Set(texts).size !== texts.length) return null;
+    const keys = new Set([...cards.map((c) => c.key), ...alias.keys()]);
     const has = (k) => [].concat(k).every((x) => keys.has(x));
     const order = shuffle(rng, cards);
     const idOf = new Map(order.map((c, i) => [c.key, `c${i + 1}`]));
-    const map = (k) => (Array.isArray(k) ? k.map(map) : idOf.get(k));
+    const map = (k) => (Array.isArray(k) ? k.map(map) : idOf.get(alias.get(k) || k));
     const mapObj = (o) => Object.fromEntries(Object.entries(o).map(([s, k]) => [s, map(k)]));
     const diagnose = (spec.diagnose || []).filter(Boolean).filter((r) => Object.values(r.when).every(has));
     if (!spec.accept.every((a) => Object.values(a).every(has))) return null;
     return {
-      key: spec.key, goal: spec.goal, scaffold: spec.scaffold || '', line: spec.line, hints: spec.hints, fallback: spec.fallback, orderFb: spec.orderFb,
+      key: spec.key, goal: spec.goal, scaffold: spec.scaffold || '', line: spec.line, hints: spec.hints, fallback: spec.fallback, orderFb: spec.orderFb, ...(spec.dup ? { dup: true } : {}),
       cards: order.map(({ key, ...c }) => ({ id: idOf.get(key), ...c })),
       accept: spec.accept.map(mapObj),
       diagnose: diagnose.map((r) => ({ ...r, when: mapObj(r.when) })),
@@ -81,31 +97,63 @@
   }
 
   const ORDER_FB = '卡片都選對了，只是擺的位置不對，再看一次每一格該放哪一張。';
+  // 比對卡片：一般看卡片 id；dup 的步驟看卡片上的字（兩張一樣的卡可以互換）
+  const faceOf = (step) => (step.dup ? (id) => (step.cards.find((c) => c.id === id) || {}).text : (id) => id);
   function checkStep(step, pl) {
     const ids = slotIds(step);
     const missing = ids.filter((s) => !pl[s]);
     if (missing.length) return { ok: false, kind: 'incomplete', fb: '還有空格沒有放卡片。', wrong: missing };
+    const tx = faceOf(step);
     let best = null;
     for (const a of step.accept) {
-      const w = ids.filter((s) => a[s] !== pl[s]);
+      const w = ids.filter((s) => tx(a[s]) !== tx(pl[s]));
       if (!best || w.length < best.length) best = w;
     }
     if (!best.length) return { ok: true, kind: 'ok', fb: '', wrong: [] };
     for (const r of step.diagnose) {
-      if (Object.entries(r.when).every(([s, w]) => [].concat(w).includes(pl[s]))) {
+      if (Object.entries(r.when).every(([s, w]) => [].concat(w).map(tx).includes(tx(pl[s])))) {
         return { ok: false, kind: r.kind, fb: r.fb, wrong: r.slots || Object.keys(r.when) };
       }
     }
     // 卡片都選對了、只是位置不同（例如兩項前後對調）：講清楚，不要只說「再檢查」
-    const same = (a) => ids.map((s) => a[s]).sort().join() === ids.map((s) => pl[s]).sort().join();
+    const same = (a) => ids.map((s) => tx(a[s])).sort().join() === ids.map((s) => tx(pl[s])).sort().join();
     if (step.accept.some(same)) return { ok: false, kind: 'other', fb: step.orderFb || ORDER_FB, wrong: best };
     return { ok: false, kind: 'other', fb: step.fallback || '對照上一行，再檢查紅框的格子。', wrong: best };
   }
 
   function revealHint(step, pl) {
-    const a = step.accept[0];
-    for (const s of slotIds(step)) if (pl[s] !== a[s]) return { slot: s, card: a[s] };
+    const a = step.accept[0], tx = faceOf(step), ids = slotIds(step), good = (s) => tx(pl[s]) === tx(a[s]);
+    for (const s of ids) {
+      if (good(s)) continue;
+      // 一樣的卡有兩張時，挑一張還沒放對位置的
+      const free = step.cards.find((c) => tx(c.id) === tx(a[s]) && !ids.some((t) => good(t) && pl[t] === c.id));
+      return { slot: s, card: free ? free.id : a[s] };
+    }
     return null;
+  }
+
+  // ---------- 直式版面（2026-12-28）----------
+  // 題目可帶 grid：長除法、上下對齊、短除法、十字交乘、格子法這些「要對位置」的算式，整題只有一個直式，做一步長一步。
+  //   grid = { type, cols, rows: [{ at, r, c: [格子…] }, { at, rule: [起, 迄] }] }
+  //   格子：''｜'文字'｜{ t, c, at, w }｜{ slot, k, c, as, done }。k 是第幾步（從 0 起），at 是做到第幾步才出現，
+  //         w 是學習單上改印的字（原本的字會洩漏答案時用），as 是填好之後改顯示的字，c 是樣式代號，done 是做完這一格才加的樣式
+  //   step.line 照樣要寫（驗算、完整做法用）；畫面上改畫直式。格式見 docs/pack-format.md
+  const cellsOf = (g) => g.rows.flatMap((r) => (r.c || []).filter((c) => c && typeof c === 'object'));
+  const gridSteps = (p) => (p.grid ? [...new Set(cellsOf(p.grid).filter((c) => c.slot).map((c) => c.k))].sort((a, b) => a - b) : []);
+  // 現在該畫哪些格子。cur：做到第幾步（全部做完給 Infinity）；sheet：印學習單（全部畫出來、空格留白、不洩漏答案）
+  function gridView(p, cur, sheet) {
+    const out = [];
+    for (const row of p.grid.rows) {
+      if (!sheet && (row.at || 0) > cur) continue;
+      if (row.rule) { out.push({ rule: row.rule }); continue; }
+      for (const cell of row.c) {
+        const c = typeof cell === 'string' ? { t: cell } : cell;
+        const o = { c: (c.c || '') + (c.done && (sheet || c.k < cur) ? ` ${c.done}` : ''), span: c.span };
+        if (c.slot) out.push({ ...o, slot: c.slot, k: c.k, as: c.as, live: !sheet && c.k === cur, show: sheet || c.k <= cur });
+        else out.push({ ...o, x: c.x, t: sheet ? (c.w !== undefined ? c.w : c.t || '') : (c.at || 0) > cur ? '' : c.t || '' });
+      }
+    }
+    return out;
   }
 
   const SCORING = { base: 10, hint: [0, 2, 4, 6], err: 1, errCap: 3, min: 3, clean: 5 };
@@ -162,7 +210,7 @@
 
   // 內容包可用的工具
   const tools = { buildStep, makeWith, divideStep, rnd, pick, nz, shuffle, gcd, num, sg, pn, op, term, lin, eqXY, fracText };
-  const api = { mulberry32, slotIds, checkStep, revealHint, stepScore, SCORING, PACKS, register, tools, walk };
+  const api = { mulberry32, slotIds, checkStep, revealHint, stepScore, SCORING, PACKS, register, tools, gridSteps, gridView, walk };
   root.SB = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

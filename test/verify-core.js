@@ -301,6 +301,18 @@
         if (end.length === 1 && !prime(end[0])) bad(`最下面的 ${end[0]} 還不是質數`);
         if (end.length > 1) for (let i = 2; i <= Math.min(...end); i++) if (end.every((v) => v % i === 0)) bad(`最下面的 ${end} 還有公因數 ${i}`);
         if (!L[0].slice(1).every((v) => (p.stem[0] || '').split(/\D+/).includes(v))) bad('第一列的數跟題目不同');
+      } else if (g.type === 'syn') { // 綜合除法：左邊的數讓除式 = 0；乘、往下加，每一格都重算一次
+        const [top] = role('top'), [mul] = role('mul'), [sum] = role('sum'), nv = (v) => evaluate(v, {}), k = nv(top[0]);
+        const m = (p.stem[0] || '').match(/^\((.+)\) ÷ \((.+)\)$/), s = (p.story || '').match(/f\(x\) = ([^，。]+)[，。].*f\((−?\d+)\)/);
+        if (!m && !s) return ['直式：綜合除法的題目要寫成 (被除式) ÷ (除式)，或 f(x) = …，求 f(k)'];
+        if (m ? !near(evaluate(m[2], { x: k }), 0) : k !== nv(s[2])) bad(`左邊的數 ${top[0]} 不對`);
+        for (const x of PTS) if (!near(val(top, x), evaluate(m ? m[1] : s[1], { x }))) bad('上面的係數跟題目不同');
+        if (nv(sum[1]) !== nv(top[1])) bad('第一個係數要直接抄下來');
+        for (let i = 2; i < W; i++) {
+          if (nv(mul[i]) !== nv(sum[i - 1]) * k) bad(`第 ${i} 欄乘出來的不對`);
+          if (nv(sum[i]) !== nv(top[i]) + nv(mul[i])) bad(`第 ${i} 欄加起來不對`);
+        }
+        if (nv(sum[W - 1]) !== evaluate(m ? m[1] : s[1], { x: k })) bad('最後一格不等於 f(k)');
       } else if (g.type === 'cross') {
         const X = role('cross');
         for (const x of PTS) if (!near(X.reduce((t, r) => t * (evaluate(r[0], { x }) + evaluate(r[r.length - 1], { x })), 1), evaluate(p.stem[0], { x }))) bad('兩列橫著讀相乘，不等於題目的式子');

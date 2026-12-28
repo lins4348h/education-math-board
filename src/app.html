@@ -238,6 +238,7 @@ button.link { border: none; background: none; padding: 4px 6px; color: var(--blu
 .vgc.vg-q, .vgc.vg-o { color: var(--blue); font-weight: 700; }
 .vgc.vg-d, .vgc.vg-e { font-weight: 700; }
 .vgc.vg-d { padding-right: 8px; }
+.vgc.vg-r { outline: 2px solid var(--boss); outline-offset: -3px; border-radius: 8px; }
 .vgc.vg-m { color: var(--muted); }
 .vgc.vg-s { background: var(--hl); }
 .vgc.vg-n { font-size: 15px; color: var(--muted); justify-content: flex-end; padding-right: 8px; min-width: 0; }
@@ -619,11 +620,11 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
     return st.line.map(tok).join('');
   }
   // 直式版面（p.grid）：cur 做到第幾步；做完的格子填答案，這一步的空格可以放卡片
-  const GRID_NAME = { div: '長除法', sum: '直式', ladder: '短除法', cross: '十字交乘', box: '格子' };
+  const GRID_NAME = { div: '長除法', sum: '直式', ladder: '短除法', cross: '十字交乘', syn: '綜合除法', box: '格子' };
   function gridHTML(p, cur, live) {
     const g = p.grid;
     const cell = (c, inner) => `<span class="vgc${c.c.split(' ').filter(Boolean).map((x) => ` vg-${x}`).join('')}"${c.span ? ` style="grid-column: span ${c.span}"` : ''}>${inner}</span>`;
-    return `<span class="vgrid" style="grid-template-columns: ${['div', 'sum'].includes(g.type) ? 'auto' : 'minmax(54px, auto)'} repeat(${g.cols - 1}, minmax(54px, auto))">${gridView(p, cur).map((c) => {
+    return `<span class="vgrid" style="grid-template-columns: ${['div', 'sum', 'syn'].includes(g.type) ? 'auto' : 'minmax(54px, auto)'} repeat(${g.cols - 1}, minmax(54px, auto))">${gridView(p, cur).map((c) => {
       if (c.rule) return `<span class="vgrule" style="grid-column: ${c.rule[0]} / ${c.rule[1]}"></span>`;
       if (c.x) return '<span class="vgx"><svg viewBox="0 0 40 90" preserveAspectRatio="none" aria-hidden="true"><path d="M3 20L37 70M37 20L3 70" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></span>';
       if (!c.slot) return cell(c, c.t ? `<span class="m">${M(c.t)}</span>` : '');

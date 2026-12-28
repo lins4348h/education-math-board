@@ -32,10 +32,11 @@ window.SB_UNITS_B = [
       { name: '多項式的加減', fit: 'yes', id: 'poly-add-b' },
       { name: '多項式的乘法', fit: 'yes', id: 'poly-mul-b' },
       { name: '長除法', fit: 'yes', id: 'poly-div-b' },
-      { name: '綜合除法', fit: 'partial', note: '要排成表格' },
+      { name: '綜合除法', fit: 'yes', id: 'synth-div' },
     ] },
     { title: '3-2 除法原理與餘式定理', items: [
       { name: '餘式定理與因式定理', fit: 'yes', id: 'remainder' },
+      { name: '用綜合除法求函數值', fit: 'yes', id: 'synth-val' },
     ] },
     { title: '3-3 因式分解與分式', items: [
       { name: '提公因式與乘法公式', fit: 'yes', id: 'factor-common' },

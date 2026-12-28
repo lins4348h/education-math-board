@@ -73,7 +73,7 @@
           cards: [{ key: 'uu', text: `[frac:${num(d)}|${La} × ${Lb}]` }, { key: 'ux', text: `[frac:${num(d)}|${A2} × ${B2}]`, trap: 'no_root' }, { key: 'vv', text: cv }, { key: 'vx', text: cx, trap: 'sign' }],
           accept: [{ u: 'uu', v: 'vv' }],
           diagnose: [{ when: { u: 'ux' }, kind: 'no_root', fb: '分母是兩個長度相乘，長度要開根號。' }, { when: { v: 'vx' }, kind: 'sign', fb: `內積是${d > 0 ? '正' : '負'}的，cos θ 也是${d > 0 ? '正' : '負'}的。` }],
-          hints: ['cos θ = [frac:a⃗ · b⃗|(|a⃗||b⃗|)]。', `[frac:${num(d)}|${RT(A2)} × ${RT(B2)}]。`, `= ${cv}。`],
+          hints: ['cos θ = 內積 ÷ 兩個長度的乘積。', `[frac:${num(d)}|${RT(A2)} × ${RT(B2)}]。`, `= ${cv}。`],
         }, rng);
         const s3 = buildStep({
           key: 'ang', goal: 'cos θ 是正的是銳角、負的是鈍角',

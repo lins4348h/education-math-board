@@ -313,6 +313,31 @@
           if (nv(sum[i]) !== nv(top[i]) + nv(mul[i])) bad(`第 ${i} 欄加起來不對`);
         }
         if (nv(sum[W - 1]) !== evaluate(m ? m[1] : s[1], { x: k })) bad('最後一格不等於 f(k)');
+      } else if (g.type === 'dsum' || g.type === 'dmul') { // 整數、小數的直式：一格一個數字，dot 是小數點
+        const rs = g.rows.filter((r) => r.r).map((r) => ({ r: r.r, c: r.c.map(text), p: r.c.findIndex((c) => c && c.dot !== undefined) }));
+        const of = (x) => rs.filter((r) => r.r === x), nums = of('num'), [end] = of('tot'), [mark] = of('mark');
+        for (const r of [...nums, end]) if (r.c.some((v, i) => (i ? !/^\d?$/.test(v) : !/^[+−×]?$/.test(v)))) bad('一格只能放一個數字');
+        const read = (r) => { const s = r.c.slice(1), k = r.p - 1; return +(r.p < 0 ? s.join('') : `${s.slice(0, k + 1).join('')}.${s.slice(k + 1).join('')}`); };
+        const m = p.stem[0].match(/^([\d.]+) ([+−×]) ([\d.]+)$/);
+        if (!m || nums.length !== 2 || nums[1].c[0] !== m[2]) return ['直式：題目要是兩個數相加、相減或相乘，符號要一樣'];
+        const want = [+m[1], +m[3]], got = nums.map(read), same = got[0] === want[0] && got[1] === want[1];
+        if (!same && !(g.type === 'dmul' && got[0] === want[1] && got[1] === want[0])) bad(`直式裡的兩個數 ${got} 跟題目不同`);
+        if (!near(read(end), evaluate(p.stem[0], {}))) bad(`最下面的 ${read(end)} 不等於題目的式子`);
+        const at = (r, i) => +(r.c[i] || 0), low = (r, i) => +(r.c.slice(i + 1).join('') || 0), pow = (i) => 10 ** (W - 1 - i);
+        if (g.type === 'dsum') {
+          if (new Set([...nums, end].map((r) => r.p)).size !== 1) bad('小數點沒有對齊');
+          if (nums.some((r) => r.c.slice(Math.max(r.p, 1)).some((v) => v === ''))) bad('小數點後面的空位要補 0');
+        } else if (nums.some((r) => r.c[W - 1] === '') || end.c[W - 1] === '') bad('乘法要靠右對齊');
+        // 進位、退位的小字：用「右邊那幾位合起來」重算，不看內容包怎麼算
+        if (mark) for (let i = 1; i < W; i++) {
+          let w = '';
+          if (nums[0].c[i] !== '' || nums[1].c[i] !== '') {
+            if (m[2] === '+' && low(nums[0], i) + low(nums[1], i) >= pow(i)) w = '1';
+            if (m[2] === '−' && low(nums[0], i) < low(nums[1], i)) w = String((at(nums[0], i) + 9) % 10);
+            if (m[2] === '×') { const c = Math.floor((low(nums[0], i) * +nums[1].c[W - 1]) / pow(i)); w = c && +nums[0].c.slice(1, i + 1).join('') ? String(c) : ''; }
+          }
+          if (mark.c[i] !== w) bad(`第 ${i} 欄上面的小字應該是「${w}」，寫成「${mark.c[i]}」`);
+        }
       } else if (g.type === 'cross') {
         const X = role('cross');
         for (const x of PTS) if (!near(X.reduce((t, r) => t * (evaluate(r[0], { x }) + evaluate(r[r.length - 1], { x })), 1), evaluate(p.stem[0], { x }))) bad('兩列橫著讀相乘，不等於題目的式子');

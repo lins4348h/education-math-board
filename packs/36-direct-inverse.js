@@ -7,7 +7,7 @@
 
   const pack = {
     id: 'direct-inverse', grade: '七下', title: '正比與反比', unit: '比例（正比與反比）',
-    pitch: '正比：y = kx，y 和 x 的比值固定；反比：xy = k，也就是 y = k/x，乘積固定。',
+    pitch: '正比：y = kx，y 和 x 的比值固定；反比：xy = k，也就是 y = [frac:k|x]，乘積固定。',
     kinds: { add_confuse: '把相加、相減固定當成正反比', type_confuse: '正比、反比的式子搞混', k_inverted: 'k 算成倒數（x ÷ y）' },
     stepLabels: { form: '寫出關係式', k: '求 k', value: '求 y' },
     make: makeWith('direct-inverse', (rng) => {
@@ -29,11 +29,11 @@
           { key: 'kf', text: '[frac:k|x]', trap: direct ? 'type_confuse' : undefined },
         ],
         accept: [{ f: direct ? 'kx' : 'kf' }],
-        diagnose: [{ when: { f: 'ka' }, kind: 'add_confuse', fb: direct ? '正比是「倍數」固定，不是「相差」固定：y = kx。' : '反比是「相乘」固定，不是「相加」固定：y = k/x。' }, 
-          direct ? { when: { f: 'kf' }, kind: 'type_confuse', fb: 'y = k/x 是反比（乘積固定）。正比是 y = kx。' }
-            : { when: { f: 'kx' }, kind: 'type_confuse', fb: 'y = kx 是正比（比值固定）。反比是 xy = k，也就是 y = k/x。' },
+        diagnose: [{ when: { f: 'ka' }, kind: 'add_confuse', fb: direct ? '正比是「倍數」固定，不是「相差」固定：y = kx。' : '反比是「相乘」固定，不是「相加」固定：y = [frac:k|x]。' }, 
+          direct ? { when: { f: 'kf' }, kind: 'type_confuse', fb: 'y = [frac:k|x] 是反比（乘積固定）。正比是 y = kx。' }
+            : { when: { f: 'kx' }, kind: 'type_confuse', fb: 'y = kx 是正比（比值固定）。反比是 xy = k，也就是 y = [frac:k|x]。' },
         ],
-        hints: [direct ? '正比：x 變成 2 倍，y 也變成 2 倍。' : '反比：x 變成 2 倍，y 變成一半。', direct ? '正比是 y ÷ x 固定。' : '反比是 x × y 固定。', direct ? 'y = kx。' : 'y = k/x。'],
+        hints: [direct ? '正比：x 變成 2 倍，y 也變成 2 倍。' : '反比：x 變成 2 倍，y 變成一半。', direct ? '正比是 y ÷ x 固定。' : '反比是 x × y 固定。', direct ? 'y = kx。' : 'y = [frac:k|x]。'],
       }, rng);
       const s2 = buildStep({
         key: 'k', goal: `代入 x = ${x1}、y = ${y1}，求 k`,
@@ -51,7 +51,7 @@
       }, rng);
       const t = direct ? FT(k, x2) : String(k * x2);
       const s3 = buildStep({
-        key: 'value', goal: `把 x = ${x2} 代入 y = ${direct ? `${k}x` : `${k}/x`}`,
+        key: 'value', goal: `把 x = ${x2} 代入 y = ${direct ? `${k}x` : `[frac:${k}|x]`}`,
         line: [direct ? `y = ${k} × ${x2} =` : `y = [frac:${k}|${x2}] =`, { slot: 'y' }],
         cards: [{ key: 'yy', text: String(y2) }, t !== String(y2) && { key: 'yt', text: t, trap: 'type_confuse' }, { key: 'yo', text: String(y1), trap: 'type_confuse' }],
         accept: [{ y: 'yy' }],

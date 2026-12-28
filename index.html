@@ -244,6 +244,9 @@ button.link { border: none; background: none; padding: 4px 6px; color: var(--blu
 .vgc.vg-s { background: var(--hl); }
 .vgc.vg-n { font-size: 15px; color: var(--muted); justify-content: flex-end; padding-right: 8px; min-width: 0; }
 .vgc.vg-h { font-size: 15px; color: var(--muted); min-height: 24px; }
+.vgrid[data-dg] .vgc, .vgrid[data-dg] .slot { min-width: 50px; }
+.vgc.vg-p { position: relative; } .vgc.vg-p::after { content: '.'; position: absolute; right: 0; bottom: 1px; transform: translateX(50%); font-weight: 700; font-size: 1.25em; line-height: 1.2; z-index: 1; }
+.vgc.vg-u { font-size: 16px; font-weight: 700; color: var(--blue); min-height: 24px; padding-bottom: 0; }
 .vgc.vg-w { justify-content: center; white-space: normal; min-height: 30px; }
 .vgx { grid-row: span 2; position: relative; color: var(--boss); min-width: 46px; } .vgx svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .vgrule { height: 0; border-top: 2px solid var(--ink); margin: 2px 0; }
@@ -492,6 +495,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
   //   grid = { type, cols, rows: [{ at, r, c: [格子…] }, { at, rule: [起, 迄] }] }
   //   格子：''｜'文字'｜{ t, c, at, w }｜{ slot, k, c, as, done }。k 是第幾步（從 0 起），at 是做到第幾步才出現，
   //         w 是學習單上改印的字（原本的字會洩漏答案時用），as 是填好之後改顯示的字，c 是樣式代號，done 是做完這一格才加的樣式
+  //         dot 是「這一格右下角有小數點」，值是做到第幾步才點上去（0 = 一開始就有）
   //   step.line 照樣要寫（驗算、完整做法用）；畫面上改畫直式。格式見 docs/pack-format.md
   const cellsOf = (g) => g.rows.flatMap((r) => (r.c || []).filter((c) => c && typeof c === 'object'));
   const gridSteps = (p) => (p.grid ? [...new Set(cellsOf(p.grid).filter((c) => c.slot).map((c) => c.k))].sort((a, b) => a - b) : []);
@@ -503,7 +507,8 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
       if (row.rule) { out.push({ rule: row.rule }); continue; }
       for (const cell of row.c) {
         const c = typeof cell === 'string' ? { t: cell } : cell;
-        const o = { c: (c.c || '') + (c.done && (sheet || c.k < cur) ? ` ${c.done}` : ''), span: c.span };
+        const dot = c.dot !== undefined && (sheet ? c.dot === 0 : c.dot <= cur);
+        const o = { c: (c.c || '') + (c.done && (sheet || c.k < cur) ? ` ${c.done}` : '') + (dot ? ' p' : ''), span: c.span };
         if (c.slot) out.push({ ...o, slot: c.slot, k: c.k, as: c.as, live: !sheet && c.k === cur, show: sheet || c.k <= cur });
         else out.push({ ...o, x: c.x, t: sheet ? (c.w !== undefined ? c.w : c.t || '') : (c.at || 0) > cur ? '' : c.t || '' });
       }
@@ -2844,7 +2849,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
 
   const pack = {
     id: 'quad-formula', grade: '八上', title: '公式解', unit: '一元二次方程式（公式解）',
-    pitch: '先寫出 a、b、c，算判別式 b² − 4ac，再代入 x = (−b ± √(b² − 4ac)) / 2a，最後把根號化簡、約分。',
+    pitch: '先寫出 a、b、c，算判別式 b² − 4ac，再代入 x = [frac:−b ± √(b² − 4ac)|2a]，最後把根號化簡、約分。',
     kinds: { sq_double: '平方算成乘以 2', swap_io: '根號內外放反',
       sign_drop: 'b 或 c 的正負號沒帶', neg_square: '負數的平方算成負的', four_ac_sign: '−4ac 的正負號錯',
       neg_b: '分子寫成 b，忘了 −b', den_a: '分母只寫 a，忘了 2a', not_sqrt_out: '平方數沒有開根號就拿到外面',
@@ -2899,7 +2904,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
 
       steps.push(buildStep({
         key: 'formula', fallback: '分子的空格放 −b，分母的空格放 2a。', orderFb: '卡片都選對了，只是位置要換：分子的空格放 −b，分母的空格放 2a。',
-        goal: '代入公式 x = (−b ± √(b² − 4ac)) / 2a',
+        goal: '代入公式 x = [frac:−b ± √(b² − 4ac)|2a]',
         line: ['x =', { frac: [[{ slot: 'n' }, `± √${D}`], [{ slot: 'd' }]] }],
         cards: [
           { key: 'nn', text: num(-b) }, { key: 'dd', text: num(A2) },
@@ -3897,7 +3902,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
 
   const pack = {
     id: 'volume', grade: '九下', title: '表面積與體積', unit: '立體圖形（柱體與錐體）',
-    pitch: '柱體體積 = 底面積 × 高；錐體體積 = 底面積 × 高 × 1/3；圓柱表面積 = 兩個底面積 + 側面積（底面周長 × 高）。',
+    pitch: '柱體體積 = 底面積 × 高；錐體體積 = 底面積 × 高 × [frac:1|3]；圓柱表面積 = 兩個底面積 + 側面積（底面周長 × 高）。',
     kinds: { pi_sq: '相加時把 π 寫成 π²',
       use_diameter: '直徑當成半徑', circ_area: '底面積用了周長（2πr）', no_third: '錐體忘了乘 1/3', half_not_third: '1/3 寫成 1/2',
       perimeter_area: '正方形面積用了周長', one_base: '只算了一個底面', side_wrong: '側面積的底面周長算錯', drop_pi: 'π 不見了',
@@ -4014,11 +4019,11 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
       ],
       accept: [{ k: 'kk', v: 'vv' }],
       diagnose: [
-        { when: { k: 'kh' }, kind: 'half_not_third', fb: '三角形面積才是 ÷ 2。錐體體積是同底同高柱體的 1/3。' },
-        { when: { v: 'vn' }, kind: 'no_third', fb: `${cyl} 是同底同高的柱體體積，錐體還要乘 1/3。` },
+        { when: { k: 'kh' }, kind: 'half_not_third', fb: '三角形面積才是 ÷ 2。錐體體積是同底同高柱體的 [frac:1|3]。' },
+        { when: { v: 'vn' }, kind: 'no_third', fb: `${cyl} 是同底同高的柱體體積，錐體還要乘 [frac:1|3]。` },
         { when: { v: 'vp' }, kind: 'drop_pi', fb: '答案用 π 表示，π 要留著。' },
       ],
-      hints: ['用圓錐倒水，要倒 3 次才能裝滿同底同高的圓柱。', `所以要乘 1/3。先算 ${B} × ${h} = ${cyl}。`, `${cyl} 再除以 3，體積是 ${V}。`],
+      hints: ['用圓錐倒水，要倒 3 次才能裝滿同底同高的圓柱。', `所以要乘 [frac:1|3]。先算 ${B} × ${h} = ${cyl}。`, `${cyl} 再除以 3，體積是 ${V}。`],
     }, rng);
   }
 
@@ -4294,7 +4299,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
 
   const pack = {
     id: 'direct-inverse', grade: '七下', title: '正比與反比', unit: '比例（正比與反比）',
-    pitch: '正比：y = kx，y 和 x 的比值固定；反比：xy = k，也就是 y = k/x，乘積固定。',
+    pitch: '正比：y = kx，y 和 x 的比值固定；反比：xy = k，也就是 y = [frac:k|x]，乘積固定。',
     kinds: { add_confuse: '把相加、相減固定當成正反比', type_confuse: '正比、反比的式子搞混', k_inverted: 'k 算成倒數（x ÷ y）' },
     stepLabels: { form: '寫出關係式', k: '求 k', value: '求 y' },
     make: makeWith('direct-inverse', (rng) => {
@@ -4316,11 +4321,11 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
           { key: 'kf', text: '[frac:k|x]', trap: direct ? 'type_confuse' : undefined },
         ],
         accept: [{ f: direct ? 'kx' : 'kf' }],
-        diagnose: [{ when: { f: 'ka' }, kind: 'add_confuse', fb: direct ? '正比是「倍數」固定，不是「相差」固定：y = kx。' : '反比是「相乘」固定，不是「相加」固定：y = k/x。' }, 
-          direct ? { when: { f: 'kf' }, kind: 'type_confuse', fb: 'y = k/x 是反比（乘積固定）。正比是 y = kx。' }
-            : { when: { f: 'kx' }, kind: 'type_confuse', fb: 'y = kx 是正比（比值固定）。反比是 xy = k，也就是 y = k/x。' },
+        diagnose: [{ when: { f: 'ka' }, kind: 'add_confuse', fb: direct ? '正比是「倍數」固定，不是「相差」固定：y = kx。' : '反比是「相乘」固定，不是「相加」固定：y = [frac:k|x]。' }, 
+          direct ? { when: { f: 'kf' }, kind: 'type_confuse', fb: 'y = [frac:k|x] 是反比（乘積固定）。正比是 y = kx。' }
+            : { when: { f: 'kx' }, kind: 'type_confuse', fb: 'y = kx 是正比（比值固定）。反比是 xy = k，也就是 y = [frac:k|x]。' },
         ],
-        hints: [direct ? '正比：x 變成 2 倍，y 也變成 2 倍。' : '反比：x 變成 2 倍，y 變成一半。', direct ? '正比是 y ÷ x 固定。' : '反比是 x × y 固定。', direct ? 'y = kx。' : 'y = k/x。'],
+        hints: [direct ? '正比：x 變成 2 倍，y 也變成 2 倍。' : '反比：x 變成 2 倍，y 變成一半。', direct ? '正比是 y ÷ x 固定。' : '反比是 x × y 固定。', direct ? 'y = kx。' : 'y = [frac:k|x]。'],
       }, rng);
       const s2 = buildStep({
         key: 'k', goal: `代入 x = ${x1}、y = ${y1}，求 k`,
@@ -4338,7 +4343,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
       }, rng);
       const t = direct ? FT(k, x2) : String(k * x2);
       const s3 = buildStep({
-        key: 'value', goal: `把 x = ${x2} 代入 y = ${direct ? `${k}x` : `${k}/x`}`,
+        key: 'value', goal: `把 x = ${x2} 代入 y = ${direct ? `${k}x` : `[frac:${k}|x]`}`,
         line: [direct ? `y = ${k} × ${x2} =` : `y = [frac:${k}|${x2}] =`, { slot: 'y' }],
         cards: [{ key: 'yy', text: String(y2) }, t !== String(y2) && { key: 'yt', text: t, trap: 'type_confuse' }, { key: 'yo', text: String(y1), trap: 'type_confuse' }],
         accept: [{ y: 'yy' }],
@@ -9174,11 +9179,12 @@ window.SB_UNITS_B = [
     return st.line.map(tok).join('');
   }
   // 直式版面（p.grid）：cur 做到第幾步；做完的格子填答案，這一步的空格可以放卡片
-  const GRID_NAME = { div: '長除法', sum: '直式', ladder: '短除法', cross: '十字交乘', syn: '綜合除法', box: '格子' };
+  const GRID_NAME = { div: '長除法', sum: '直式', dsum: '直式', dmul: '直式', ladder: '短除法', cross: '十字交乘', syn: '綜合除法', box: '格子' };
   function gridHTML(p, cur, live) {
     const g = p.grid;
     const cell = (c, inner) => `<span class="vgc${c.c.split(' ').filter(Boolean).map((x) => ` vg-${x}`).join('')}"${c.span ? ` style="grid-column: span ${c.span}"` : ''}>${inner}</span>`;
-    return `<span class="vgrid" style="grid-template-columns: ${['div', 'sum', 'syn'].includes(g.type) ? 'auto' : 'minmax(54px, auto)'} repeat(${g.cols - 1}, minmax(54px, auto))">${gridView(p, cur).map((c) => {
+    const dg = /^d(sum|mul)$/.test(g.type), W = dg ? '50px' : '54px'; // 一格一個數字的直式：格子窄一點
+    return `<span class="vgrid"${dg ? ' data-dg="1"' : ''} style="grid-template-columns: ${dg || ['div', 'sum', 'syn'].includes(g.type) ? 'auto' : `minmax(${W}, auto)`} repeat(${g.cols - 1}, minmax(${W}, auto))">${gridView(p, cur).map((c) => {
       if (c.rule) return `<span class="vgrule" style="grid-column: ${c.rule[0]} / ${c.rule[1]}"></span>`;
       if (c.x) return '<span class="vgx"><svg viewBox="0 0 40 90" preserveAspectRatio="none" aria-hidden="true"><path d="M3 20L37 70M37 20L3 70" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></span>';
       if (!c.slot) return cell(c, c.t ? `<span class="m">${M(c.t)}</span>` : '');
@@ -9547,7 +9553,7 @@ window.SB_UNITS_B = [
       <section class="intro">
         <span class="eyebrow">${esc(L.grade)}・${esc(L.chapter)}</span>
         <h1>${esc(L.name)}</h1>
-        <p class="lead">${esc(pk.pitch)}</p>
+        <p class="lead">${M(pk.pitch)}</p>
         <div class="intro-box">
           <h3>例題</h3>
           <div class="sample m">${sample}</div>

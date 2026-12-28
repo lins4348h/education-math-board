@@ -243,6 +243,9 @@ button.link { border: none; background: none; padding: 4px 6px; color: var(--blu
 .vgc.vg-s { background: var(--hl); }
 .vgc.vg-n { font-size: 15px; color: var(--muted); justify-content: flex-end; padding-right: 8px; min-width: 0; }
 .vgc.vg-h { font-size: 15px; color: var(--muted); min-height: 24px; }
+.vgrid[data-dg] .vgc, .vgrid[data-dg] .slot { min-width: 50px; }
+.vgc.vg-p { position: relative; } .vgc.vg-p::after { content: '.'; position: absolute; right: 0; bottom: 1px; transform: translateX(50%); font-weight: 700; font-size: 1.25em; line-height: 1.2; z-index: 1; }
+.vgc.vg-u { font-size: 16px; font-weight: 700; color: var(--blue); min-height: 24px; padding-bottom: 0; }
 .vgc.vg-w { justify-content: center; white-space: normal; min-height: 30px; }
 .vgx { grid-row: span 2; position: relative; color: var(--boss); min-width: 46px; } .vgx svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .vgrule { height: 0; border-top: 2px solid var(--ink); margin: 2px 0; }
@@ -620,11 +623,12 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
     return st.line.map(tok).join('');
   }
   // 直式版面（p.grid）：cur 做到第幾步；做完的格子填答案，這一步的空格可以放卡片
-  const GRID_NAME = { div: '長除法', sum: '直式', ladder: '短除法', cross: '十字交乘', syn: '綜合除法', box: '格子' };
+  const GRID_NAME = { div: '長除法', sum: '直式', dsum: '直式', dmul: '直式', ladder: '短除法', cross: '十字交乘', syn: '綜合除法', box: '格子' };
   function gridHTML(p, cur, live) {
     const g = p.grid;
     const cell = (c, inner) => `<span class="vgc${c.c.split(' ').filter(Boolean).map((x) => ` vg-${x}`).join('')}"${c.span ? ` style="grid-column: span ${c.span}"` : ''}>${inner}</span>`;
-    return `<span class="vgrid" style="grid-template-columns: ${['div', 'sum', 'syn'].includes(g.type) ? 'auto' : 'minmax(54px, auto)'} repeat(${g.cols - 1}, minmax(54px, auto))">${gridView(p, cur).map((c) => {
+    const dg = /^d(sum|mul)$/.test(g.type), W = dg ? '50px' : '54px'; // 一格一個數字的直式：格子窄一點
+    return `<span class="vgrid"${dg ? ' data-dg="1"' : ''} style="grid-template-columns: ${dg || ['div', 'sum', 'syn'].includes(g.type) ? 'auto' : `minmax(${W}, auto)`} repeat(${g.cols - 1}, minmax(${W}, auto))">${gridView(p, cur).map((c) => {
       if (c.rule) return `<span class="vgrule" style="grid-column: ${c.rule[0]} / ${c.rule[1]}"></span>`;
       if (c.x) return '<span class="vgx"><svg viewBox="0 0 40 90" preserveAspectRatio="none" aria-hidden="true"><path d="M3 20L37 70M37 20L3 70" fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke"/></svg></span>';
       if (!c.slot) return cell(c, c.t ? `<span class="m">${M(c.t)}</span>` : '');
@@ -993,7 +997,7 @@ code { background: var(--paper); border: 1px solid var(--line); border-radius: 6
       <section class="intro">
         <span class="eyebrow">${esc(L.grade)}・${esc(L.chapter)}</span>
         <h1>${esc(L.name)}</h1>
-        <p class="lead">${esc(pk.pitch)}</p>
+        <p class="lead">${M(pk.pitch)}</p>
         <div class="intro-box">
           <h3>例題</h3>
           <div class="sample m">${sample}</div>

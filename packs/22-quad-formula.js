@@ -7,7 +7,7 @@
 
   const pack = {
     id: 'quad-formula', grade: '八上', title: '公式解', unit: '一元二次方程式（公式解）',
-    pitch: '先寫出 a、b、c，算判別式 b² − 4ac，再代入 x = (−b ± √(b² − 4ac)) / 2a，最後把根號化簡、約分。',
+    pitch: '先寫出 a、b、c，算判別式 b² − 4ac，再代入 x = [frac:−b ± √(b² − 4ac)|2a]，最後把根號化簡、約分。',
     kinds: { sq_double: '平方算成乘以 2', swap_io: '根號內外放反',
       sign_drop: 'b 或 c 的正負號沒帶', neg_square: '負數的平方算成負的', four_ac_sign: '−4ac 的正負號錯',
       neg_b: '分子寫成 b，忘了 −b', den_a: '分母只寫 a，忘了 2a', not_sqrt_out: '平方數沒有開根號就拿到外面',
@@ -62,7 +62,7 @@
 
       steps.push(buildStep({
         key: 'formula', fallback: '分子的空格放 −b，分母的空格放 2a。', orderFb: '卡片都選對了，只是位置要換：分子的空格放 −b，分母的空格放 2a。',
-        goal: '代入公式 x = (−b ± √(b² − 4ac)) / 2a',
+        goal: '代入公式 x = [frac:−b ± √(b² − 4ac)|2a]',
         line: ['x =', { frac: [[{ slot: 'n' }, `± √${D}`], [{ slot: 'd' }]] }],
         cards: [
           { key: 'nn', text: num(-b) }, { key: 'dd', text: num(A2) },

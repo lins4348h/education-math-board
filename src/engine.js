@@ -137,6 +137,7 @@
   //   grid = { type, cols, rows: [{ at, r, c: [格子…] }, { at, rule: [起, 迄] }] }
   //   格子：''｜'文字'｜{ t, c, at, w }｜{ slot, k, c, as, done }。k 是第幾步（從 0 起），at 是做到第幾步才出現，
   //         w 是學習單上改印的字（原本的字會洩漏答案時用），as 是填好之後改顯示的字，c 是樣式代號，done 是做完這一格才加的樣式
+  //         dot 是「這一格右下角有小數點」，值是做到第幾步才點上去（0 = 一開始就有）
   //   step.line 照樣要寫（驗算、完整做法用）；畫面上改畫直式。格式見 docs/pack-format.md
   const cellsOf = (g) => g.rows.flatMap((r) => (r.c || []).filter((c) => c && typeof c === 'object'));
   const gridSteps = (p) => (p.grid ? [...new Set(cellsOf(p.grid).filter((c) => c.slot).map((c) => c.k))].sort((a, b) => a - b) : []);
@@ -148,7 +149,8 @@
       if (row.rule) { out.push({ rule: row.rule }); continue; }
       for (const cell of row.c) {
         const c = typeof cell === 'string' ? { t: cell } : cell;
-        const o = { c: (c.c || '') + (c.done && (sheet || c.k < cur) ? ` ${c.done}` : ''), span: c.span };
+        const dot = c.dot !== undefined && (sheet ? c.dot === 0 : c.dot <= cur);
+        const o = { c: (c.c || '') + (c.done && (sheet || c.k < cur) ? ` ${c.done}` : '') + (dot ? ' p' : ''), span: c.span };
         if (c.slot) out.push({ ...o, slot: c.slot, k: c.k, as: c.as, live: !sheet && c.k === cur, show: sheet || c.k <= cur });
         else out.push({ ...o, x: c.x, t: sheet ? (c.w !== undefined ? c.w : c.t || '') : (c.at || 0) > cur ? '' : c.t || '' });
       }

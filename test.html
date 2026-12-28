@@ -166,6 +166,7 @@
   //   grid = { type, cols, rows: [{ at, r, c: [格子…] }, { at, rule: [起, 迄] }] }
   //   格子：''｜'文字'｜{ t, c, at, w }｜{ slot, k, c, as, done }。k 是第幾步（從 0 起），at 是做到第幾步才出現，
   //         w 是學習單上改印的字（原本的字會洩漏答案時用），as 是填好之後改顯示的字，c 是樣式代號，done 是做完這一格才加的樣式
+  //         dot 是「這一格右下角有小數點」，值是做到第幾步才點上去（0 = 一開始就有）
   //   step.line 照樣要寫（驗算、完整做法用）；畫面上改畫直式。格式見 docs/pack-format.md
   const cellsOf = (g) => g.rows.flatMap((r) => (r.c || []).filter((c) => c && typeof c === 'object'));
   const gridSteps = (p) => (p.grid ? [...new Set(cellsOf(p.grid).filter((c) => c.slot).map((c) => c.k))].sort((a, b) => a - b) : []);
@@ -177,7 +178,8 @@
       if (row.rule) { out.push({ rule: row.rule }); continue; }
       for (const cell of row.c) {
         const c = typeof cell === 'string' ? { t: cell } : cell;
-        const o = { c: (c.c || '') + (c.done && (sheet || c.k < cur) ? ` ${c.done}` : ''), span: c.span };
+        const dot = c.dot !== undefined && (sheet ? c.dot === 0 : c.dot <= cur);
+        const o = { c: (c.c || '') + (c.done && (sheet || c.k < cur) ? ` ${c.done}` : '') + (dot ? ' p' : ''), span: c.span };
         if (c.slot) out.push({ ...o, slot: c.slot, k: c.k, as: c.as, live: !sheet && c.k === cur, show: sheet || c.k <= cur });
         else out.push({ ...o, x: c.x, t: sheet ? (c.w !== undefined ? c.w : c.t || '') : (c.at || 0) > cur ? '' : c.t || '' });
       }
@@ -2518,7 +2520,7 @@
 
   const pack = {
     id: 'quad-formula', grade: '八上', title: '公式解', unit: '一元二次方程式（公式解）',
-    pitch: '先寫出 a、b、c，算判別式 b² − 4ac，再代入 x = (−b ± √(b² − 4ac)) / 2a，最後把根號化簡、約分。',
+    pitch: '先寫出 a、b、c，算判別式 b² − 4ac，再代入 x = [frac:−b ± √(b² − 4ac)|2a]，最後把根號化簡、約分。',
     kinds: { sq_double: '平方算成乘以 2', swap_io: '根號內外放反',
       sign_drop: 'b 或 c 的正負號沒帶', neg_square: '負數的平方算成負的', four_ac_sign: '−4ac 的正負號錯',
       neg_b: '分子寫成 b，忘了 −b', den_a: '分母只寫 a，忘了 2a', not_sqrt_out: '平方數沒有開根號就拿到外面',
@@ -2573,7 +2575,7 @@
 
       steps.push(buildStep({
         key: 'formula', fallback: '分子的空格放 −b，分母的空格放 2a。', orderFb: '卡片都選對了，只是位置要換：分子的空格放 −b，分母的空格放 2a。',
-        goal: '代入公式 x = (−b ± √(b² − 4ac)) / 2a',
+        goal: '代入公式 x = [frac:−b ± √(b² − 4ac)|2a]',
         line: ['x =', { frac: [[{ slot: 'n' }, `± √${D}`], [{ slot: 'd' }]] }],
         cards: [
           { key: 'nn', text: num(-b) }, { key: 'dd', text: num(A2) },
@@ -3571,7 +3573,7 @@
 
   const pack = {
     id: 'volume', grade: '九下', title: '表面積與體積', unit: '立體圖形（柱體與錐體）',
-    pitch: '柱體體積 = 底面積 × 高；錐體體積 = 底面積 × 高 × 1/3；圓柱表面積 = 兩個底面積 + 側面積（底面周長 × 高）。',
+    pitch: '柱體體積 = 底面積 × 高；錐體體積 = 底面積 × 高 × [frac:1|3]；圓柱表面積 = 兩個底面積 + 側面積（底面周長 × 高）。',
     kinds: { pi_sq: '相加時把 π 寫成 π²',
       use_diameter: '直徑當成半徑', circ_area: '底面積用了周長（2πr）', no_third: '錐體忘了乘 1/3', half_not_third: '1/3 寫成 1/2',
       perimeter_area: '正方形面積用了周長', one_base: '只算了一個底面', side_wrong: '側面積的底面周長算錯', drop_pi: 'π 不見了',
@@ -3688,11 +3690,11 @@
       ],
       accept: [{ k: 'kk', v: 'vv' }],
       diagnose: [
-        { when: { k: 'kh' }, kind: 'half_not_third', fb: '三角形面積才是 ÷ 2。錐體體積是同底同高柱體的 1/3。' },
-        { when: { v: 'vn' }, kind: 'no_third', fb: `${cyl} 是同底同高的柱體體積，錐體還要乘 1/3。` },
+        { when: { k: 'kh' }, kind: 'half_not_third', fb: '三角形面積才是 ÷ 2。錐體體積是同底同高柱體的 [frac:1|3]。' },
+        { when: { v: 'vn' }, kind: 'no_third', fb: `${cyl} 是同底同高的柱體體積，錐體還要乘 [frac:1|3]。` },
         { when: { v: 'vp' }, kind: 'drop_pi', fb: '答案用 π 表示，π 要留著。' },
       ],
-      hints: ['用圓錐倒水，要倒 3 次才能裝滿同底同高的圓柱。', `所以要乘 1/3。先算 ${B} × ${h} = ${cyl}。`, `${cyl} 再除以 3，體積是 ${V}。`],
+      hints: ['用圓錐倒水，要倒 3 次才能裝滿同底同高的圓柱。', `所以要乘 [frac:1|3]。先算 ${B} × ${h} = ${cyl}。`, `${cyl} 再除以 3，體積是 ${V}。`],
     }, rng);
   }
 
@@ -3968,7 +3970,7 @@
 
   const pack = {
     id: 'direct-inverse', grade: '七下', title: '正比與反比', unit: '比例（正比與反比）',
-    pitch: '正比：y = kx，y 和 x 的比值固定；反比：xy = k，也就是 y = k/x，乘積固定。',
+    pitch: '正比：y = kx，y 和 x 的比值固定；反比：xy = k，也就是 y = [frac:k|x]，乘積固定。',
     kinds: { add_confuse: '把相加、相減固定當成正反比', type_confuse: '正比、反比的式子搞混', k_inverted: 'k 算成倒數（x ÷ y）' },
     stepLabels: { form: '寫出關係式', k: '求 k', value: '求 y' },
     make: makeWith('direct-inverse', (rng) => {
@@ -3990,11 +3992,11 @@
           { key: 'kf', text: '[frac:k|x]', trap: direct ? 'type_confuse' : undefined },
         ],
         accept: [{ f: direct ? 'kx' : 'kf' }],
-        diagnose: [{ when: { f: 'ka' }, kind: 'add_confuse', fb: direct ? '正比是「倍數」固定，不是「相差」固定：y = kx。' : '反比是「相乘」固定，不是「相加」固定：y = k/x。' }, 
-          direct ? { when: { f: 'kf' }, kind: 'type_confuse', fb: 'y = k/x 是反比（乘積固定）。正比是 y = kx。' }
-            : { when: { f: 'kx' }, kind: 'type_confuse', fb: 'y = kx 是正比（比值固定）。反比是 xy = k，也就是 y = k/x。' },
+        diagnose: [{ when: { f: 'ka' }, kind: 'add_confuse', fb: direct ? '正比是「倍數」固定，不是「相差」固定：y = kx。' : '反比是「相乘」固定，不是「相加」固定：y = [frac:k|x]。' }, 
+          direct ? { when: { f: 'kf' }, kind: 'type_confuse', fb: 'y = [frac:k|x] 是反比（乘積固定）。正比是 y = kx。' }
+            : { when: { f: 'kx' }, kind: 'type_confuse', fb: 'y = kx 是正比（比值固定）。反比是 xy = k，也就是 y = [frac:k|x]。' },
         ],
-        hints: [direct ? '正比：x 變成 2 倍，y 也變成 2 倍。' : '反比：x 變成 2 倍，y 變成一半。', direct ? '正比是 y ÷ x 固定。' : '反比是 x × y 固定。', direct ? 'y = kx。' : 'y = k/x。'],
+        hints: [direct ? '正比：x 變成 2 倍，y 也變成 2 倍。' : '反比：x 變成 2 倍，y 變成一半。', direct ? '正比是 y ÷ x 固定。' : '反比是 x × y 固定。', direct ? 'y = kx。' : 'y = [frac:k|x]。'],
       }, rng);
       const s2 = buildStep({
         key: 'k', goal: `代入 x = ${x1}、y = ${y1}，求 k`,
@@ -4012,7 +4014,7 @@
       }, rng);
       const t = direct ? FT(k, x2) : String(k * x2);
       const s3 = buildStep({
-        key: 'value', goal: `把 x = ${x2} 代入 y = ${direct ? `${k}x` : `${k}/x`}`,
+        key: 'value', goal: `把 x = ${x2} 代入 y = ${direct ? `${k}x` : `[frac:${k}|x]`}`,
         line: [direct ? `y = ${k} × ${x2} =` : `y = [frac:${k}|${x2}] =`, { slot: 'y' }],
         cards: [{ key: 'yy', text: String(y2) }, t !== String(y2) && { key: 'yt', text: t, trap: 'type_confuse' }, { key: 'yo', text: String(y1), trap: 'type_confuse' }],
         accept: [{ y: 'yy' }],
@@ -8615,6 +8617,31 @@
           if (nv(sum[i]) !== nv(top[i]) + nv(mul[i])) bad(`第 ${i} 欄加起來不對`);
         }
         if (nv(sum[W - 1]) !== evaluate(m ? m[1] : s[1], { x: k })) bad('最後一格不等於 f(k)');
+      } else if (g.type === 'dsum' || g.type === 'dmul') { // 整數、小數的直式：一格一個數字，dot 是小數點
+        const rs = g.rows.filter((r) => r.r).map((r) => ({ r: r.r, c: r.c.map(text), p: r.c.findIndex((c) => c && c.dot !== undefined) }));
+        const of = (x) => rs.filter((r) => r.r === x), nums = of('num'), [end] = of('tot'), [mark] = of('mark');
+        for (const r of [...nums, end]) if (r.c.some((v, i) => (i ? !/^\d?$/.test(v) : !/^[+−×]?$/.test(v)))) bad('一格只能放一個數字');
+        const read = (r) => { const s = r.c.slice(1), k = r.p - 1; return +(r.p < 0 ? s.join('') : `${s.slice(0, k + 1).join('')}.${s.slice(k + 1).join('')}`); };
+        const m = p.stem[0].match(/^([\d.]+) ([+−×]) ([\d.]+)$/);
+        if (!m || nums.length !== 2 || nums[1].c[0] !== m[2]) return ['直式：題目要是兩個數相加、相減或相乘，符號要一樣'];
+        const want = [+m[1], +m[3]], got = nums.map(read), same = got[0] === want[0] && got[1] === want[1];
+        if (!same && !(g.type === 'dmul' && got[0] === want[1] && got[1] === want[0])) bad(`直式裡的兩個數 ${got} 跟題目不同`);
+        if (!near(read(end), evaluate(p.stem[0], {}))) bad(`最下面的 ${read(end)} 不等於題目的式子`);
+        const at = (r, i) => +(r.c[i] || 0), low = (r, i) => +(r.c.slice(i + 1).join('') || 0), pow = (i) => 10 ** (W - 1 - i);
+        if (g.type === 'dsum') {
+          if (new Set([...nums, end].map((r) => r.p)).size !== 1) bad('小數點沒有對齊');
+          if (nums.some((r) => r.c.slice(Math.max(r.p, 1)).some((v) => v === ''))) bad('小數點後面的空位要補 0');
+        } else if (nums.some((r) => r.c[W - 1] === '') || end.c[W - 1] === '') bad('乘法要靠右對齊');
+        // 進位、退位的小字：用「右邊那幾位合起來」重算，不看內容包怎麼算
+        if (mark) for (let i = 1; i < W; i++) {
+          let w = '';
+          if (nums[0].c[i] !== '' || nums[1].c[i] !== '') {
+            if (m[2] === '+' && low(nums[0], i) + low(nums[1], i) >= pow(i)) w = '1';
+            if (m[2] === '−' && low(nums[0], i) < low(nums[1], i)) w = String((at(nums[0], i) + 9) % 10);
+            if (m[2] === '×') { const c = Math.floor((low(nums[0], i) * +nums[1].c[W - 1]) / pow(i)); w = c && +nums[0].c.slice(1, i + 1).join('') ? String(c) : ''; }
+          }
+          if (mark.c[i] !== w) bad(`第 ${i} 欄上面的小字應該是「${w}」，寫成「${mark.c[i]}」`);
+        }
       } else if (g.type === 'cross') {
         const X = role('cross');
         for (const x of PTS) if (!near(X.reduce((t, r) => t * (evaluate(r[0], { x }) + evaluate(r[r.length - 1], { x })), 1), evaluate(p.stem[0], { x }))) bad('兩列橫著讀相乘，不等於題目的式子');

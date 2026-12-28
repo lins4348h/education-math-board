@@ -7,7 +7,7 @@
 
   const pack = {
     id: 'volume', grade: '九下', title: '表面積與體積', unit: '立體圖形（柱體與錐體）',
-    pitch: '柱體體積 = 底面積 × 高；錐體體積 = 底面積 × 高 × 1/3；圓柱表面積 = 兩個底面積 + 側面積（底面周長 × 高）。',
+    pitch: '柱體體積 = 底面積 × 高；錐體體積 = 底面積 × 高 × [frac:1|3]；圓柱表面積 = 兩個底面積 + 側面積（底面周長 × 高）。',
     kinds: { pi_sq: '相加時把 π 寫成 π²',
       use_diameter: '直徑當成半徑', circ_area: '底面積用了周長（2πr）', no_third: '錐體忘了乘 1/3', half_not_third: '1/3 寫成 1/2',
       perimeter_area: '正方形面積用了周長', one_base: '只算了一個底面', side_wrong: '側面積的底面周長算錯', drop_pi: 'π 不見了',
@@ -124,11 +124,11 @@
       ],
       accept: [{ k: 'kk', v: 'vv' }],
       diagnose: [
-        { when: { k: 'kh' }, kind: 'half_not_third', fb: '三角形面積才是 ÷ 2。錐體體積是同底同高柱體的 1/3。' },
-        { when: { v: 'vn' }, kind: 'no_third', fb: `${cyl} 是同底同高的柱體體積，錐體還要乘 1/3。` },
+        { when: { k: 'kh' }, kind: 'half_not_third', fb: '三角形面積才是 ÷ 2。錐體體積是同底同高柱體的 [frac:1|3]。' },
+        { when: { v: 'vn' }, kind: 'no_third', fb: `${cyl} 是同底同高的柱體體積，錐體還要乘 [frac:1|3]。` },
         { when: { v: 'vp' }, kind: 'drop_pi', fb: '答案用 π 表示，π 要留著。' },
       ],
-      hints: ['用圓錐倒水，要倒 3 次才能裝滿同底同高的圓柱。', `所以要乘 1/3。先算 ${B} × ${h} = ${cyl}。`, `${cyl} 再除以 3，體積是 ${V}。`],
+      hints: ['用圓錐倒水，要倒 3 次才能裝滿同底同高的圓柱。', `所以要乘 [frac:1|3]。先算 ${B} × ${h} = ${cyl}。`, `${cyl} 再除以 3，體積是 ${V}。`],
     }, rng);
   }
 
